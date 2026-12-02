@@ -29,15 +29,19 @@ const presets: Record<string, string> = {
   'Oil futures': 'NYMEX:CL1!',
   'US 10-year yield': 'TVC:US10Y',
 };
-const markets: Record<string, [string, string]> = {
+const markets: Record<string, [string, string | null]> = {
   America: ['america', 'SPX500'],
   India: ['india', 'SENSEX'],
   Germany: ['germany', 'DAX'],
   Brazil: ['brazil', 'IBOV'],
-  Japan: ['japan', 'NI225'],
-  France: ['france', 'CAC40'],
-  Australia: ['australia', 'XJO'],
-  Canada: ['canada', 'TSX60'],
+  Japan: ['japan', null],
+  France: ['france', null],
+  Australia: ['australia', 'ASX200'],
+  Canada: ['canada', 'AllCA'],
+  Spain: ['spain', 'IBEX35'],
+  Indonesia: ['indonesia', 'AllID'],
+  Chile: ['chile', 'AllCL'],
+  'South Africa': ['rsa', null],
 };
 const chartType: Record<string, string> = {
   Candles: '1',
@@ -79,6 +83,10 @@ export default function Workstation() {
     [interval, setInterval] = useMarketParam<string>('interval', 'D', (v) =>
       ['1', '5', '60', 'D', 'W', 'M'].includes(v),
     );
+  const marketOptions = Object.keys(markets).filter(
+    (m) => tool !== 'Stock heatmap' || markets[m][1] !== null,
+  );
+  const heatmapUnavailable = tool === 'Stock heatmap' && !markets[market][1];
   const { resolvedTheme } = useTheme();
   const theme = resolvedTheme === 'light' ? 'light' : 'dark',
     hasSymbol = ['Price chart', 'Technicals', 'Financial statements'].includes(
@@ -198,7 +206,12 @@ export default function Workstation() {
           Market tool
           <select
             value={tool}
-            onChange={(e) => setTool(e.target.value as Tool)}
+            onChange={(e) => {
+              const next = e.target.value as Tool;
+              if (next === 'Stock heatmap' && !markets[market][1])
+                setMarket('America');
+              setTool(next);
+            }}
           >
             {Object.keys(tools).map((t) => (
               <option key={t}>{t}</option>
@@ -287,22 +300,38 @@ export default function Workstation() {
         {['Stock screener', 'Stock heatmap'].includes(tool) && (
           <label>
             Market
-            <select value={market} onChange={(e) => setMarket(e.target.value)}>
-              {Object.keys(markets).map((m) => (
+            <select
+              aria-label="Market"
+              value={heatmapUnavailable ? '' : market}
+              onChange={(e) => setMarket(e.target.value)}
+            >
+              {heatmapUnavailable && (
+                <option value="" disabled>
+                  Choose a market
+                </option>
+              )}
+              {marketOptions.map((m) => (
                 <option key={m}>{m}</option>
               ))}
             </select>
           </label>
         )}
       </div>
-      <iframe
-        key={url}
-        className="ft-tv"
-        title={'TradingView ' + tool}
-        src={url}
-        allowFullScreen
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
+      {heatmapUnavailable ? (
+        <p className="f-notice">
+          The public heatmap feed does not cover {market}. Choose a listed
+          market or open the stock screener.
+        </p>
+      ) : (
+        <iframe
+          key={url}
+          className="ft-tv"
+          title={'TradingView ' + tool}
+          src={url}
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      )}
       <div className="ft-foot">
         <a href={dest} target="_blank" rel="noreferrer">
           Open {tool.toLowerCase()} on TradingView ↗
