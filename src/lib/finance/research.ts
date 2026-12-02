@@ -21,7 +21,7 @@ import {
 
 const nasdaq = 'https://api.nasdaq.com/api/';
 const financeHome = 'https://www.nasdaq.com/market-activity/stocks/';
-async function filings(symbol: string) {
+export async function filings(symbol: string) {
   const index = await cached('sec-index', 86400000, async () => {
     const doc = await getJSON('https://www.sec.gov/files/company_tickers.json');
     return new Map(

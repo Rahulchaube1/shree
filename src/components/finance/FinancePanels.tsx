@@ -1,5 +1,5 @@
 'use client';
-import SourceReceipt from './SourceReceipt';
+import SourceReceipt from '../SourceReceipt';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,

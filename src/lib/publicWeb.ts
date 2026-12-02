@@ -1,12 +1,13 @@
 import { lookup } from 'node:dns/promises';
 import https from 'node:https';
-import * as ipaddr from 'ipaddr.js';
+import ipaddr from 'ipaddr.js';
 
 // Resolve once and connect to that address. Repeat validation on every redirect.
 export async function readPublicURL(
   input: string | URL,
   limit = 2_000_000,
   redirects = 3,
+  signal?: AbortSignal,
 ): Promise<Response> {
   const url = new URL(input);
   if (
@@ -38,7 +39,7 @@ export async function readPublicURL(
           'User-Agent': 'EverestQ Qknow/1.0',
           'Accept-Encoding': 'identity',
         },
-        signal: AbortSignal.timeout(8500),
+        signal: signal ?? AbortSignal.timeout(8500),
       },
       (res) => {
         let size = 0;
@@ -73,6 +74,7 @@ export async function readPublicURL(
       new URL(result.headers.location, url),
       limit,
       redirects - 1,
+      signal,
     );
   return new Response(new Uint8Array(result.body), {
     status: result.status,

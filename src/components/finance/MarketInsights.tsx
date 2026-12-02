@@ -23,7 +23,7 @@ import {
 } from '@/lib/finance/market';
 import { Load, endpoint, useMarket } from './data';
 import { Change, Source } from './FinancePanels';
-import SourceReceipt from './SourceReceipt';
+import SourceReceipt from '../SourceReceipt';
 
 export function Sectors({
   market,

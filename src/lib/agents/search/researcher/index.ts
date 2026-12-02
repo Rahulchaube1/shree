@@ -207,12 +207,6 @@ class Researcher {
       })
       .filter((r) => r !== undefined);
 
-    session.emitBlock({
-      id: crypto.randomUUID(),
-      type: 'source',
-      data: filteredSearchResults,
-    });
-
     return {
       findings: actionOutput,
       searchFindings: filteredSearchResults,

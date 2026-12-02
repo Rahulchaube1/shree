@@ -22,6 +22,7 @@ const Renderer = ({ widgets }: { widgets: Widget[] }) => {
           <Calculation
             expression={widget.params.expression}
             result={widget.params.result}
+            receipt={widget.params.receipt}
             key={index}
           />
         );

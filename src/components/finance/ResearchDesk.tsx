@@ -4,7 +4,7 @@ import { ShieldCheck } from '@/components/brand/Icons';
 import { agencies, type Agency, type Release } from '@/lib/finance/insights';
 import { endpoint, Load, useMarket } from './data';
 import { Source } from './FinancePanels';
-import SourceReceipt from './SourceReceipt';
+import SourceReceipt from '../SourceReceipt';
 
 export function OfficialWire() {
   const state = useMarket<{ items: Release[]; missing: Agency[] }>(

@@ -9,6 +9,7 @@ import { ChatTurnMessage } from '@/lib/types';
 import { SearchSources } from '@/lib/agents/search/types';
 import { workspaceStore } from '@/lib/account/service';
 import UploadManager from '@/lib/uploads/manager';
+import { isTicker } from '@/lib/finance/market';
 
 export const runtime = 'nodejs';
 export const maxDuration = 240;
@@ -43,6 +44,7 @@ const bodySchema = z.object({
     .optional()
     .default([]),
   files: z.array(z.string()).optional().default([]),
+  financeSymbol: z.string().refine(isTicker).optional(),
   chatModel: chatModelSchema,
   embeddingModel: embeddingModelSchema,
   systemInstructions: z.string().nullable().optional().default(''),
@@ -236,6 +238,7 @@ export const POST = async (req: Request) => {
           llm,
           embedding: embedding,
           sources: body.sources as SearchSources[],
+          financeSymbol: body.financeSymbol,
           mode: body.optimizationMode,
           fileIds: body.files,
           systemInstructions: body.systemInstructions || 'None',

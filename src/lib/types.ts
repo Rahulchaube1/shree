@@ -1,4 +1,5 @@
 import { ToolCall } from './models/types';
+import type { AnswerFact } from './answerEvidence';
 
 export type SystemMessage = {
   role: 'system';
@@ -117,6 +118,7 @@ export type ResearchBlock = {
 
 export type Block =
   | TextBlock
+  | { id: string; type: 'evidence'; data: AnswerFact[] }
   | SourceBlock
   | SuggestionBlock
   | WidgetBlock

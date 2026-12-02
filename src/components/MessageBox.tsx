@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { AnswerActivity, AnswerTools } from './AnswerActivity';
+import AnswerEvidence from './AnswerEvidence';
 import React, { useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -340,6 +341,11 @@ const MessageBox = ({
                   >
                     {parsedMessage}
                   </Markdown>
+                  <AnswerEvidence
+                    facts={section.message.responseBlocks.flatMap((block) =>
+                      block.type === 'evidence' ? block.data : [],
+                    )}
+                  />
 
                   {/* Action Row */}
                   {!(loading && isLast) && (

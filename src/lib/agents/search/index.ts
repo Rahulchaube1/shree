@@ -6,6 +6,9 @@ import { getWriterPrompt } from '@/lib/prompts/search/writer';
 import { WidgetExecutor } from './widgets';
 import { workspaceStore } from '@/lib/account/service';
 import { TextBlock } from '@/lib/types';
+import { checkQuotations } from '@/lib/answerEvidence';
+import { financeAnswerFact } from '@/lib/finance/chatEvidence';
+import Scraper from '@/lib/scraper';
 
 class SearchAgent {
   async searchAsync(session: SessionManager, input: SearchAgentInput) {
@@ -76,20 +79,34 @@ class SearchAgent {
       });
     }
 
-    const [widgetOutputs, searchResults] = await Promise.all([
+    const [widgetOutputs, searchResults, financeFact] = await Promise.all([
       widgetPromise.catch(() => []),
       searchPromise?.catch(() => null),
+      financeAnswerFact(input.followUp, input.config.financeSymbol).catch(
+        () => null,
+      ),
     ]);
-
-    session.emit('data', {
-      type: 'researchComplete',
-    });
 
     let finalContext =
       '<Query to be answered without searching; Search not made>';
 
-    if (searchResults) {
-      finalContext = searchResults?.searchFindings
+    const findings = [...(searchResults?.searchFindings || [])];
+    if (financeFact) {
+      const checkedSources = financeFact.receipt.sources.map((source) => ({
+        content: financeFact.statement + ' ' + financeFact.receipt.detail,
+        metadata: { url: source.url, title: source.name },
+      }));
+      findings.push(...checkedSources);
+    }
+    if (searchResults || findings.length)
+      session.emitBlock({
+        id: crypto.randomUUID(),
+        type: 'source',
+        data: findings,
+      });
+    session.emit('data', { type: 'researchComplete' });
+    if (findings.length) {
+      finalContext = findings
         .map(
           (f, index) =>
             `<result index=${index + 1} title=${f.metadata.title}>${f.content}</result>`,
@@ -159,6 +176,20 @@ class SearchAgent {
     }
 
     if (!responseBlockId) throw new Error('The model returned no answer.');
+    const answer = session.getBlock(responseBlockId) as TextBlock;
+    const quoteTimeout = AbortSignal.timeout(8500);
+    const quotes = await checkQuotations(
+      answer.data,
+      findings,
+      async (url) => (await Scraper.scrape(url, quoteTimeout)).body,
+    );
+    const facts = financeFact ? [financeFact, ...quotes] : quotes;
+    if (facts.length)
+      session.emitBlock({
+        id: crypto.randomUUID(),
+        type: 'evidence',
+        data: facts,
+      });
     if (!input.config.incognito)
       await store.patch('messages', key, {
         status: 'completed',

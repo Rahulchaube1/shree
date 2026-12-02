@@ -2,6 +2,7 @@ import z from 'zod';
 import { Widget } from '../types';
 import formatChatHistoryAsString from '@/lib/utils/formatHistory';
 import { evaluate as mathEval } from 'mathjs';
+import type { VerificationReceipt } from '@/lib/answerEvidence';
 
 const schema = z.object({
   expression: z
@@ -56,17 +57,31 @@ const calculationWidget: Widget = {
     }
 
     const expression = output.expression.trim();
-    const numericExpression=expression.replace(/\b(?:sqrt|sin|cos|tan|abs|log|ln|round|floor|ceil|exp|pi|e)\b/gi,'');
-    if (expression.length>160 || !/^[\d\s.,()+*/^%-]+$/.test(numericExpression)) return;
+    const numericExpression = expression.replace(
+      /\b(?:sqrt|sin|cos|tan|abs|log|ln|round|floor|ceil|exp|pi|e)\b/gi,
+      '',
+    );
+    if (
+      expression.length > 160 ||
+      !/^[\d\s.,()+*/^%-]+$/.test(numericExpression)
+    )
+      return;
     const result = mathEval(expression);
-    if(typeof result!=='number' || !Number.isFinite(result)) return;
+    if (typeof result !== 'number' || !Number.isFinite(result)) return;
 
     return {
       type: 'calculation_result',
       llmContext: `The result of the calculation for the expression "${output.expression}" is: ${result}`,
       data: {
-        expression: output.expression,
+        expression,
         result,
+        receipt: {
+          label: 'Calculation checked',
+          detail: 'Qknows evaluated the displayed expression with math.js.',
+          period: null,
+          checkedAt: new Date().toISOString(),
+          sources: [],
+        } satisfies VerificationReceipt,
       },
     };
   },

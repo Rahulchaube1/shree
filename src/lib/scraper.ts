@@ -2,9 +2,9 @@ import { Readability } from '@mozilla/readability';
 import { readPublicURL } from './publicWeb';
 
 export default class Scraper {
-  static async scrape(url: string) {
+  static async scrape(url: string, signal?: AbortSignal) {
     try {
-      const response = await readPublicURL(url);
+      const response = await readPublicURL(url, undefined, undefined, signal);
       if (
         !response.ok ||
         !response.headers.get('content-type')?.includes('html')
@@ -15,19 +15,17 @@ export default class Scraper {
       try {
         const article = new Readability(dom.window.document).parse();
         const title = article?.title || dom.window.document.title || url;
+        const body = (article?.textContent || '').trim().slice(0, 50000);
         return {
           title,
-          content:
-            '# ' +
-            title +
-            '\n\n' +
-            (article?.textContent || '').trim().slice(0, 50000),
+          body,
+          content: '# ' + title + '\n\n' + body,
         };
       } finally {
         dom.window.close();
       }
     } catch {
-      return { title: 'Source unavailable', content: '' };
+      return { title: 'Source unavailable', body: '', content: '' };
     }
   }
 }

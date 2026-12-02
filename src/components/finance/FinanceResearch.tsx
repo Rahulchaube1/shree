@@ -13,12 +13,15 @@ import {
 } from '@/lib/finance/market';
 import { priceRisk } from '@/lib/finance/insights';
 import Markdown from 'markdown-to-jsx';
+import AnswerEvidence from '../AnswerEvidence';
+import type { AnswerFact } from '@/lib/answerEvidence';
 
 type Turn = {
   id: string;
   question: string;
   text: string;
   links: { url: string; title: string }[];
+  facts: AnswerFact[];
   error?: string;
 };
 export default function FinanceResearch({
@@ -93,8 +96,9 @@ export default function FinanceResearch({
         : []),
     ];
     setQuery('');
-    setTurns((t) => [...t, { id, question, text: '', links }]);
+    setTurns((t) => [...t, { id, question, text: '', links, facts: [] }]);
     const text = new Map<string, string>();
+    const evidence = new Map<string, AnswerFact[]>();
     const update = (p: Partial<Turn>) => {
       if (!controller.signal.aborted)
         setTurns((t) => t.map((r) => (r.id === id ? { ...r, ...p } : r)));
@@ -114,6 +118,7 @@ export default function FinanceResearch({
           embeddingModel: { providerId: 'everestq', key: 'sonar-fast-embed' },
           sources: ['web'],
           optimizationMode: 'speed',
+          financeSymbol: q.symbol,
           history: turns
             .filter((t) => t.text && !t.error)
             .slice(-6)
@@ -133,6 +138,19 @@ export default function FinanceResearch({
           );
         if (e.type === 'block' && e.block.type === 'text')
           text.set(e.block.id, e.block.data);
+        if (e.type === 'block' && e.block.type === 'evidence')
+          evidence.set(e.block.id, e.block.data);
+        if (
+          e.type === 'block' &&
+          e.block.type === 'widget' &&
+          e.block.data.widgetType === 'calculation_result'
+        ) {
+          const { expression, result, receipt } = e.block.data.params;
+          if (receipt)
+            evidence.set(e.block.id, [
+              { statement: expression + ' = ' + result, receipt },
+            ]);
+        }
         if (e.type === 'updateBlock' && text.has(e.blockId))
           for (const op of e.patch)
             if (op.op === 'replace' && op.path === '/data')
@@ -146,7 +164,11 @@ export default function FinanceResearch({
                 title: item.metadata.title || new URL(url).hostname,
               });
           }
-        update({ text: [...text.values()].join('\n\n'), links: [...links] });
+        update({
+          text: [...text.values()].join('\n\n'),
+          links: [...links],
+          facts: [...evidence.values()].flat(),
+        });
       });
       if (![...text.values()].join('').trim())
         throw new Error('The model returned an empty answer.');
@@ -206,6 +228,7 @@ export default function FinanceResearch({
               >
                 {t.text}
               </Markdown>
+              <AnswerEvidence facts={t.facts} />
             </div>
           )}
           {busy && i === turns.length - 1 && !t.text && (
