@@ -1,0 +1,89 @@
+export type Fact = { label: string; value: string };
+export type RecordItem = {
+  id: string;
+  title: string;
+  url: string;
+  source: string;
+  description?: string;
+  date?: string;
+  dateLabel?: string;
+  image?: string;
+  facts: Fact[];
+  links?: { name: string; url: string }[];
+  citation?: {
+    doi: string;
+    authors: string[];
+    year?: string;
+    journal?: string;
+  };
+  status?: 'in-play' | 'scheduled' | 'final';
+};
+export type Series = {
+  name: string;
+  unit: string;
+  source: string;
+  url: string;
+  points: { time: string; value: number }[];
+};
+export type Results = {
+  items: RecordItem[];
+  series?: Series;
+  notice?: string;
+  checkedAt?: string;
+  stale?: boolean;
+  more?: string;
+};
+export type Values = Record<string, string>;
+export type Lookup = (v: Values) => Promise<Results>;
+export function csv(rows: (string | number)[][]) {
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => {
+          let val = String(cell);
+          if (
+            /^[\s]*[=+@\t\r]/.test(val) ||
+            (/^\s*-/.test(val) && !/^-\d+(?:\.\d+)?$/.test(val))
+          )
+            val = "'" + val;
+          return '"' + val.replaceAll('"', '""') + '"';
+        })
+        .join(','),
+    )
+    .join('\r\n');
+}
+export function citationText(r: RecordItem) {
+  const c = r.citation;
+  if (!c) return '';
+  return (
+    [
+      'TY  - JOUR',
+      'TI  - ' + r.title,
+      ...c.authors.map((n) => 'AU  - ' + n),
+      c.year ? 'PY  - ' + c.year : '',
+      c.journal ? 'JO  - ' + c.journal : '',
+      'DO  - ' + c.doi,
+      'UR  - ' + r.url,
+      'ER  - ',
+    ]
+      .filter(Boolean)
+      .join('\r\n') + '\r\n'
+  );
+}
+
+export function recordQuestion(p: RecordItem) {
+  const context = [
+    p.title,
+    p.source,
+    p.date && [p.dateLabel, p.date].filter(Boolean).join(' '),
+    ...p.facts.slice(0, 8).map((f) => f.label + ' = ' + f.value),
+  ]
+    .filter(Boolean)
+    .join('\n')
+    .slice(0, 1500);
+  return [
+    'Read the original source below and explain this record in plain language. When the source is accessible, quote one short passage or data label and cite it. Include its reporting date and identify any information you could not check.',
+    p.url,
+    context,
+  ].join('\n');
+}

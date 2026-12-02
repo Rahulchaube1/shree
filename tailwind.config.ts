@@ -1,3 +1,5 @@
+import typography from '@tailwindcss/typography';
+import headless from '@headlessui/tailwindcss';
 import type { Config } from 'tailwindcss';
 import type { DefaultColors } from 'tailwindcss/types/generated/colors';
 
@@ -61,8 +63,8 @@ const config: Config = {
     },
   },
   plugins: [
-    require('@tailwindcss/typography'),
-    require('@headlessui/tailwindcss')({ prefix: 'headless' }),
+    typography,
+    headless({ prefix: 'headless' }),
   ],
 };
 export default config;

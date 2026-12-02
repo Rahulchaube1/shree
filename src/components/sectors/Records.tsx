@@ -1,0 +1,344 @@
+'use client';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  ArrowRight,
+  Compare,
+  Download,
+  MessageSquareText,
+} from '@/components/brand/Icons';
+import {
+  recordQuestion,
+  citationText,
+  csv,
+  type RecordItem,
+  type Results,
+} from '@/lib/sectors/types';
+
+function download(name: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type })),
+    a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+export function ExportResults({ data, name }: { data: Results; name: string }) {
+  function save() {
+    const s = data.series;
+    if (s?.points.length)
+      download(
+        name + '.csv',
+        csv([
+          [
+            'Date or period',
+            s.name,
+            s.unit ? 'Unit' : '',
+            'Source',
+            'Source URL',
+          ],
+          ...s.points.map((p) => [p.time, p.value, s.unit, s.source, s.url]),
+        ]),
+        'text/csv;charset=utf-8',
+      );
+    else {
+      const labels = [
+        ...new Set(data.items.flatMap((p) => p.facts.map((f) => f.label))),
+      ];
+      download(
+        name + '.csv',
+        csv([
+          ['Title', 'Source', 'Source URL', 'Source date', ...labels],
+          ...data.items.map((p) => [
+            p.title,
+            p.source,
+            p.url,
+            p.date || '',
+            ...labels.map(
+              (l) => p.facts.find((f) => f.label === l)?.value || '',
+            ),
+          ]),
+        ]),
+        'text/csv;charset=utf-8',
+      );
+    }
+  }
+  return (
+    <button type="button" className="qs-action" onClick={save}>
+      <Download size={16} />
+      {data.series ? 'Export observations' : 'Export results'}
+    </button>
+  );
+}
+function Modal({
+  title,
+  close,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    d?.showModal();
+    return () => {
+      d?.close();
+    };
+  }, []);
+  return (
+    <dialog
+      className="qs-modal"
+      ref={ref}
+      aria-label={title}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div className="qs-modal-inner">
+        <div className="qs-line">
+          <h2>{title}</h2>
+          <button className="qs-action" onClick={close}>
+            Close
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+function Original({ url, children }: { url: string; children: ReactNode }) {
+  return (
+    <a
+      className="qs-action"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {children}
+      <span aria-hidden="true">↗</span>
+    </a>
+  );
+}
+function Details({ p, close }: { p: RecordItem; close: () => void }) {
+  return (
+    <Modal title="Record details" close={close}>
+      <p className="qs-attribution">{p.source}</p>
+      <h3 className="qs-modal-title">{p.title}</h3>
+      {p.date && (
+        <p className="qs-muted">
+          {p.dateLabel || 'Source date'} · {p.date}
+        </p>
+      )}
+      {p.image && (
+        <img
+          className="qs-detail-photo"
+          src={p.image}
+          alt=""
+          referrerPolicy="no-referrer"
+          onError={(e) => (e.currentTarget.hidden = true)}
+        />
+      )}
+      {p.description && <p className="qs-description">{p.description}</p>}
+      <dl className="qs-facts">
+        {p.facts.map((f) => (
+          <div key={f.label}>
+            <dt>{f.label}</dt>
+            <dd>{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="qs-tools">
+        <Original url={p.url}>Open original source</Original>
+        <a
+          className="qs-action"
+          href={'/?' + new URLSearchParams({ q: recordQuestion(p) })}
+        >
+          <MessageSquareText size={17} />
+          Ask Qknows
+        </a>
+        {p.citation && (
+          <button
+            className="qs-action"
+            onClick={() =>
+              download(
+                p.id + '.ris',
+                citationText(p),
+                'application/x-research-info-systems',
+              )
+            }
+          >
+            <Download size={16} />
+            Export citation
+          </button>
+        )}
+      </div>
+      {!!p.links?.length && (
+        <div className="qs-related">
+          {p.links.map((l, i) => (
+            <Original key={l.url + i} url={l.url}>
+              {l.name}
+            </Original>
+          ))}
+        </div>
+      )}
+    </Modal>
+  );
+}
+function Comparison({
+  items,
+  close,
+}: {
+  items: RecordItem[];
+  close: () => void;
+}) {
+  const labels = [
+    ...new Set(items.flatMap((p) => p.facts.map((f) => f.label))),
+  ];
+  return (
+    <Modal title="Compare records" close={close}>
+      <div className="qs-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Field</th>
+              {items.map((p) => (
+                <th key={p.id}>
+                  <a href={p.url} target="_blank" rel="noreferrer">
+                    {p.title} ↗
+                  </a>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {['Source', 'Source date', ...labels].map((l) => (
+              <tr key={l}>
+                <th>{l}</th>
+                {items.map((p) => (
+                  <td key={p.id}>
+                    {(l === 'Source'
+                      ? p.source
+                      : l === 'Source date'
+                        ? p.date
+                        : p.facts.find((f) => f.label === l)?.value) || '—'}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Modal>
+  );
+}
+export default function Records({ items }: { items: RecordItem[] }) {
+  const [detail, show] = useState<RecordItem | null>(null),
+    [selected, set] = useState<RecordItem[]>([]),
+    [comparison, compare] = useState(false),
+    [limit, extend] = useState(12);
+  const chosen = selected.map((x) => x.id);
+  return (
+    <>
+      <div className="qs-records-bar">
+        <span>
+          {items.length} {items.length === 1 ? 'record' : 'records'}
+        </span>
+        <button
+          type="button"
+          className="qs-action"
+          disabled={selected.length < 2}
+          onClick={() => compare(true)}
+        >
+          <Compare size={17} />
+          Compare{selected.length > 0 ? ' (' + selected.length + '/3)' : ''}
+        </button>
+      </div>
+      <ul className="qs-records">
+        {items.slice(0, limit).map((p) => (
+          <li key={p.id} className="qs-record">
+            <article>
+              <div className="qs-record-top">
+                <span className="qs-attribution">{p.source}</span>
+                {p.status === 'in-play' && (
+                  <span className="qs-inplay">In play</span>
+                )}
+              </div>
+              <div className="qs-record-body">
+                <div>
+                  <h3>
+                    <button type="button" onClick={() => show(p)}>
+                      {p.title}
+                    </button>
+                  </h3>
+                  {p.date && (
+                    <p className="qs-datestamp">
+                      {p.dateLabel || 'Source date'} · {p.date}
+                    </p>
+                  )}
+                  {p.description && (
+                    <p className="qs-excerpt">{p.description}</p>
+                  )}
+                  <dl className="qs-preview-facts">
+                    {p.facts.slice(0, 3).map((f) => (
+                      <div key={f.label}>
+                        <dt>{f.label}</dt>
+                        <dd>{f.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+                {p.image && (
+                  <img
+                    src={p.image}
+                    width="120"
+                    height="90"
+                    loading="lazy"
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    onError={(e) => (e.currentTarget.hidden = true)}
+                  />
+                )}
+              </div>
+              <div className="qs-row-actions">
+                <button onClick={() => show(p)}>
+                  View details <ArrowRight size={14} />
+                </button>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={chosen.includes(p.id)}
+                    disabled={!chosen.includes(p.id) && selected.length === 3}
+                    aria-label={'Compare ' + p.title}
+                    onChange={(e) =>
+                      set(
+                        e.target.checked
+                          ? [...selected, p]
+                          : selected.filter((s) => s.id !== p.id),
+                      )
+                    }
+                  />
+                  Compare
+                </label>
+              </div>
+            </article>
+          </li>
+        ))}
+      </ul>
+      {limit < items.length && (
+        <button
+          type="button"
+          className="qs-action qs-load"
+          onClick={() => extend(limit + 12)}
+        >
+          Show more records
+        </button>
+      )}
+      {detail && <Details p={detail} close={() => show(null)} />}
+      {comparison && (
+        <Comparison items={selected} close={() => compare(false)} />
+      )}
+    </>
+  );
+}

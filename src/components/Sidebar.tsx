@@ -14,6 +14,7 @@ import {
   Moon,
   MessageSquareText,
   LineChart,
+  Sectors,
   Layers,
   Clapperboard,
   Clock4,
@@ -24,6 +25,7 @@ import { usePathname, useSelectedLayoutSegments } from 'next/navigation';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
 import Layout from './Layout';
+import SectorNavigation from './sectors/SectorNavigation';
 import SettingsButton from './Settings/SettingsButton';
 import { QknowWordmark } from './PerplexityLogo';
 
@@ -115,6 +117,13 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
       href: '/finance',
       active: segments.includes('finance'),
       label: 'Finance',
+      mobile: true,
+    },
+    {
+      icon: Sectors,
+      href: '/sectors',
+      active: segments.includes('sectors'),
+      label: 'Sectors',
       mobile: true,
     },
     {
@@ -233,7 +242,9 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
 
             {/* Main Nav Links */}
             <nav className="flex flex-col space-y-0.5">
-              {navLinks.map((link, i) => (
+              {navLinks.map((link, i) => link.href === '/sectors' ? (
+                <SectorNavigation key={link.href} active={link.active} collapsed={collapsed} />
+              ) : (
                 <Link
                   key={i}
                   href={link.href}
@@ -361,7 +372,7 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
               href={link.href}
               key={i}
               className={cn(
-                'relative flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-lg transition-colors',
+                'relative flex flex-col items-center justify-center gap-0.5 min-w-0 flex-1 py-1 px-1 rounded-lg transition-colors',
                 link.active
                   ? 'text-pplx-teal dark:text-pplx-cyan font-medium'
                   : 'text-pplx-muted-light dark:text-pplx-muted-dark',
@@ -380,7 +391,7 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
         {navLinks.map(link=><Link key={link.href} href={link.href} onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}><link.icon size={20} /> {link.label}</Link>)}
         <form action="/api/account/logout" method="post"><span>{name}</span><button>Sign out</button></form>
       </div></details>
-      <Layout sidebarCollapsed={collapsed} wide={pathname === '/finance'}>{children}</Layout>
+      <Layout sidebarCollapsed={collapsed} wide={pathname === '/finance' || pathname.startsWith('/sectors')}>{children}</Layout>
     </div>
   );
 };

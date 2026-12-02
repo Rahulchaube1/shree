@@ -1,6 +1,12 @@
 # Qknow by EverestQ
 
-Qknow is an account-based research workspace with cited answers, Discover, Finance, Spaces, Tasks, Pages, and a media studio. The Next.js app runs on Vercel at [qknow.everestqai.com](https://qknow.everestqai.com).
+Qknow is an account-based research workspace with cited answers, Discover, Finance, Sectors, Spaces, Tasks, Pages, and a media studio. The Next.js app runs on Vercel at [qknow.everestqai.com](https://qknow.everestqai.com).
+
+## Sector data sources
+
+The Sectors directory is available at `/sectors`. Each workspace identifies the publisher, reporting period and original record. Scoreboards, forecasts and other time-sensitive views refresh while the tab is visible. Saved sector searches are scoped to the signed-in account on the current device.
+
+The public catalogues work without an end-user API key. For in-app flight offers, set the server-side production `AMADEUS_CLIENT_ID` and `AMADEUS_CLIENT_SECRET` for an Amadeus account with Flight Offers Search access. Airport directory records, dated route-board listings and provider booking links also work independently. A server-side `QKNOWS_GITHUB_TOKEN` is optional for higher GitHub repository-search quotas.
 
 ## Sign-in and storage
 
