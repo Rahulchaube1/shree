@@ -12,7 +12,7 @@ import {
   useState,
 } from 'react';
 import { consumeAnswer } from '../readLines';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getSuggestions } from '../actions';
 import { MinimalProvider } from '../models/types';
@@ -296,7 +296,9 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const params: { chatId: string } = useParams();
 
   const searchParams = useSearchParams();
-  const initialMessage = searchParams.get('q');
+  const pathname = usePathname();
+  const initialMessage =
+    pathname === '/' || params.chatId ? searchParams.get('q') : null;
   const initialSpaceId = searchParams.get('space');
 
   const [chatId, setChatId] = useState<string | undefined>(params.chatId);

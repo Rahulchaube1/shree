@@ -30,11 +30,14 @@ const NewsArticleWidget = () => {
 
   useEffect(() => {
     fetch('/api/discover?mode=preview')
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error('News feed unavailable');
+        return res.json();
+      })
       .then((data) => {
-        const articles = (data.blogs || []).filter((a: Article) => a.thumbnail);
+        const articles = data.blogs || [];
         if (articles.length > 0) {
-          setArticle(articles[Math.floor(Math.random() * articles.length)]);
+          setArticle(articles[0]);
         }
         setLoading(false);
       })
@@ -65,13 +68,15 @@ const NewsArticleWidget = () => {
           href={`/?q=${encodeURIComponent(`Summary: ${article.url}`)}`}
           className="flex flex-row items-stretch w-full h-full group"
         >
-          <div className="relative w-[88px] shrink-0 h-full overflow-hidden bg-light-secondary dark:bg-dark-200">
-            <img
-              className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-              src={getSafeThumbnail(article.thumbnail)}
-              alt={article.title}
-            />
-          </div>
+          {article.thumbnail && (
+            <div className="relative w-[88px] shrink-0 h-full overflow-hidden bg-light-secondary dark:bg-dark-200">
+              <img
+                className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
+                src={getSafeThumbnail(article.thumbnail)}
+                alt=""
+              />
+            </div>
+          )}
           <div className="flex flex-col justify-between flex-1 px-3.5 py-2 min-w-0">
             <div className="font-medium text-[12.5px] text-pplx-ink dark:text-pplx-offwhite leading-snug line-clamp-2 group-hover:text-pplx-teal dark:group-hover:text-pplx-cyan transition-colors">
               {article.title}
@@ -81,7 +86,10 @@ const NewsArticleWidget = () => {
                 {article.source ||
                   (() => {
                     try {
-                      return new URL(article.url).hostname.replace(/^www\./, '');
+                      return new URL(article.url).hostname.replace(
+                        /^www\./,
+                        '',
+                      );
                     } catch {
                       return 'Discover';
                     }

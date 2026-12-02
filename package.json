@@ -24,6 +24,8 @@
     "async-mutex": "^0.5.0",
     "axios": "^1.8.3",
     "clsx": "^2.1.0",
+    "entities": "^6.0.0",
+    "saxes": "^6.0.0",
     "drizzle-orm": "^0.45.2",
     "js-tiktoken": "^1.0.21",
     "jszip": "3.10.1",
