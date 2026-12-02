@@ -1,4 +1,3 @@
-import { JSDOM } from 'jsdom';
 import { Readability } from '@mozilla/readability';
 import { readPublicURL } from './publicWeb';
 
@@ -11,6 +10,7 @@ export default class Scraper {
         !response.headers.get('content-type')?.includes('html')
       )
         throw new Error('Unreadable source');
+      const { JSDOM } = await import('jsdom');
       const dom = new JSDOM(await response.text(), { url });
       try {
         const article = new Readability(dom.window.document).parse();
