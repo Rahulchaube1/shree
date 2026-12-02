@@ -13,10 +13,32 @@ import { publisherFeeds, checkPublicationNotice } from './publisher-feeds';
 import { publicRecords } from './public-records';
 import { indicators } from './indicators';
 import { fingerprint, checkRecord } from './provenance';
-const newSources = { ...publisherFeeds, ...publicRecords, ...indicators };
+import { airportBoard, fareCalendar, flightStatus } from './travel/flights';
+import { groundTickets, railJourneys } from './travel/ground';
+import { stationBoard } from './travel/boards';
+import { placeMap, roadTraffic } from './travel/maps';
+import { travelStories } from './travel/stories';
+const newSources = {
+  ...publisherFeeds,
+  ...publicRecords,
+  ...indicators,
+  'fare-calendar': fareCalendar,
+  'airport-board': airportBoard,
+  'ground-tickets': groundTickets,
+  'rail-journeys': railJourneys,
+  'station-board': stationBoard,
+  'flight-status': flightStatus,
+  'place-map': placeMap,
+  'road-traffic': roadTraffic,
+  'travel-stories': travelStories,
+};
+
 // These adapters fetch the displayed records directly from a publisher on every call.
 const checkable = new Set([
   ...Object.keys(newSources),
+  'flights',
+  'hotels',
+  'destinations',
   'papers',
   'trials',
   'quakes',
@@ -91,7 +113,9 @@ export async function lookup(
     ...item.value,
     items:
       checkable.has(m.id) && !item.stale && !item.value.stale
-        ? item.value.items.map((p) => ({ ...p, snapshot: fingerprint(p) }))
+        ? item.value.items.map((p) =>
+            p.verifiable === false ? p : { ...p, snapshot: fingerprint(p) },
+          )
         : item.value.items,
     checkedAt: item.value.checkedAt || new Date(item.time).toISOString(),
     stale: item.stale || !!item.value.stale,

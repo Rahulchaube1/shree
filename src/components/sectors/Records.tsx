@@ -15,6 +15,8 @@ import {
 } from '@/lib/sectors/types';
 
 import SourceCheck from './SourceCheck';
+import { AirlineLogo } from './travel/Fares';
+import Discussion from '../finance/Discussion';
 import { SaveSearch } from './Saved';
 function download(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type })),
@@ -136,9 +138,36 @@ export function Details({
 }) {
   const path = endpoint?.replace(/^\/api/, '');
   const sector = path?.split('?')[0].split('/').at(-1);
+  let tracker = '';
+  const number = p.title.match(/^([A-Z\d]{2})\s*(\d{1,4}[A-Z]?)(?=\s|$)/)?.[0];
+  if (
+    sector === 'travel' &&
+    number &&
+    p.carrier &&
+    !endpoint?.includes('tool=flight-status')
+  ) {
+    let day = p.fare?.departure || p.date;
+    if (endpoint?.includes('tool=airport-board')) {
+      const params = new URL(p.url).searchParams;
+      const year = params.get('year'),
+        month = params.get('month'),
+        date = params.get('date');
+      day =
+        year && month && date
+          ? [year, month.padStart(2, '0'), date.padStart(2, '0')].join('-')
+          : undefined;
+    }
+    if (day && /^\d{4}-\d{2}-\d{2}$/.test(day))
+      tracker =
+        '/sectors/travel?' +
+        new URLSearchParams({ tool: 'flight-status', flight: number, day });
+  }
   return (
     <Modal title="Record details" close={close}>
-      <p className="qs-attribution">{p.source}</p>
+      <p className="qs-attribution">
+        <AirlineLogo airline={p.carrier} />
+        {p.source}
+      </p>
       <h3 className="qs-modal-title">{p.title}</h3>
       {p.date && (
         <p className="qs-muted">
@@ -172,6 +201,11 @@ export function Details({
       )}
       <div className="qs-tools">
         <Original url={p.url}>Open original source</Original>
+        {tracker && (
+          <a className="qs-action" href={tracker}>
+            Track this flight
+          </a>
+        )}
         {path && sector && (
           <SaveSearch
             item={{
@@ -206,6 +240,9 @@ export function Details({
           </button>
         )}
       </div>
+      {sector === 'travel' && endpoint?.includes('tool=travel-stories') && (
+        <Discussion article={p.url} />
+      )}
       {!!p.links?.length && (
         <div className="qs-related">
           {p.links.map((l, i) => (
@@ -376,6 +413,7 @@ export default function Records({
           <li key={p.id} className="qs-record">
             <article>
               <div className="qs-record-top">
+                <AirlineLogo airline={p.carrier} />
                 <span className="qs-attribution">{p.source}</span>
                 {p.status === 'in-play' && (
                   <span className="qs-inplay">In play</span>

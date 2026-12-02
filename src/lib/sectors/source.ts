@@ -77,14 +77,18 @@ export function rows(v: unknown): Row[] {
     throw Error('The source returned an unreadable collection.');
   return v;
 }
-export function result(items: RecordItem[], notice?: string): Results {
+export function result(
+  items: RecordItem[],
+  notice?: string,
+  limit = 45,
+): Results {
   const seen = new Set<string>();
   return {
     items: items
       .filter(
         (r) => r.url && r.title && !seen.has(r.id) && Boolean(seen.add(r.id)),
       )
-      .slice(0, 45),
+      .slice(0, limit),
     notice,
   };
 }

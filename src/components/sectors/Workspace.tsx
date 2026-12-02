@@ -4,7 +4,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { RefreshCw, Share2, Search } from '@/components/brand/Icons';
 import {
-  defaultValue,
+  fieldValues,
+  travelPresets,
   groups,
   sectors,
   type Sector,
@@ -16,6 +17,10 @@ import Mortgage from './Mortgage';
 import Records, { ExportResults } from './Records';
 import { SaveSearch } from './Saved';
 import Chart from './Chart';
+import dynamic from 'next/dynamic';
+import AirportField from './travel/AirportField';
+import Fares from './travel/Fares';
+const TravelMap = dynamic(() => import('./travel/TravelMap'), { ssr: false });
 
 function Form({
   mode,
@@ -26,6 +31,7 @@ function Form({
   values: Record<string, string>;
   submit: (p: URLSearchParams) => void;
 }) {
+  const [network, setNetwork] = useState(values.network || '');
   if (!mode.fields.length) return null;
   return (
     <form
@@ -36,47 +42,76 @@ function Form({
         const vals = new FormData(e.currentTarget),
           params = new URLSearchParams({ tool: mode.id });
         for (const f of mode.fields)
-          params.set(f.key, String(vals.get(f.key) || '').trim());
+          params.set(
+            f.key,
+            String(vals.get(f.key) ?? values[f.key] ?? '').trim(),
+          );
         submit(params);
       }}
     >
-      {mode.fields.map((f) => (
-        <label key={f.key} className={f.kind === 'text' ? 'qs-input-grow' : ''}>
-          {f.label}
-          {f.options ? (
-            <select name={f.key} defaultValue={values[f.key]}>
-              {Object.entries(f.options).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              name={f.key}
-              type={
-                f.kind === 'date'
-                  ? 'date'
-                  : f.kind === 'year'
-                    ? 'number'
-                    : 'text'
-              }
-              maxLength={
-                f.kind === 'airport'
-                  ? 3
-                  : f.kind === 'country' || f.key === 'region'
-                    ? 2
-                    : 120
-              }
-              min={f.kind === 'year' ? 1984 : undefined}
-              required={f.required}
-              defaultValue={values[f.key]}
-              autoComplete="off"
-              spellCheck={f.kind === 'text'}
-            />
-          )}
-        </label>
-      ))}
+      {mode.fields
+        .filter(
+          (f) =>
+            mode.id !== 'ground-tickets' ||
+            f.key !== 'vehicle' ||
+            network === 'regio',
+        )
+        .map((f) => (
+          <label
+            key={f.key}
+            className={f.kind === 'text' ? 'qs-input-grow' : ''}
+          >
+            {f.label}
+            {f.options ? (
+              <select
+                name={f.key}
+                defaultValue={values[f.key]}
+                onChange={(e) => {
+                  if (f.key !== 'network') return;
+                  const next = e.currentTarget.value,
+                    form = e.currentTarget.form;
+                  const prior = travelPresets(mode.id, network);
+                  for (const [key, value] of Object.entries(
+                    travelPresets(mode.id, next),
+                  )) {
+                    const input = form?.elements.namedItem(key);
+                    if (
+                      input instanceof HTMLInputElement &&
+                      (!input.value || input.value === prior[key])
+                    )
+                      input.value = value;
+                  }
+                  setNetwork(next);
+                }}
+              >
+                {Object.entries(f.options).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            ) : f.kind === 'airport' ? (
+              <AirportField name={f.key} value={values[f.key]} />
+            ) : (
+              <input
+                name={f.key}
+                type={
+                  f.kind === 'date'
+                    ? 'date'
+                    : f.kind === 'year'
+                      ? 'number'
+                      : 'text'
+                }
+                maxLength={f.kind === 'country' || f.key === 'region' ? 2 : 120}
+                min={f.kind === 'year' ? 1984 : undefined}
+                required={f.required}
+                defaultValue={values[f.key]}
+                autoComplete="off"
+                spellCheck={f.kind === 'text'}
+              />
+            )}
+          </label>
+        ))}
       <button type="submit" className="qs-submit">
         <Search size={17} />
         Search
@@ -111,6 +146,25 @@ export default function Workspace({ sector: s }: { sector: Sector }) {
             </optgroup>
           ))}
         </select>
+        {s.slug === 'travel' && (
+          <select
+            className="qt-tool-picker"
+            aria-label="Choose a travel tool"
+            value={params.get('tool') || ''}
+            onChange={(e) =>
+              router.push(
+                base + (e.target.value ? '?tool=' + e.target.value : ''),
+              )
+            }
+          >
+            <option value="">All travel tools</option>
+            {s.modes.map((m) => (
+              <option value={m.id} key={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
       <header className="qs-desk-header">
         <div>
@@ -160,9 +214,7 @@ export default function Workspace({ sector: s }: { sector: Sector }) {
 }
 function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
   const params = useSearchParams();
-  const values = Object.fromEntries(
-    mode.fields.map((f) => [f.key, params.get(f.key) ?? defaultValue(f)]),
-  );
+  const values = fieldValues(mode, new URLSearchParams(params.toString()));
   const canon = new URLSearchParams({ tool: mode.id, ...values }).toString(),
     href = base + '?' + canon,
     endpoint = '/api' + href;
@@ -188,6 +240,11 @@ function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
       <section className="qs-searchpanel">
         <h2>{mode.label}</h2>
         <p className="qs-muted">{mode.note}</p>
+        {mode.id === 'airtraffic' && (
+          <Link className="qs-open" href={base + '?tool=airport-board'}>
+            Open airport arrivals and departures ↗
+          </Link>
+        )}
         <Form key={canon} mode={mode} values={values} submit={change} />
       </section>
       <div className="qs-tools">
@@ -274,6 +331,27 @@ function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
           <p className="qs-loading" role="status">
             Retrieving records from {mode.source}…
           </p>
+        )}
+        {s.slug === 'travel' && data && (
+          <>
+            <Fares
+              items={data.items}
+              mode={mode.id}
+              values={values}
+              endpoint={endpoint}
+              allowCheck={!state.error && !data.stale}
+            />
+            {data.map && <TravelMap key={'map:' + endpoint} data={data.map} />}
+            {!!data.resources?.length && (
+              <nav className="qt-resources" aria-label="Travel providers">
+                {data.resources.map((l) => (
+                  <a key={l.url} href={l.url} target="_blank" rel="noreferrer">
+                    {l.name} ↗
+                  </a>
+                ))}
+              </nav>
+            )}
+          </>
         )}
         {data?.series && (
           <Chart

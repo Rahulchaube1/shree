@@ -1,3 +1,4 @@
+import { travelDestinations } from './travel/advisory-destinations';
 import type { Field, Mode } from './catalog';
 
 export type DeskGuide = {
@@ -262,23 +263,17 @@ export const desks: Record<string, DeskGuide> = {
     [
       choice('destination', 'Destination', {
         india: 'India',
-        japan: 'Japan',
-        nepal: 'Nepal',
-        france: 'France',
-        kenya: 'Kenya',
-        brazil: 'Brazil',
-        australia: 'Australia',
-        usa: 'United States',
-        thailand: 'Thailand',
-        italy: 'Italy',
+        ...Object.fromEntries(
+          Object.entries(travelDestinations).filter(([k]) => k !== 'india'),
+        ),
       }),
       topic,
     ],
     'Look up entry requirements, regional warnings, health guidance and local rules by destination.',
     300,
-    ['destinations', 'flights'],
-    'British travellers · Updated by destination',
-    'Check your passport nationality, itinerary and travel date. Entry and transit rules can differ. Read the full advisory to see any regional exceptions.',
+    ['travel-stories', 'flight-status'],
+    'Worldwide airports and destinations · Regional ground transport feeds',
+    'Check the seller and travel date when comparing fares. Rail and road agencies report on their own schedules. Destination advisories come from the UK FCDO and address British passport holders.',
     'https://www.gov.uk/guidance/foreign-travel-checklist',
     [
       [

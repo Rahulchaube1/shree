@@ -14,6 +14,7 @@ export function fingerprint(p: RecordItem) {
         p.description || '',
         p.facts.map((f) => [f.label, f.value]),
         p.status || '',
+        ...(p.fare || p.carrier ? [p.fare || null, p.carrier || null] : []),
         p.links?.map((l) => [l.name, l.url]) || [],
       ]),
     )
@@ -26,7 +27,12 @@ export function checkRecord(fresh: Results, id: string, snapshot: string) {
   if (!p) return { status: 'missing' as const, checkedAt };
   if (fingerprint(p) !== snapshot)
     return { status: 'changed' as const, checkedAt };
-  if (!p.url || !p.source || (!p.facts.length && !p.date && !p.description))
+  if (
+    p.verifiable === false ||
+    !p.url ||
+    !p.source ||
+    (!p.facts.length && !p.date && !p.description)
+  )
     return { status: 'unavailable' as const, checkedAt };
   return {
     status: 'matched' as const,

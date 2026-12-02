@@ -490,7 +490,7 @@ export const sectors: Sector[] = [
     'Travel',
     'Places & daily life',
     'Globe',
-    'Plan a route, locate hotels and read destination guides before checking availability.',
+    'Compare fares, follow departures and find your way around a destination.',
     [
       mode(
         'destinations',
@@ -502,7 +502,7 @@ export const sectors: Sector[] = [
       mode(
         'flights',
         'Flights',
-        'Airports directory · Airportia · booking providers',
+        'Airline and booking-site fares · Airportia',
         [
           {
             key: 'from',
@@ -521,7 +521,172 @@ export const sectors: Sector[] = [
           date('depart', 'Departure', '@tomorrow'),
           date('return', 'Return (optional)'),
         ],
-        'Select your dates to check current fares and seat availability directly with the travel provider.',
+        'Compare one-adult fares for your travel dates. Check the airline or booking site for baggage and the final price.',
+        120,
+      ),
+      mode(
+        'fare-calendar',
+        'Fare calendar',
+        'Ryanair · MakeMyTrip · ixigo · Cleartrip · Trip.com',
+        [
+          {
+            key: 'from',
+            label: 'From airport',
+            initial: 'STN',
+            kind: 'airport',
+            required: true,
+          },
+          {
+            key: 'to',
+            label: 'To airport',
+            initial: 'DUB',
+            kind: 'airport',
+            required: true,
+          },
+          date('depart', 'Month containing', '@tomorrow'),
+          select('currency', 'Published currency', {
+            auto: 'Route default',
+            USD: 'US dollars (USD)',
+            GBP: 'Pounds (GBP)',
+            INR: 'Indian rupees (INR)',
+            EUR: 'Euros (EUR)',
+          }),
+        ],
+        'Explore published one-way fares by day. Open a date to compare the available prices for that trip.',
+        300,
+      ),
+      mode(
+        'ground-tickets',
+        'Train & bus tickets',
+        'RegioJet · redBus · FlixBus',
+        [
+          select('network', 'Provider', {
+            regio: 'RegioJet · seats and fares',
+            india: 'India · redBus operators',
+            flix: 'FlixBus · routes and stops',
+          }),
+          field('from', 'From city', 'Prague', true),
+          field('to', 'To city', 'Brno', true),
+          date('depart', 'Departure', '@tomorrow'),
+          select('vehicle', 'Transport', {
+            all: 'Train and coach',
+            rail: 'Train',
+            bus: 'Coach',
+          }),
+        ],
+        'Compare bookable RegioJet fares, or explore published coach routes, prices and stops from redBus and FlixBus.',
+        60,
+      ),
+      mode(
+        'rail-journeys',
+        'Rail connections',
+        'Swiss public transport · Fintraffic · Indian rail timetables',
+        [
+          select('network', 'Network', {
+            ch: 'Switzerland',
+            fi: 'Finland',
+            india: 'India',
+          }),
+          field('from', 'From station', 'Zürich HB', true),
+          field('to', 'To station', 'Bern', true),
+          date('depart', 'Departure', '@tomorrow'),
+        ],
+        'Look up passenger connections, platforms, transfers and any reported delays. Times use the station’s local zone.',
+        60,
+      ),
+      mode(
+        'flight-status',
+        'Track a flight',
+        'Cirium · FlightStats',
+        [
+          field('flight', 'Airline and flight number', '6E 5218', true),
+          date('day', 'Local departure date', '@today'),
+        ],
+        'Check a commercial flight’s scheduled and reported times, terminals, gates and arrival status.',
+        60,
+      ),
+      mode(
+        'station-board',
+        'Train & bus tracker',
+        'Amtraker · TfL · MTR · RailYatri · ixigo',
+        [
+          select('network', 'Board', {
+            amtrak: 'Amtrak · train number',
+            india: 'India · train number',
+            london: 'London bus · route number',
+            hk: 'Hong Kong MTR · station',
+          }),
+          field('service', 'Train, route or MTR station', '', false),
+        ],
+        'Follow reported passenger stops and arrivals. For India, compare the service report with its published timetable and official NTES status.',
+        30,
+      ),
+      mode(
+        'place-map',
+        'Destination map',
+        'OpenStreetMap · Open-Meteo',
+        [
+          field('place', 'City or destination', 'Jaipur', true),
+          select('category', 'Show', {
+            sights: 'Sights',
+            stations: 'Stations',
+            airports: 'Airports',
+            hotels: 'Hotels',
+            museums: 'Museums',
+          }),
+        ],
+        'Find mapped places near a city, open directions and see local road traffic where the map provider has coverage.',
+      ),
+      mode(
+        'road-traffic',
+        'Road traffic',
+        'TfL · Transport for NSW · New York City DOT',
+        [
+          select('area', 'Traffic network', {
+            london: 'London · incidents',
+            nsw: 'New South Wales · incidents',
+            nyc: 'New York City · road speeds',
+          }),
+        ],
+        'Inspect public road disruptions or reported area speeds on a map. Each record carries its agency’s reporting time.',
+        60,
+      ),
+      mode(
+        'travel-stories',
+        'News & travel posts',
+        'Euronews Travel · travel publishers · FCDO',
+        [
+          select('edition', 'Edition', {
+            all: 'All publishers',
+            news: 'Travel news',
+            guides: 'Traveller guides',
+            advice: 'Advisory updates',
+          }),
+          q('', 'Filter headlines'),
+        ],
+        'Read dated reporting, independent travel writing and official advisory updates. Open a story to join its discussion.',
+        300,
+      ),
+      mode(
+        'airport-board',
+        'Airport boards',
+        'Cirium · FlightStats',
+        [
+          {
+            key: 'airport',
+            label: 'Airport',
+            kind: 'airport',
+            initial: 'DEL',
+            required: true,
+          },
+          select('direction', 'Board', {
+            departures: 'Departures',
+            arrivals: 'Arrivals',
+          }),
+          date('day', 'Airport local date', '@today'),
+        ],
+        'Find scheduled flights at an airport worldwide, see the airline and open an individual status report.',
+        60,
       ),
       mode(
         'airtraffic',
@@ -1048,10 +1213,47 @@ export function defaultValue(f: Field, now = Date.now()) {
     ? new Date(now + offset[f.initial] * 86400000).toISOString().slice(0, 10)
     : f.initial;
 }
+export function travelPresets(
+  id: string,
+  network: string,
+): Record<string, string> {
+  const presets: Record<string, Record<string, Record<string, string>>> = {
+    'ground-tickets': {
+      regio: { from: 'Prague', to: 'Brno' },
+      india: { from: 'Delhi', to: 'Jaipur' },
+      flix: { from: 'Berlin', to: 'Prague' },
+    },
+    'rail-journeys': {
+      ch: { from: 'Zürich HB', to: 'Bern' },
+      fi: { from: 'Helsinki', to: 'Tampere' },
+      india: { from: 'New Delhi', to: 'Jaipur' },
+    },
+    'station-board': {
+      amtrak: { service: '1' },
+      india: { service: '12952' },
+      london: { service: '24' },
+      hk: { service: 'HOK' },
+    },
+  };
+  return presets[id]?.[network] || {};
+}
+export function fieldValues(m: Mode, p: URLSearchParams, now = Date.now()) {
+  const network = m.fields.find((f) => f.key === 'network');
+  const presets = network
+    ? travelPresets(m.id, p.get('network') || network.initial)
+    : {};
+  return Object.fromEntries(
+    m.fields.map((f) => [
+      f.key,
+      p.get(f.key) ?? presets[f.key] ?? defaultValue(f, now),
+    ]),
+  );
+}
 export function readFields(m: Mode, p: URLSearchParams, now = Date.now()) {
   const values: Record<string, string> = {};
+  const submitted = fieldValues(m, p, now);
   for (const f of m.fields) {
-    let v = (p.get(f.key) ?? defaultValue(f, now)).trim();
+    let v = submitted[f.key].trim();
     if (f.kind === 'airport' || f.kind === 'country' || f.key === 'region')
       v = v.toUpperCase();
     if (v.length > 120 || /[\u0000-\u001f<>]/.test(v) || (f.required && !v))
@@ -1100,14 +1302,34 @@ export function readFields(m: Mode, p: URLSearchParams, now = Date.now()) {
     values[f.key] = v;
   }
   if (
-    m.id === 'flights' &&
+    ['flights', 'fare-calendar'].includes(m.id) &&
     (values.from === values.to ||
       !values.depart ||
-      values.depart < new Date(now).toISOString().slice(0, 10) ||
+      (m.id === 'fare-calendar'
+        ? values.depart.slice(0, 7) < new Date(now).toISOString().slice(0, 7)
+        : values.depart < new Date(now).toISOString().slice(0, 10)) ||
       (values.return && values.return < values.depart))
   )
     throw Error(
       'Choose different airports and a valid future travel date range.',
+    );
+  if (
+    ['ground-tickets', 'rail-journeys'].includes(m.id) &&
+    (!values.depart ||
+      values.depart < new Date(now).toISOString().slice(0, 10) ||
+      values.from.toLowerCase() === values.to.toLowerCase())
+  )
+    throw Error(
+      'Choose different stations or cities and a current or future date.',
+    );
+  if (m.id === 'airport-board' && !values.day)
+    throw Error('Choose a board date.');
+  if (
+    m.id === 'flight-status' &&
+    (!values.day || !/^[A-Z0-9]{2}[ -]?\d{1,4}[A-Z]?$/i.test(values.flight))
+  )
+    throw Error(
+      'Enter a scheduled airline flight number such as 6E 5218 and a departure date.',
     );
   if (
     m.id === 'hotels' &&

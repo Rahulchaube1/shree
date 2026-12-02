@@ -1,3 +1,4 @@
+import { airports, carrier, publicAirfares } from './travel/flights';
 import {
   address,
   chart,
@@ -78,7 +79,7 @@ function venues(hotel: boolean): Lookup {
         limit: 30,
       });
     const d = await json(u);
-    return result(
+    const records = result(
       rows(d.features)
         .filter((r) => {
           const [x, y] = r.geometry.coordinates;
@@ -125,6 +126,22 @@ function venues(hotel: boolean): Lookup {
         }),
       g.name + ' · mapped venues within 50 km of the city centre.',
     );
+    if (!hotel) return records;
+    const pins = records.items.flatMap((p) => {
+      const coordinates = p.facts.find((f) => f.label === 'Coordinates')?.value;
+      if (!coordinates) return [];
+      const [lat, lon] = coordinates.split(',').map(Number);
+      return Number.isFinite(lat) && Number.isFinite(lon)
+        ? [{ lat, lon, label: p.title }]
+        : [];
+    });
+    return {
+      ...records,
+      map: {
+        title: 'Mapped hotels near ' + g.name,
+        pins: pins.length ? pins : [{ lat: g.lat, lon: g.lon, label: g.name }],
+      },
+    };
   };
 }
 function bookingLinks(v: Values) {
@@ -182,26 +199,64 @@ async function offers(v: Values) {
     }),
     { headers: { Authorization: 'Bearer ' + auth.access_token } },
   );
-  return rows(data.data).map((f) => {
-    const it = f.itineraries?.[0],
-      legs = it?.segments || [],
-      carriers = data.dictionaries?.carriers || {};
-    return record(
-      'Amadeus',
-      legs.map((s: Row) => s.carrierCode + s.number).join(' → '),
-      bookingLinks(v)[0].url,
-      {
-        Route: v.from + ' → ' + v.to,
-        Carrier: carriers[legs[0]?.carrierCode],
-        Total: f.price?.currency + ' ' + f.price?.grandTotal,
-        Stops: Math.max(0, legs.length - 1),
-        Duration: it?.duration,
-        'Bookable seats': f.numberOfBookableSeats,
-        Departure: legs[0]?.departure?.at,
-      },
-      { id: f.id, links: bookingLinks(v) },
-    );
-  });
+  return rows(data.data)
+    .filter((f) => {
+      const legs = f.itineraries?.[0]?.segments || [];
+      const start = legs[0]?.departure,
+        end = legs.at(-1)?.arrival;
+      if (
+        !start?.at ||
+        start.at.slice(0, 10) !== v.depart ||
+        (start.iataCode && start.iataCode !== v.from) ||
+        (end?.iataCode && end.iataCode !== v.to)
+      )
+        return false;
+      const back = f.itineraries?.[1]?.segments || [];
+      return v.return
+        ? back[0]?.departure?.at?.slice(0, 10) === v.return &&
+            back[0]?.departure?.iataCode === v.to &&
+            back.at(-1)?.arrival?.iataCode === v.from
+        : !back.length;
+    })
+    .map((f) => {
+      const it = f.itineraries?.[0],
+        legs = it?.segments || [],
+        carriers = data.dictionaries?.carriers || {};
+      return record(
+        'Amadeus',
+        legs.map((s: Row) => s.carrierCode + s.number).join(' → '),
+        'https://developers.amadeus.com/self-service/category/flights/api-doc/flight-offers-search',
+        {
+          Route: v.from + ' → ' + v.to,
+          Carrier: carriers[legs[0]?.carrierCode],
+          Total: f.price?.currency + ' ' + f.price?.grandTotal,
+          Stops: Math.max(0, legs.length - 1),
+          Duration: it?.duration,
+          'Bookable seats': f.numberOfBookableSeats,
+          Departure: legs[0]?.departure?.at,
+        },
+        {
+          id: f.id,
+          links: bookingLinks(v),
+          carrier: carrier(
+            legs[0]?.carrierCode,
+            carriers[legs[0]?.carrierCode],
+          ),
+          fare:
+            num(f.price?.grandTotal) && /^[A-Z]{3}$/.test(f.price?.currency)
+              ? {
+                  amount: Number(f.price.grandTotal),
+                  currency: f.price.currency,
+                  seller: 'Amadeus inventory',
+                  kind: 'quote',
+                  route: v.from + ' → ' + v.to,
+                  departure: v.depart,
+                  returnDate: v.return || undefined,
+                }
+              : undefined,
+        },
+      );
+    });
 }
 async function routeFlights(v: Values, origin: Row, destination: Row) {
   const slug = (s: string) =>
@@ -249,6 +304,10 @@ async function routeFlights(v: Values, origin: Row, destination: Row) {
           {
             date: v.depart,
             dateLabel: 'Route listing for',
+            carrier: carrier(
+              cells[0]?.replace(/\s/g, '').slice(0, 2),
+              cells[1],
+            ),
             links: [{ name: 'Route board', url }, ...bookingLinks(v)],
           },
         ),
@@ -393,18 +452,9 @@ export const places: Record<string, Lookup> = {
     );
   },
   async flights(v) {
-    const table = await longCache('airports-iata', async () => {
-      const raw = await json(
-        'https://raw.githubusercontent.com/mwgg/Airports/master/airports.json',
-      );
-      return Object.fromEntries(
-        Object.values(raw)
-          .filter((a: any) => a.iata)
-          .map((a: any) => [a.iata, a]),
-      );
-    });
-    const a = table.value[v.from],
-      b = table.value[v.to];
+    const table = await airports();
+    const a = table[v.from],
+      b = table[v.to];
     if (!a || !b)
       return result(
         [],
@@ -423,26 +473,55 @@ export const places: Record<string, Lookup> = {
           Departure: v.depart,
           Return: v.return,
         },
-        { links },
+        { links, verifiable: false },
       );
-    const [offerCheck, board] = await Promise.allSettled([
+    const [offerCheck, board, listed] = await Promise.allSettled([
       offers(v),
       routeFlights(v, a, b),
+      publicAirfares(v, a, b),
     ]);
     const fares = offerCheck.status === 'fulfilled' ? offerCheck.value : null,
       activity = board.status === 'fulfilled' ? board.value : [];
-    const note = fares?.length
-      ? 'Fares are quoted for one adult. Confirm the final price and availability with the booking provider.'
-      : 'Open a booking provider for current fares and seat availability.';
-    return result(
-      [item, ...(fares || []), ...activity],
-      note +
-        (activity.length
-          ? ' Airportia lists these flights on the selected departure date.'
-          : board.status === 'rejected'
-            ? ' The route board could not be checked.'
-            : ' No matching dated route-board entries were returned.'),
-    );
+    const published = listed.status === 'fulfilled' ? listed.value.items : [];
+    const live = fares || [];
+    // Keep at least one result per seller before filling the remaining record slots.
+    const bySeller = new Map<string, typeof published>();
+    for (const p of [...live, ...published].sort(
+      (x, y) => (x.fare?.amount || 0) - (y.fare?.amount || 0),
+    )) {
+      const group = bySeller.get(p.source) || [];
+      group.push(p);
+      bySeller.set(p.source, group);
+    }
+    const ranked = [
+      ...Array.from(bySeller.values(), (g) => g[0]),
+      ...Array.from(bySeller.values()).flatMap((g) => g.slice(1)),
+    ];
+    const note = ranked.length
+      ? 'Prices below cover one adult. Published starting fares and inventory quotes are shown separately. Confirm taxes, baggage, seats and the final price with the seller.'
+      : 'No comparable fare was returned for these dates. Check the booking sites for availability.';
+    return {
+      ...result(
+        [item, ...ranked.slice(0, 28), ...activity],
+        note +
+          (listed.status === 'rejected' || listed.value.failed
+            ? ' A fare source could not be reached.'
+            : '') +
+          (board.status === 'rejected'
+            ? ' The dated route board is unavailable.'
+            : ''),
+      ),
+      map: {
+        title: 'Route airports',
+        route: true,
+        pins: [a, b].map((p) => ({
+          lat: p.lat,
+          lon: p.lon,
+          label: p.iata + ' · ' + p.name,
+        })),
+      },
+      resources: links,
+    };
   },
   async airtraffic({ airspace }) {
     const areas: Record<string, number[]> = {

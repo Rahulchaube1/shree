@@ -1,5 +1,30 @@
 export type Fact = { label: string; value: string };
+export type Fare = {
+  amount: number;
+  currency: string;
+  seller: string;
+  kind: 'quote' | 'published';
+  route: string;
+  departure: string;
+  returnDate?: string;
+};
+export type MapPin = {
+  lat: number;
+  lon: number;
+  label: string;
+  detail?: string;
+};
+export type TravelMapData = {
+  title: string;
+  pins: MapPin[];
+  route?: boolean;
+  trafficUrl?: string;
+};
 export type RecordItem = {
+  fare?: Fare;
+  carrier?: { code: string; name: string };
+  verifiable?: false;
+
   snapshot?: string;
   sourceKey?: string;
   id: string;
@@ -30,6 +55,8 @@ export type Series = {
 export type Results = {
   items: RecordItem[];
   series?: Series;
+  map?: TravelMapData;
+  resources?: { name: string; url: string }[];
   notice?: string;
   checkedAt?: string;
   stale?: boolean;

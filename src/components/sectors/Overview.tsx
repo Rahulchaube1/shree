@@ -10,6 +10,8 @@ import { Details } from './Records';
 import Chart from './Chart';
 import SourceCheck from './SourceCheck';
 import Mortgage from './Mortgage';
+import Planner from './travel/Planner';
+import Discussion from '../finance/Discussion';
 import { SavedList } from './Saved';
 
 function searchPath(s: Sector, m: Mode, values: Record<string, string> = {}) {
@@ -119,27 +121,33 @@ export default function Overview({ sector: s }: { sector: Sector }) {
   return (
     <div className="qs-overview">
       <div className="qs-overview-main">
-        <section className="qs-lead" aria-label={m.label}>
-          <div className="qs-lead-copy">
-            <div className="qs-publisher">{m.source}</div>
-            <h2>{m.label}</h2>
-            <p className="qs-lead-note">{m.note}</p>
-            <Link className="qs-open" href={href}>
-              Explore {m.label.toLowerCase()} <ArrowRight size={16} />
-            </Link>
-          </div>
-          <img
-            className="qs-illustration"
-            src={'/brand/qknows/sectors/' + s.slug + '-scene.webp'}
-            alt=""
-            width="480"
-            height="480"
-            fetchPriority="high"
-          />
-        </section>
+        {s.slug === 'travel' ? (
+          <Planner />
+        ) : (
+          <section className="qs-lead" aria-label={m.label}>
+            <div className="qs-lead-copy">
+              <div className="qs-publisher">{m.source}</div>
+              <h2>{m.label}</h2>
+              <p className="qs-lead-note">{m.note}</p>
+              <Link className="qs-open" href={href}>
+                Explore {m.label.toLowerCase()} <ArrowRight size={16} />
+              </Link>
+            </div>
+            <img
+              className="qs-illustration"
+              src={'/brand/qknows/sectors/' + s.slug + '-scene.webp'}
+              alt=""
+              width="480"
+              height="480"
+              fetchPriority="high"
+            />
+          </section>
+        )}
         <section className="qs-brief" aria-label="Featured source record">
           <div className="qs-digest-head">
-            <h3>From the source</h3>
+            <h3>
+              {s.slug === 'travel' ? 'Destination advisory' : 'From the source'}
+            </h3>
             <button
               type="button"
               className="qs-refresh"
@@ -267,6 +275,13 @@ export default function Overview({ sector: s }: { sector: Sector }) {
             );
           })}
         </section>
+        {s.slug === 'travel' && (
+          <section className="qt-community">
+            <h2>Traveller posts</h2>
+            <p>Share a route tip or ask another traveller about a journey.</p>
+            <Discussion article="https://qknow.everestqai.com/sectors/travel" />
+          </section>
+        )}
         <SavedList sector={s.slug} />
         <section className="qs-coverage">
           <h2>Explore this sector</h2>
