@@ -15,6 +15,26 @@ export type AnswerFact = { statement: string; receipt: VerificationReceipt };
 const normalize = (value: string) =>
   value.normalize('NFC').replace(/\s+/gu, ' ').trim();
 
+export function quotationLinks(question: string): string[] {
+  if (
+    !/\b(quot(?:e|es|ed|ing|ation|ations)|verbatim|exact wording)\b/i.test(
+      question,
+    )
+  )
+    return [];
+  const urls = new Set<string>();
+  for (const match of question.matchAll(
+    /https:\/\/(?:[^\s<>()\[\]{}"'“”]+|\([^\s<>()]+\))+/giu,
+  )) {
+    const candidate = match[0].replace(/[.,;:!?]+$/, '');
+    if (!URL.canParse(candidate)) continue;
+    const url = new URL(candidate);
+    if (!url.username && !url.password) urls.add(url.href);
+    if (urls.size === 3) break;
+  }
+  return [...urls];
+}
+
 // Compare only a visibly quoted passage to the article at its numbered citation.
 export async function checkQuotations(
   answer: string,

@@ -1,6 +1,7 @@
 import z from 'zod';
 import BaseLLM from '../../base/llm';
 import { streamQknowAnswer, ChatEndpoint } from '@/lib/qknowAi';
+import { quotationLinks } from '@/lib/answerEvidence';
 import {
   GenerateObjectInput,
   GenerateTextInput,
@@ -58,7 +59,7 @@ const extractUserQuery = (messages: GenerateTextInput['messages']): string => {
   if (fromQueryTag) return fromQueryTag;
   const fromFollowUp = extractTag(last, 'user_follow_up') || extractTag(last, 'follow_up');
   if (fromFollowUp) return fromFollowUp;
-  const standaloneMatch = last.match(/Standalone question:\s*([^)\n]+)/i);
+  const standaloneMatch = last.match(/\(Standalone question:\s*([\s\S]*?)\)\s*<\/conversation>/i);
   if (standaloneMatch) return standaloneMatch[1].trim();
   const userLineMatch = last.match(/User:\s*([^\n(]+)/i);
   if (userLineMatch) return userLineMatch[1].trim();
@@ -385,6 +386,21 @@ class PerplexityLLM extends BaseLLM<PerplexityLLMConfig> {
         return;
       }
 
+      const urls = quotationLinks(userQuery);
+      if (urls.length && availableNames.has('scrape_url')) {
+        yield {
+          contentChunk: '',
+          toolCallChunk: [
+            {
+              id: 'tc-quote-' + Date.now(),
+              name: 'scrape_url',
+              arguments: { urls, preserveWording: true },
+            },
+          ],
+          done: true,
+        };
+        return;
+      }
       const queries = buildSearchQueries(userQuery);
       const calls: StreamTextOutput['toolCallChunk'] = [
         {
@@ -457,11 +473,12 @@ class PerplexityLLM extends BaseLLM<PerplexityLLMConfig> {
     );
     const customInstr = customInstrMatch ? customInstrMatch[1].trim() : '';
 
+    const quotingPage = quotationLinks(userQuery).length > 0;
     const sourceContextLines = sources
       .slice(0, 9)
       .map(
         (s) =>
-          `[${s.index}] ${s.title}\n${s.content.slice(0, 460)}`,
+          `[${s.index}] ${s.title}\n${s.content.slice(0, quotingPage ? 10000 : 460)}`,
       )
       .join('\n\n');
 
@@ -474,6 +491,7 @@ class PerplexityLLM extends BaseLLM<PerplexityLLMConfig> {
     const aiSystemPrompt = [
       `You are Qknow, the research assistant from EverestQ (today's date: ${new Date().toISOString().slice(0, 10)}).`,
       modeDirective,
+      quotingPage && 'Put an exact quotation from the supplied page in double quotation marks with its source number immediately afterward, such as “quoted words” [1].',
       isReasoning
         ? `Explain the evidence and assumptions that support the answer in a short, user-facing summary.`
         : `Do NOT include <think> tags.`,
@@ -551,9 +569,10 @@ class PerplexityLLM extends BaseLLM<PerplexityLLMConfig> {
       return {
         classification: {
           skipSearch:
-            isGreeting ||
-            (isPureCodeOrDraft && Boolean(process.env.OPENAI_API_KEY)) ||
-            Boolean(calcExpr && !weatherLoc && !stockInfo.primary),
+            quotationLinks(query).length === 0 &&
+            (isGreeting ||
+              (isPureCodeOrDraft && Boolean(process.env.OPENAI_API_KEY)) ||
+              Boolean(calcExpr && !weatherLoc && !stockInfo.primary)),
           personalSearch: false,
           academicSearch: isAcademic,
           discussionSearch: isDiscussion,

@@ -1,11 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkQuotations } from '../src/lib/answerEvidence.ts';
+import { checkQuotations, quotationLinks } from '../src/lib/answerEvidence.ts';
 
 const source = { metadata: { url: 'https://example.org/report' }, content: '' };
 const passage = 'The agency published the revised annual series in October.';
 const cited = '“' + passage + '” [1]';
 const read = async () => passage;
+
+test('a request to quote a linked page uses its original HTTPS address', () => {
+  const url = 'https://example.org/report_(October)';
+  assert.deepEqual(
+    quotationLinks('Quote [the report](' + url + ') and ' + url + '.'),
+    [url],
+  );
+  assert.deepEqual(
+    quotationLinks(
+      'Quote file:///notes or https://name:pass@example.org/report',
+    ),
+    [],
+  );
+  assert.deepEqual(quotationLinks('Calculate 6 + 3. ' + url), []);
+});
 
 test('only a matching passage in the body of the cited original earns a quotation check', async () => {
   const facts = await checkQuotations(cited, [source], async () =>

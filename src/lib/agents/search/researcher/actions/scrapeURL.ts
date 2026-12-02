@@ -48,6 +48,10 @@ const extractorSchema = z.object({
 
 const schema = z.object({
   urls: z.array(z.string()).describe('A list of URLs to scrape content from.'),
+  preserveWording: z
+    .boolean()
+    .optional()
+    .describe('Keep the original text when the user asks for a quotation.'),
 });
 
 const actionDescription = `
@@ -148,7 +152,7 @@ const scrapeURLAction: ResearchAction<typeof schema> = {
 
           let accumulatedContent = '';
 
-          if (chunks.length > 1) {
+          if (chunks.length > 1 && !params.preserveWording) {
             try {
               await Promise.all(
                 chunks.map(async (chunk) => {
