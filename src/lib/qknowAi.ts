@@ -1,4 +1,5 @@
 import { readLines } from './readLines';
+import { streamModelChoices } from './models/catalog/routing';
 import { getVercelOidcToken } from '@vercel/oidc';
 export interface QknowChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -54,12 +55,32 @@ export async function callQknowAi(
   }
 }
 
-export type ChatEndpoint = { endpoint: string; model: string; token: string };
+export type ChatEndpoint = {
+  endpoint: string;
+  model: string;
+  token: string;
+  alternatives?: string[];
+  hosted?: boolean;
+};
 export class ModelResponseError extends Error {}
 export async function* streamQknowAnswer(
   messages: QknowChatMessage[],
   selected?: ChatEndpoint,
 ) {
+  if (selected?.alternatives?.length) {
+    yield* streamModelChoices(
+      [selected.model, ...selected.alternatives],
+      (model) => streamEndpoint(messages, { ...selected, model }),
+    );
+    return;
+  }
+  yield* streamEndpoint(messages, selected);
+}
+
+async function* streamEndpoint(
+  messages: QknowChatMessage[],
+  selected?: ChatEndpoint,
+): AsyncGenerator<string> {
   const direct = process.env.OPENAI_API_KEY;
   const connection =
     selected ||
@@ -110,7 +131,9 @@ export async function* streamQknowAnswer(
   if (!response.ok || !response.body) {
     const reason =
       response.status === 401 || response.status === 403
-        ? 'Check your provider key and model access.'
+        ? selected?.hosted === false
+          ? 'The provider declined this key or model. Check its access or choose Qknow Free.'
+          : 'The provider declined access to this model. Choose another model or retry later.'
         : response.status === 402
           ? 'The provider requires credits for this model.'
           : response.status === 429
@@ -140,7 +163,11 @@ export async function* streamQknowAnswer(
     const data = line.slice(5).trim();
     if (data === '[DONE]') break;
     const event = JSON.parse(data);
-    if (event.error || event.type === 'response.failed')
+    if (
+      event.error ||
+      event.type === 'response.failed' ||
+      event.choices?.some((choice: any) => choice.finish_reason === 'error')
+    )
       throw new ModelResponseError(
         'The provider interrupted this answer. Please retry.',
       );

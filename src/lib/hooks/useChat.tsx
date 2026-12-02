@@ -62,8 +62,9 @@ type ChatContext = {
     message: string,
     messageId?: string,
     rewrite?: boolean,
+    modelOverride?: ChatModelProvider,
   ) => Promise<void>;
-  rewrite: (messageId: string) => void;
+  rewrite: (messageId: string, modelOverride?: ChatModelProvider) => void;
   setChatModelProvider: (provider: ChatModelProvider) => void;
   setEmbeddingModelProvider: (provider: EmbeddingModelProvider) => void;
 };
@@ -327,7 +328,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
   const [chatModelProvider, setChatModelProvider] = useState<ChatModelProvider>(
     {
-      key: 'sonar-pro',
+      key: 'free-auto',
       providerId: 'everestq',
     },
   );
@@ -542,17 +543,39 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [isMessagesLoaded, isConfigReady, newChatCreated]);
 
-  const rewrite = (messageId: string) => {
+  const rewrite = (messageId: string, modelOverride?: ChatModelProvider) => {
     const index = messages.findIndex((msg) => msg.messageId === messageId);
 
-    if (index === -1) return;
+    if (loading || index === -1) return;
 
     setMessages((prev) => prev.slice(0, index));
 
-    chatHistory.current = chatHistory.current.slice(0, index * 2);
+    chatHistory.current = messages
+      .slice(0, index)
+      .filter((m) => m.status === 'completed')
+      .flatMap((m) => [
+        ['human', m.query] as [string, string],
+        [
+          'assistant',
+          m.responseBlocks
+            .flatMap((b) => (b.type === 'text' ? [b.data] : []))
+            .join('\n\n'),
+        ] as [string, string],
+      ]);
+    if (modelOverride) {
+      setChatModelProvider(modelOverride);
+      accountStorage.setItem('chatModelProviderId', modelOverride.providerId);
+      accountStorage.setItem('chatModelKey', modelOverride.key);
+      accountStorage.setItem('chatModelName', 'Qknow Free');
+    }
 
     const messageToRewrite = messages[index];
-    sendMessage(messageToRewrite.query, messageToRewrite.messageId, true);
+    sendMessage(
+      messageToRewrite.query,
+      messageToRewrite.messageId,
+      true,
+      modelOverride,
+    );
   };
 
   useEffect(() => {
@@ -578,7 +601,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       if (data.type === 'error') {
         setResearchEnded(true);
         setMessageAppeared(true);
-        toast.error(data.data);
+
         setLoading(false);
         setMessages((prev) =>
           prev.map((msg) =>
@@ -782,6 +805,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     message,
     messageId,
     rewrite = false,
+    modelOverride,
   ) => {
     if (loading || !message) return;
     const conversationId = chatId || crypto.randomUUID();
@@ -814,8 +838,6 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     };
 
     setMessages((prevMessages) => [...prevMessages, newMessage]);
-
-    const messageIndex = messages.findIndex((m) => m.messageId === messageId);
 
     // Map extended Qknow Focus sources & Council mode
     const instructionParts: string[] = [];
@@ -858,14 +880,15 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
     const effectiveOptimizationMode = isCouncil ? 'balanced' : optimizationMode;
     const requestedModel =
-      !isConfigReady &&
+      modelOverride ||
+      (!isConfigReady &&
       accountStorage.getItem('chatModelProviderId') &&
       accountStorage.getItem('chatModelKey')
         ? {
             providerId: accountStorage.getItem('chatModelProviderId')!,
             key: accountStorage.getItem('chatModelKey')!,
           }
-        : chatModelProvider;
+        : chatModelProvider);
     const effectiveModelKey =
       isCouncil &&
       requestedModel.providerId === 'everestq' &&
@@ -892,12 +915,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           sources: Array.from(effectiveSources),
           optimizationMode: effectiveOptimizationMode,
           incognito,
-          history: rewrite
-            ? chatHistory.current.slice(
-                0,
-                messageIndex === -1 ? undefined : messageIndex,
-              )
-            : chatHistory.current,
+          history: chatHistory.current,
           chatModel: {
             key: effectiveModelKey,
             providerId: requestedModel.providerId,

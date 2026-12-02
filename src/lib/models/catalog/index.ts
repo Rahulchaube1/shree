@@ -1,6 +1,7 @@
 import 'server-only';
 import { workspaceStore } from '@/lib/account/service';
 import { gatewayToken, ModelResponseError } from '@/lib/qknowAi';
+import { canChat, freeAutoOrder, isHostedFree, routeNotice } from './routing';
 import type { CatalogPage, Offer, Price } from './types';
 
 type Entry = Omit<Offer, 'access'>;
@@ -146,30 +147,55 @@ function servicesFor(source: keyof typeof publicSources, data: any): Service[] {
     },
   ];
 }
-const sourceCache = new Map<string, { time: number; data: Service[] }>();
+type Source = keyof typeof publicSources;
+const sourceCache = new Map<
+  Source,
+  { expires: number; data: Service[]; offline: boolean }
+>();
+const fetching = new Map<
+  Source,
+  Promise<{ data: Service[]; offline: boolean }>
+>();
+
+async function readSource(source: Source) {
+  const cached = sourceCache.get(source);
+  if (cached && cached.expires > Date.now()) return cached;
+  const pending = fetching.get(source);
+  if (pending) return pending;
+  const request = (async () => {
+    let data = cached?.data || [];
+    let offline = false;
+    try {
+      const response = await fetch(publicSources[source], {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(9500),
+      });
+      if (!response.ok) throw new Error();
+      const next = servicesFor(source, await response.json());
+      if (!next.some((service) => service.items.length)) throw new Error();
+      data = next;
+    } catch {
+      offline = true;
+    }
+    const result = {
+      data,
+      offline,
+      expires: Date.now() + (offline ? 60000 : HOUR),
+    };
+    sourceCache.set(source, result);
+    return result;
+  })().finally(() => fetching.delete(source));
+  fetching.set(source, request);
+  return request;
+}
+
 let current: Promise<Catalog> | undefined;
 let expiry = 0;
 async function refresh(): Promise<Catalog> {
-  const sources = Object.keys(publicSources) as (keyof typeof publicSources)[];
-  const offline: string[] = [];
-  const results = await Promise.all(
-    sources.map(async (source) => {
-      try {
-        const r = await fetch(publicSources[source], {
-          cache: 'no-store',
-          signal: AbortSignal.timeout(9500),
-        });
-        if (!r.ok) throw new Error('Unavailable');
-        const data = servicesFor(source, await r.json());
-        if (!data.length) throw new Error('Empty catalog');
-        sourceCache.set(source, { time: Date.now(), data });
-        return data;
-      } catch {
-        offline.push(source);
-        return sourceCache.get(source)?.data || [];
-      }
-    }),
-  );
+  const sources = Object.keys(publicSources) as Source[];
+  const snapshots = await Promise.all(sources.map(readSource));
+  const results = snapshots.map((s) => s.data);
+  const offline = sources.filter((_, i) => snapshots[i].offline);
   const services = new Map<string, Service>();
   for (const service of [
     ...results[3],
@@ -288,13 +314,25 @@ export async function browse(params: URLSearchParams): Promise<CatalogPage> {
     for (const m of p.items) {
       if ((show !== 'all' && m.kind !== 'chat') || (price && price !== m.price))
         continue;
+      const supported = canChat(p.id, m.key, m.kind);
+      const hosted =
+        ready.has(p.id) && isHostedFree(p.id, m.key, m.price, m.kind);
       const access =
-        m.kind !== 'chat' || !p.endpoint
+        !supported || !p.endpoint
           ? 'external'
-          : active(p)
-            ? 'ready'
-            : 'connect';
+          : m.price === 'Free'
+            ? hosted
+              ? 'ready'
+              : 'external'
+            : active(p)
+              ? 'ready'
+              : 'connect';
       if (show === 'ready' && access !== 'ready') continue;
+      if (
+        show !== 'all' &&
+        (access === 'external' || (price === 'Free' && !hosted))
+      )
+        continue;
       const text = (
         m.key +
         ' ' +
@@ -305,9 +343,19 @@ export async function browse(params: URLSearchParams): Promise<CatalogPage> {
         p.name
       ).toLowerCase();
       if (!words.every((word) => text.includes(word))) continue;
-      filtered.push({ ...m, access, site: p.site });
+      filtered.push({
+        ...m,
+        access,
+        site: p.site || (p.endpoint && new URL(p.endpoint).origin),
+        notice: routeNotice(p.id, m.key),
+      });
     }
   }
+  filtered.sort(
+    (a, b) =>
+      Number(b.price === 'Free' && b.access === 'ready') -
+      Number(a.price === 'Free' && a.access === 'ready'),
+  );
   return {
     items: filtered.slice(offset, offset + 60),
     total: filtered.length,
@@ -370,29 +418,71 @@ export async function compatibleServices() {
     );
 }
 
+export async function freeAutoEndpoint() {
+  const [source, token] = await Promise.all([
+    readSource('gateway'),
+    builtInKey('gateway'),
+  ]);
+  const service = source.data[0];
+  const models = freeAutoOrder.filter((id) =>
+    service?.items.some(
+      (m) => m.key === id && isHostedFree('gateway', id, m.price, m.kind),
+    ),
+  );
+  if (!token || !service?.endpoint || !models.length)
+    throw new ModelResponseError(
+      'Qknow Free is temporarily unavailable. Please retry shortly.',
+    );
+  return {
+    endpoint: service.endpoint,
+    token,
+    model: models[0],
+    alternatives: models.slice(1),
+    hosted: true,
+  };
+}
+
 export async function resolveOffer(id: string, model: string, custom = false) {
-  const service = (await catalog()).services.get(id);
+  // models.dev also lists the same Vercel endpoint under its directory ID.
+  if (!custom && id === 'vercel') id = 'gateway';
+  const service =
+    id === 'gateway' || id === 'openrouter' || id === 'huggingface'
+      ? (await readSource(id)).data[0]
+      : (await catalog()).services.get(id);
+  const offer = service?.items.find((m) => m.key === model);
   if (
     !service?.endpoint ||
     (custom
       ? !/^[a-z0-9][a-z0-9._:/@+-]{0,199}$/i.test(model)
-      : !service.items.some((m) => m.key === model && m.kind === 'chat'))
+      : !offer || !canChat(id, model, offer.kind))
   )
     throw new ModelResponseError(
-      'This chat model is no longer listed. Choose another model.',
+      'This model is unavailable for chat. Choose Qknow Free or another model.',
     );
+  if (!custom && offer?.price === 'Free') {
+    const token =
+      isHostedFree(id, model, offer.price, offer.kind) &&
+      (await builtInKey(id));
+    if (!token)
+      throw new ModelResponseError(
+        'This model is listed by its provider and is unavailable in Qknow. Choose Qknow Free.',
+      );
+    return { endpoint: service.endpoint, model, token, hosted: true };
+  }
   const key = await (
     await workspaceStore()
   ).get<Key>('settings', 'model-key:' + id);
-  const token =
-    key && key.endpoint === service.endpoint
-      ? key.token
-      : custom
-        ? undefined
-        : await builtInKey(id);
+  if (key?.token && key.endpoint === service.endpoint)
+    return {
+      endpoint: service.endpoint,
+      model,
+      token: key.token,
+      hosted: false,
+    };
+  const token = !custom && (await builtInKey(id));
   if (!token)
     throw new ModelResponseError(
-      'Connect a provider key in Models to use this model.',
+      'This model requires provider access. You can switch to Qknow Free.',
     );
-  return { endpoint: service.endpoint, model, token };
+  return { endpoint: service.endpoint, model, token, hosted: true };
 }

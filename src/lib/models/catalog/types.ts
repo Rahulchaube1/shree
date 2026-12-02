@@ -11,6 +11,7 @@ export type Offer = {
   context?: number;
   access: 'ready' | 'connect' | 'external';
   site?: string;
+  notice?: string;
 };
 export type CatalogPage = {
   items: Offer[];

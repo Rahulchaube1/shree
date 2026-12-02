@@ -449,10 +449,7 @@ class PerplexityLLM extends BaseLLM<PerplexityLLMConfig> {
       this.config.model === 'sonar-council' ||
       systemMsg.includes('MODEL_COUNCIL_MODE');
     const isReasoning = this.config.model === 'sonar-reasoning';
-    const isDeepResearch =
-      systemMsg.toLowerCase().includes('quality') ||
-      systemMsg.toLowerCase().includes('in-depth') ||
-      sources.length >= 7;
+    const isDeepResearch = systemMsg.startsWith('<answer_mode>quality</answer_mode>');
 
     // Extract any custom space / user instructions embedded in systemMsg
     const customInstrMatch = systemMsg.match(
@@ -472,10 +469,10 @@ class PerplexityLLM extends BaseLLM<PerplexityLLMConfig> {
       ? `Provide a clear, evidence-backed answer first with inline citations like [1][2], then include a "## Model Council — Consensus & Contrarian Lens" section contrasting the mainstream consensus with a skeptical/contrarian perspective and listing key caveats to verify.`
       : isDeepResearch
         ? `Write a comprehensive Deep Research report using crisp Markdown headings (## Executive Summary, ## Key Findings, ## Comparison / Breakdown where helpful, ## Tradeoffs & Outlook). Cite retrieved sources inline as [1][2].`
-        : `Write a crisp, high-craft Perplexity-style answer directly addressing the user's question in clean Markdown. If comparing 2+ technologies, products, or equities, include a clean Markdown comparison table. Cite sources inline using [1], [2], etc. using ONLY the provided indices.`;
+        : `Answer the user directly in their language and follow their requested length. For a short topic like a place name, provide a brief factual introduction. Focus on recent news only when the user asks for it. Use headings or tables when they help. Cite evidence using only the supplied source numbers.`;
 
     const aiSystemPrompt = [
-      `You are Qknow, an elite real-time AI answer engine (today's date: ${new Date().toISOString().slice(0, 10)}).`,
+      `You are Qknow, the research assistant from EverestQ (today's date: ${new Date().toISOString().slice(0, 10)}).`,
       modeDirective,
       isReasoning
         ? `Explain the evidence and assumptions that support the answer in a short, user-facing summary.`

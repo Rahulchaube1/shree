@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  Clock,
   Plus,
   Share2,
   FileText,
@@ -12,8 +11,8 @@ import {
   EyeOff,
   Loader2,
 } from 'lucide-react';
-import { useEffect, useState, Fragment } from 'react';
-import { formatTimeDifference } from '@/lib/utils';
+import { useState, Fragment } from 'react';
+import { QknowMark } from './PerplexityLogo';
 import DeleteChat from './DeleteChat';
 import {
   Popover,
@@ -165,40 +164,12 @@ const exportAsPDF = (sections: Section[], title: string) => {
 
 const Navbar = () => {
   const router = useRouter();
-  const [title, setTitle] = useState<string>('');
-  const [timeAgo, setTimeAgo] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
   const { sections, chatId, incognito, loading } = useChat();
 
-  useEffect(() => {
-    if (sections.length > 0 && sections[0].message) {
-      const rawTitle = sections[0].message.query || 'New Thread';
-      const newTitle =
-        rawTitle.length > 48
-          ? `${rawTitle.substring(0, 48).trim()}...`
-          : rawTitle;
-
-      setTitle(newTitle);
-      setTimeAgo(
-        formatTimeDifference(new Date(), sections[0].message.createdAt),
-      );
-    }
-  }, [sections]);
-
-  useEffect(() => {
-    const intervalId = setInterval(() => {
-      if (sections.length > 0 && sections[0].message) {
-        setTimeAgo(
-          formatTimeDifference(new Date(), sections[0].message.createdAt),
-        );
-      }
-    }, 10000);
-
-    return () => clearInterval(intervalId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const title = sections[0]?.message.query || 'New chat';
 
   const handleCopyLink = () => {
     if (typeof window !== 'undefined') {
@@ -261,7 +232,7 @@ const Navbar = () => {
   };
 
   return (
-    <header className="sticky -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 top-0 z-40 bg-light-primary/90 dark:bg-dark-primary/90 backdrop-blur-md border-b border-light-200/80 dark:border-dark-200/80">
+    <header className="q-thread-header sticky -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 top-0 z-40 bg-light-primary/90 dark:bg-dark-primary/90 backdrop-blur-md border-b border-light-200/80 dark:border-dark-200/80">
       <div className="h-14 flex items-center justify-between gap-3">
         {/* Left: Timestamp / Incognito Pill / Mobile New Thread */}
         <div className="flex items-center min-w-0 gap-2">
@@ -272,12 +243,10 @@ const Navbar = () => {
           >
             <Plus size={18} />
           </a>
-          <div className="hidden sm:flex items-center gap-1.5 text-pplx-muted-light dark:text-pplx-muted-dark">
-            <Clock size={13.5} />
-            <span className="text-[12px] whitespace-nowrap">
-              {timeAgo ? `${timeAgo} ago` : 'Just now'}
-            </span>
-          </div>
+          <a href="/" aria-label="Qknow home" className="q-chat-brand">
+            <QknowMark size={23} />
+            <span>Qknow</span>
+          </a>
           {incognito && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-pplx-teal/10 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan border border-pplx-teal/25">
               <EyeOff size={11} />
@@ -288,7 +257,7 @@ const Navbar = () => {
 
         {/* Center: Thread Title */}
         <div className="flex-1 min-w-0 max-w-md mx-auto">
-          <p className="text-center text-[13px] font-medium text-pplx-ink/85 dark:text-pplx-offwhite/85 truncate">
+          <p className="hidden sm:block text-center text-[13px] font-medium text-pplx-ink/85 dark:text-pplx-offwhite/85 truncate">
             {title || 'New Thread'}
           </p>
         </div>

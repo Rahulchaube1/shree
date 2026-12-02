@@ -1,236 +1,414 @@
 'use client';
 
-import { cn } from '@/lib/utils';
-import { ArrowUp, Sparkles, Mic, MicOff, Scale } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowUp,
+  Check,
+  FileText,
+  EyeOff,
+  Globe,
+  LoaderCircle,
+  Mic,
+  MicOff,
+  Paperclip,
+  Plus,
+  X,
+} from 'lucide-react';
+import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import TextareaAutosize from 'react-textarea-autosize';
-import AttachSmall from './MessageInputActions/AttachSmall';
-import ModelSelector from './MessageInputActions/ChatModelSelector';
-import { useChat } from '@/lib/hooks/useChat';
 import { toast } from 'sonner';
+import { accountStorage } from '@/lib/account/browser';
+import { useChat } from '@/lib/hooks/useChat';
+import ModelSelector from './MessageInputActions/ChatModelSelector';
+import { sourcesList, MODES } from './MessageInputActions/options';
+import type { File as ChatFile } from './ChatWindow';
 
-const MessageInput = () => {
-  const { loading, sendMessage, optimizationMode, setOptimizationMode } =
-    useChat();
-
+export default function MessageInput({
+  welcome = false,
+}: {
+  welcome?: boolean;
+}) {
+  const {
+    loading,
+    sendMessage,
+    incognito,
+    setIncognito,
+    activeSpace,
+    setActiveSpace,
+    chatId,
+    files,
+    setFiles,
+    setFileIds,
+    embeddingModelProvider,
+    optimizationMode,
+    setOptimizationMode,
+    sources,
+    setSources,
+  } = useChat();
+  const draftKey = incognito ? null : 'draft:' + (welcome ? 'new' : chatId);
+  const keepDraft = useRef(false);
   const [message, setMessage] = useState('');
-  const [textareaRows, setTextareaRows] = useState(1);
-  const [mode, setMode] = useState<'multi' | 'single'>('single');
+  const [uploading, setUploading] = useState(false);
   const [listening, setListening] = useState(false);
+  const [voiceAvailable, setVoiceAvailable] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const recognition = useRef<any>(null);
+  const mounted = useRef(true);
 
-  const isCouncil = optimizationMode === 'council';
-  const isPro = optimizationMode !== 'speed' && !isCouncil;
-
-  const cycleMode = () => {
-    if (optimizationMode === 'speed') setOptimizationMode('balanced');
-    else if (optimizationMode === 'balanced' || optimizationMode === 'quality')
-      setOptimizationMode('council');
-    else setOptimizationMode('speed');
-  };
-
-  useEffect(() => {
-    if (textareaRows >= 2 && message && mode === 'single') {
-      setMode('multi');
-    } else if (!message && mode === 'multi') {
-      setMode('single');
+  function edit(value: string) {
+    setMessage(value);
+    if (draftKey) {
+      try {
+        if (value) accountStorage.setItem(draftKey, value);
+        else accountStorage.removeItem(draftKey);
+      } catch {
+        /* Typing still works in browsers that disable storage. */
+      }
     }
-  }, [textareaRows, mode, message]);
-
-  const inputRef = useRef<HTMLTextAreaElement | null>(null);
-  const recognitionRef = useRef<any>(null);
-
+  }
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const activeElement = document.activeElement;
-      const isInputFocused =
-        activeElement?.tagName === 'INPUT' ||
-        activeElement?.tagName === 'TEXTAREA' ||
-        activeElement?.hasAttribute('contenteditable');
-
-      if (e.key === '/' && !isInputFocused) {
-        e.preventDefault();
-        inputRef.current?.focus();
+    if (keepDraft.current) {
+      keepDraft.current = false;
+      return;
+    }
+    try {
+      setMessage(draftKey ? accountStorage.getItem(draftKey) || '' : '');
+    } catch {
+      setMessage('');
+    }
+  }, [draftKey]);
+  useEffect(() => {
+    mounted.current = true;
+    setVoiceAvailable(
+      Boolean(
+        (window as any).SpeechRecognition ||
+        (window as any).webkitSpeechRecognition,
+      ),
+    );
+    const shortcut = (event: KeyboardEvent) => {
+      if (
+        event.key === '/' &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !document.querySelector('dialog[open]') &&
+        !(event.target as HTMLElement)?.closest(
+          'input,textarea,select,[contenteditable=true]',
+        )
+      ) {
+        event.preventDefault();
+        input.current?.focus();
       }
     };
-
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', shortcut);
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.stop();
-        } catch {
-          // ignore
-        }
-      }
+      mounted.current = false;
+      recognition.current?.abort();
+      document.removeEventListener('keydown', shortcut);
     };
   }, []);
+  useEffect(() => {
+    const editPrompt = (event: Event) => {
+      const original = (event as CustomEvent<string>).detail;
+      if (typeof original !== 'string') return;
+      edit(original);
+      input.current?.focus();
+      input.current?.scrollIntoView({ block: 'nearest' });
+    };
+    window.addEventListener('qknow:edit-prompt', editPrompt);
+    return () => window.removeEventListener('qknow:edit-prompt', editPrompt);
+  }, [draftKey]);
 
-  const handleToggleVoice = () => {
-    if (listening && recognitionRef.current) {
-      recognitionRef.current.stop();
-      setListening(false);
+  function voice() {
+    if (listening) {
+      recognition.current?.stop();
       return;
     }
-
-    const SpeechRec =
-      typeof window !== 'undefined' &&
-      ((window as any).SpeechRecognition ||
-        (window as any).webkitSpeechRecognition);
-
-    if (!SpeechRec) {
-      toast.info('Voice dictation requires Web Speech API support.');
-      return;
-    }
-
     try {
-      const recognition = new SpeechRec();
-      recognition.lang = 'en-US';
-      recognition.interimResults = true;
-      recognition.onstart = () => setListening(true);
-      recognition.onend = () => setListening(false);
-      recognition.onerror = () => setListening(false);
-      recognition.onresult = (event: any) => {
-        let transcript = '';
-        for (let i = 0; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
-        setMessage(transcript);
+      const Speech =
+        (window as any).SpeechRecognition ||
+        (window as any).webkitSpeechRecognition;
+      if (!Speech) return;
+      const rec = new Speech();
+      recognition.current = rec;
+      rec.lang = document.documentElement.lang || navigator.language;
+      const prefix = message.trimEnd();
+      rec.onstart = () => setListening(true);
+      rec.onend = () => {
+        if (mounted.current) setListening(false);
       };
-      recognitionRef.current = recognition;
-      recognition.start();
+      rec.onerror = (e: { error: string }) => {
+        if (e.error !== 'aborted' && mounted.current)
+          toast.error(
+            e.error === 'not-allowed'
+              ? 'Allow microphone access to dictate.'
+              : 'Dictation stopped. Please try again.',
+          );
+      };
+      rec.onresult = (e: any) => {
+        if (mounted.current)
+          edit([prefix, e.results[0][0].transcript].filter(Boolean).join(' '));
+      };
+      rec.start();
     } catch {
-      setListening(false);
+      toast.error('The microphone could not start.');
     }
-  };
+  }
 
-  const handleSend = () => {
-    if (loading || !message.trim()) return;
-    sendMessage(message.trim());
-    setMessage('');
-  };
+  async function attach(selection: FileList | null) {
+    if (!selection?.length || uploading) return;
+    const chosen = Array.from(selection);
+    if (picker.current) picker.current.value = '';
+    setUploading(true);
+    const attached: ChatFile[] = [];
+    try {
+      for (const file of chosen) {
+        if (file.size > 3500000)
+          throw new Error(file.name + ' exceeds the 3.5 MB limit.');
+        const data = new FormData();
+        data.set('files', file);
+        data.set(
+          'embedding_model_provider_id',
+          embeddingModelProvider.providerId,
+        );
+        data.set('embedding_model_key', embeddingModelProvider.key);
+        const res = await fetch('/api/uploads', { method: 'POST', body: data });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok || !result.files?.length)
+          throw new Error(result.message || 'This file could not be attached.');
+        attached.push(...result.files);
+      }
+    } catch (error) {
+      if (mounted.current)
+        toast.error(error instanceof Error ? error.message : 'Upload failed.');
+    } finally {
+      if (mounted.current) {
+        if (attached.length) updateFiles([...files, ...attached]);
+        setUploading(false);
+      }
+    }
+  }
 
+  function updateFiles(next: ChatFile[]) {
+    setFiles(next);
+    setFileIds(next.map((file) => file.fileId));
+  }
+  function toggleSource(key: string) {
+    if (key === 'writing') {
+      setSources(sources.includes(key) ? ['web'] : ['writing']);
+      return;
+    }
+    const current = sources.filter((source) => source !== 'writing');
+    const next = current.includes(key)
+      ? current.filter((source) => source !== key)
+      : [...current, key];
+    setSources(next.length ? next : ['writing']);
+  }
+  function submit() {
+    const value = message.trim();
+    if (loading || uploading || !value) return;
+    recognition.current?.abort();
+    edit('');
+    void sendMessage(value);
+  }
   return (
-    <div className="relative p-1 rounded-[28px] bg-light-secondary/80 dark:bg-[#303030]/90 border border-light-200 dark:border-[#424242] shadow-[0_6px_28px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSend();
-        }}
+    <form
+      className="q-composer"
+      aria-label="Chat composer"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      {(incognito || activeSpace) && (
+        <div className="q-attached">
+          {incognito && (
+            <span>
+              <EyeOff size={14} />
+              Temporary chat
+            </span>
+          )}
+          {activeSpace && (
+            <span>
+              {activeSpace.name}
+              <button
+                type="button"
+                aria-label="Leave space"
+                onClick={() => {
+                  setActiveSpace(null);
+                  accountStorage.removeItem('qknow_active_space');
+                }}
+              >
+                <X size={14} />
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+      {!!files.length && (
+        <div className="q-attached">
+          {files.map((f) => (
+            <span key={f.fileId}>
+              <FileText size={15} />
+              {f.fileName}
+              <button
+                type="button"
+                disabled={uploading}
+                aria-label={'Remove ' + f.fileName}
+                onClick={() =>
+                  updateFiles(files.filter((x) => x.fileId !== f.fileId))
+                }
+              >
+                <X size={14} />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <TextareaAutosize
+        ref={input}
+        minRows={1}
+        maxRows={7}
+        maxLength={24000}
+        aria-label="Message Qknow"
+        placeholder={welcome ? 'Message Qknow…' : 'Ask a follow-up…'}
+        value={message}
+        onChange={(e) => edit(e.target.value)}
         onKeyDown={(e) => {
-          if (e.target instanceof HTMLTextAreaElement && !e.nativeEvent.isComposing && e.key === 'Enter' && !e.shiftKey && !loading) {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
-            handleSend();
+            submit();
           }
         }}
-        className={cn(
-          'relative bg-white dark:bg-[#212121] px-3.5 py-2.5 flex items-center overflow-visible border border-light-200/80 dark:border-[#424242] transition-all duration-200 focus-within:border-pplx-teal/60 dark:focus-within:border-pplx-cyan/55',
-          mode === 'multi' ? 'flex-col rounded-[22px]' : 'flex-row rounded-full',
-        )}
-      >
-        {mode === 'single' && (
-          <div className="mr-1 shrink-0">
-            <AttachSmall />
-              <ModelSelector />
-          </div>
-        )}
-
-        <TextareaAutosize
-          ref={inputRef}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          onHeightChange={(height, props) => {
-            setTextareaRows(Math.ceil(height / props.rowHeight));
-          }}
-          className="transition bg-transparent placeholder:text-pplx-muted-light/75 dark:placeholder:text-pplx-muted-dark/80 placeholder:text-[14.5px] text-[14.5px] text-pplx-ink dark:text-pplx-offwhite resize-none focus:outline-none w-full px-2 max-h-28 lg:max-h-36 flex-grow"
-          placeholder="Ask follow-up..."
+      />
+      <div className="q-composer-controls">
+        <Popover className="relative shrink-0">
+          <PopoverButton
+            type="button"
+            title="Tools and files"
+            aria-label="Tools and files"
+            className="q-icon-button"
+          >
+            <Plus size={21} />
+          </PopoverButton>
+          <PopoverPanel
+            anchor={{ to: welcome ? 'bottom start' : 'top start', gap: 8 }}
+            className="q-tools-popup"
+          >
+            {({ close }) => (
+              <>
+                <button
+                  type="button"
+                  className="q-tool-action"
+                  disabled={uploading}
+                  onClick={() => {
+                    close();
+                    picker.current?.click();
+                  }}
+                >
+                  <Paperclip size={17} />
+                  Attach documents
+                </button>
+                {welcome && (
+                  <button
+                    type="button"
+                    className="q-tool-action"
+                    aria-pressed={incognito}
+                    onClick={() => {
+                      if (!incognito && draftKey) {
+                        accountStorage.removeItem(draftKey);
+                        keepDraft.current = true;
+                      }
+                      setIncognito(!incognito);
+                      close();
+                    }}
+                  >
+                    <EyeOff size={17} />
+                    {incognito ? 'Leave temporary chat' : 'Temporary chat'}
+                  </button>
+                )}
+                <label className="q-tool-mode">
+                  Answer mode
+                  <select
+                    value={optimizationMode}
+                    onChange={(e) => setOptimizationMode(e.target.value)}
+                  >
+                    {MODES.map((m) => (
+                      <option key={m.key} value={m.key}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <fieldset>
+                  <legend>Sources</legend>
+                  {sourcesList.map((m) => (
+                    <label key={m.key} title={m.description}>
+                      {m.icon}
+                      <span>{m.name}</span>
+                      <input
+                        type="checkbox"
+                        checked={sources.includes(m.key)}
+                        onChange={() => toggleSource(m.key)}
+                      />
+                      <Check aria-hidden="true" size={15} />
+                    </label>
+                  ))}
+                </fieldset>
+              </>
+            )}
+          </PopoverPanel>
+        </Popover>
+        <input
+          ref={picker}
+          type="file"
+          hidden
+          multiple
+          accept=".pdf,.docx,.txt"
+          aria-label="Attach documents"
+          onChange={(e) => void attach(e.target.files)}
         />
-
-        {mode === 'single' && (
-          <div className="flex items-center gap-1.5 shrink-0 ml-1">
-            <button
-              type="button"
-              onClick={handleToggleVoice}
-              title={listening ? 'Stop voice input' : 'Voice follow-up'}
-              aria-label="Voice follow-up"
-              className={cn(
-                'inline-flex items-center justify-center h-8 w-8 rounded-full transition-colors',
-                listening
-                  ? 'bg-rose-500/15 text-rose-500 animate-pulse'
-                  : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#383838] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
-              )}
-            >
-              {listening ? <MicOff size={14.5} /> : <Mic size={14.5} />}
-            </button>
-            <button
-              type="button"
-              onClick={cycleMode}
-              title="Cycle Search → Pro → Council mode"
-              className={cn(
-                'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-medium border transition-colors',
-                isPro || isCouncil
-                  ? 'bg-pplx-teal/10 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan border-pplx-teal/30 dark:border-pplx-cyan/30'
-                  : 'text-pplx-muted-light dark:text-pplx-muted-dark border-light-200 dark:border-[#424242] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
-              )}
-            >
-              {isCouncil ? <Scale size={11.5} /> : <Sparkles size={11.5} />}
-              <span>{isCouncil ? 'Council' : 'Pro'}</span>
-            </button>
-            <button
-              type="submit"
-              aria-label="Send follow-up"
-              disabled={message.trim().length === 0 || loading}
-              className="flex items-center justify-center h-8 w-8 rounded-full bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover disabled:bg-light-200 dark:disabled:bg-[#424242] disabled:text-pplx-muted-light/60 dark:disabled:text-pplx-muted-dark/60 transition-all duration-150 active:scale-95"
-            >
-              <ArrowUp size={16} strokeWidth={2.25} />
-            </button>
-          </div>
+        <ModelSelector />
+        {sources.length > 0 && sources[0] !== 'writing' && (
+          <span className="q-search-indicator" title={sources.join(', ')}>
+            <Globe size={13} />
+            {sources.length === 1
+              ? sourcesList.find((s) => s.key === sources[0])?.name || 'Search'
+              : sources.length + ' sources'}
+          </span>
         )}
-
-        {mode === 'multi' && (
-          <div className="flex flex-row items-center justify-between w-full pt-2 mt-1 border-t border-light-200/60 dark:border-dark-200/60">
-            <div className="flex items-center gap-1.5">
-              <AttachSmall />
-              <ModelSelector />
-              <button
-                type="button"
-                onClick={handleToggleVoice}
-                className={cn(
-                  'inline-flex items-center justify-center h-7 w-7 rounded-full transition-colors',
-                  listening
-                    ? 'bg-rose-500/15 text-rose-500 animate-pulse'
-                    : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#383838]',
-                )}
-              >
-                {listening ? <MicOff size={14} /> : <Mic size={14} />}
-              </button>
-              <button
-                type="button"
-                onClick={cycleMode}
-                className={cn(
-                  'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-medium border transition-colors',
-                  isPro || isCouncil
-                    ? 'bg-pplx-teal/10 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan border-pplx-teal/30 dark:border-pplx-cyan/30'
-                    : 'text-pplx-muted-light dark:text-pplx-muted-dark border-light-200 dark:border-[#424242]',
-                )}
-              >
-                {isCouncil ? <Scale size={11.5} /> : <Sparkles size={11.5} />}
-                <span>{isCouncil ? 'Council' : 'Pro'}</span>
-              </button>
-            </div>
-            <button
-              type="submit"
-              aria-label="Send follow-up"
-              disabled={message.trim().length === 0 || loading}
-              className="flex items-center justify-center h-8 w-8 rounded-full bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover disabled:bg-light-200 dark:disabled:bg-[#424242] disabled:text-pplx-muted-light/60 dark:disabled:text-pplx-muted-dark/60 transition-all duration-150 active:scale-95"
-            >
-              <ArrowUp size={16} strokeWidth={2.25} />
-            </button>
-          </div>
+        <span className="q-composer-spacer" />
+        {uploading && (
+          <span role="status" aria-label="Attaching documents">
+            <LoaderCircle className="animate-spin" size={16} />
+          </span>
         )}
-      </form>
-    </div>
+        {voiceAvailable && (
+          <button
+            type="button"
+            className="q-icon-button"
+            aria-label={listening ? 'Stop dictation' : 'Dictate a message'}
+            aria-pressed={listening}
+            onClick={voice}
+          >
+            {listening ? <MicOff size={18} /> : <Mic size={18} />}
+          </button>
+        )}
+        <button
+          type="submit"
+          className="q-send"
+          aria-label="Send message"
+          title="Send message"
+          disabled={!message.trim() || loading || uploading}
+        >
+          {loading ? (
+            <LoaderCircle className="animate-spin" size={17} />
+          ) : (
+            <ArrowUp size={19} />
+          )}
+        </button>
+      </div>
+    </form>
   );
-};
-
-export default MessageInput;
+}

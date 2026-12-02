@@ -123,7 +123,7 @@ export const POST = async (req: Request) => {
     const [llm, embedding] = await Promise.all([
       registry.loadChatModel(
         body.chatModel.providerId || 'everestq',
-        body.chatModel.key || 'sonar-pro',
+        body.chatModel.key || 'free-auto',
       ),
       registry.loadEmbeddingModel(
         body.embeddingModel.providerId || 'everestq',

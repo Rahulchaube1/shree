@@ -23,7 +23,7 @@ export default function ModelSelector() {
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState(''),
     [price, setPrice] = useState(''),
-    [show, setShow] = useState('chat');
+    [show, setShow] = useState('ready');
   const [page, setPage] = useState<CatalogPage | null>(null),
     [offset, setOffset] = useState(0),
     [refresh, setRefresh] = useState(0);
@@ -146,7 +146,7 @@ export default function ModelSelector() {
           connection.name,
         );
       else if (selected.providerId === 'catalog:' + connection.provider)
-        select('everestq', 'sonar-pro', 'EverestQ Qknow');
+        select('everestq', 'free-auto', 'Qknow Free');
     } catch (e) {
       setProblem(e instanceof Error ? e.message : 'Connection failed.');
     } finally {
@@ -157,7 +157,7 @@ export default function ModelSelector() {
     (typeof window !== 'undefined' &&
       accountStorage.getItem('chatModelKey') === selected.key &&
       accountStorage.getItem('chatModelName')) ||
-    (selected.providerId === 'everestq' ? 'EverestQ Qknow' : selected.key) ||
+    (selected.key === 'free-auto' ? 'Qknow Free' : selected.key) ||
     'EverestQ Qknow';
   const own = providers
     .flatMap((p) =>
@@ -354,9 +354,11 @@ export default function ModelSelector() {
                         setOffset(0);
                       }}
                     >
-                      <option value="chat">Chat models</option>
-                      <option value="ready">Ready to use</option>
-                      <option value="all">All model types</option>
+                      <option value="ready">Ready to chat</option>
+                      <option value="chat">Chat providers</option>
+                      <option value="all">
+                        Provider directory · all types
+                      </option>
                       <option value="hub">Hugging Face Hub</option>
                     </select>
                     <select
@@ -374,6 +376,7 @@ export default function ModelSelector() {
                       <option>Variable</option>
                     </select>
                     <button
+                      hidden={price === 'Free' || show === 'hub'}
                       className="q-custom-button"
                       type="button"
                       onClick={() => {
@@ -387,26 +390,35 @@ export default function ModelSelector() {
                   <div className="q-model-list" aria-busy={busy}>
                     {show !== 'hub' &&
                       offset === 0 &&
-                      !price &&
-                      own.map((m) => (
-                        <button
-                          type="button"
-                          className="q-model-row"
-                          key={m.id + '/' + m.key}
-                          onClick={() => select(m.id, m.key, m.name)}
-                        >
-                          <span>
-                            <strong>{m.name}</strong>
-                            <small>{m.service}</small>
-                          </span>
-                          {selected.providerId === m.id &&
-                          selected.key === m.key ? (
-                            <Check size={16} />
-                          ) : (
-                            <small>Use</small>
-                          )}
-                        </button>
-                      ))}
+                      own
+                        .filter(
+                          (m) =>
+                            !price ||
+                            (price === 'Free' && m.key === 'free-auto'),
+                        )
+                        .map((m) => (
+                          <button
+                            type="button"
+                            className="q-model-row"
+                            key={m.id + '/' + m.key}
+                            onClick={() => select(m.id, m.key, m.name)}
+                          >
+                            <span>
+                              <strong>{m.name}</strong>
+                              <small>
+                                {m.key === 'free-auto'
+                                  ? 'Automatic selection · Free · No API key'
+                                  : m.service}
+                              </small>
+                            </span>
+                            {selected.providerId === m.id &&
+                            selected.key === m.key ? (
+                              <Check size={16} />
+                            ) : (
+                              <small>Use</small>
+                            )}
+                          </button>
+                        ))}
                     {busy ? (
                       <p role="status">Loading models…</p>
                     ) : (
@@ -423,7 +435,10 @@ export default function ModelSelector() {
                                 <strong>{m.name}</strong>
                                 <small>
                                   {m.service} · {m.kind}
-                                  {show === 'hub' ? '' : ' · ' + m.price}
+                                  {show === 'hub'
+                                    ? ''
+                                    : ' · Provider pricing: ' + m.price}
+                                  {m.notice && ' · ' + m.notice}
                                 </small>
                               </span>
                               <small>
@@ -449,7 +464,11 @@ export default function ModelSelector() {
                               <span>
                                 <strong>{m.name}</strong>
                                 <small>
-                                  {m.service} · {m.price}
+                                  {m.service} ·{' '}
+                                  {m.price === 'Free'
+                                    ? 'Free · No API key'
+                                    : m.price}
+                                  {m.notice && ' · ' + m.notice}
                                   {m.input != null &&
                                   m.output != null &&
                                   m.price === 'Paid'
@@ -472,21 +491,27 @@ export default function ModelSelector() {
                               )}
                             </button>
                           )}
-                          {m.access === 'ready' && m.provider !== 'gateway' && (
-                            <button
-                              type="button"
-                              aria-label={'Manage ' + m.service + ' key'}
-                              onClick={() => setConnection(m)}
-                            >
-                              <KeyRound size={15} />
-                            </button>
-                          )}
+                          {m.access === 'ready' &&
+                            m.price !== 'Free' &&
+                            m.provider !== 'gateway' && (
+                              <button
+                                type="button"
+                                aria-label={'Manage ' + m.service + ' key'}
+                                onClick={() => setConnection(m)}
+                              >
+                                <KeyRound size={15} />
+                              </button>
+                            )}
                         </div>
                       ))
                     )}
-                    {!busy && page?.total === 0 && (!own.length || price) && (
-                      <p>No models match these filters.</p>
-                    )}
+                    {!busy &&
+                      page?.total === 0 &&
+                      (!own.some(
+                        (m) =>
+                          !price || (price === 'Free' && m.key === 'free-auto'),
+                      ) ||
+                        offset > 0) && <p>No models match these filters.</p>}
                   </div>
                   {page && (
                     <footer>

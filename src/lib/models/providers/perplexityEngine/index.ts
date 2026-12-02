@@ -1,3 +1,4 @@
+import { freeAutoEndpoint } from '../../catalog';
 import { UIConfigField } from '@/lib/config/types';
 import { Model, ModelList, ProviderMetadata } from '../../types';
 import BaseModelProvider from '../../base/provider';
@@ -9,6 +10,7 @@ import PerplexityEmbedding from './perplexityEmbedding';
 interface PerplexityEngineConfig {}
 
 const defaultChatModels: Model[] = [
+  { name: 'Qknow Free', key: 'free-auto' },
   {
     name: 'Qknow Sonar Pro',
     key: 'sonar-pro',
@@ -53,7 +55,12 @@ class PerplexityEngineProvider extends BaseModelProvider<PerplexityEngineConfig>
   }
 
   async loadChatModel(key: string): Promise<BaseLLM<any>> {
-    return new PerplexityLLM({ model: key || 'sonar-pro' });
+    if (!key || key === 'free-auto')
+      return new PerplexityLLM({
+        model: 'free-auto',
+        endpoint: await freeAutoEndpoint(),
+      });
+    return new PerplexityLLM({ model: key });
   }
 
   async loadEmbeddingModel(key: string): Promise<BaseEmbedding<any>> {

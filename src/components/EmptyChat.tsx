@@ -11,7 +11,7 @@ import {
   Clapperboard,
   LineChart,
 } from 'lucide-react';
-import EmptyChatMessageInput from './EmptyChatMessageInput';
+import MessageInput from './MessageInput';
 import WeatherWidget from './WeatherWidget';
 import NewsArticleWidget from './NewsArticleWidget';
 import SettingsButtonMobile from '@/components/Settings/SettingsButtonMobile';
@@ -85,16 +85,14 @@ const EmptyChat = () => {
       </div>
 
       {/* Centered Qknow Search Canvas */}
-      <div className="flex-1 flex flex-col items-center justify-center max-w-[740px] w-full mx-auto pb-28 lg:pb-16 pt-6">
+      <div className="flex-1 flex flex-col items-center justify-center max-w-[760px] w-full mx-auto pb-28 lg:pb-16 pt-6">
         <div className="flex flex-col items-center w-full">
-          <div className="flex items-center gap-3 mb-6">
+          <div className="q-welcome-heading">
             <QknowMark size={38} />
-            <h1 className="q-search-title font-serif text-[40px] sm:text-[57px] font-normal tracking-[-0.028em] text-pplx-ink dark:text-pplx-offwhite text-center leading-tight">
-              What would you like to research?
-            </h1>
+            <h1 className="q-welcome-title">What can I help you explore?</h1>
           </div>
 
-          <EmptyChatMessageInput />
+          <MessageInput welcome />
 
           {/* Quick-Starter Suggestion Chips + Direct Studio/Finance Access */}
           <div className="flex flex-wrap items-center justify-center gap-2 mt-4 w-full">
@@ -145,10 +143,13 @@ const EmptyChat = () => {
 
         {/* Sleek Home Widgets Strip */}
         {(showWeather || showNews) && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 w-full gap-3 mt-8">
-            {showWeather && <WeatherWidget />}
-            {showNews && <NewsArticleWidget />}
-          </div>
+          <details className="q-today">
+            <summary>Today’s briefing</summary>
+            <div className="grid grid-cols-1 sm:grid-cols-2 w-full gap-3 mt-3">
+              {showWeather && <WeatherWidget />}
+              {showNews && <NewsArticleWidget />}
+            </div>
+          </details>
         )}
       </div>
     </div>

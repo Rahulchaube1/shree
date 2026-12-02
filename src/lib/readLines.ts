@@ -27,7 +27,16 @@ export async function consumeAnswer(
   if (!response.ok) {
     const reason = await response.json().catch(() => ({}));
     throw new Error(
-      reason.message || 'Could not start this answer. Please try again.',
+      reason.message ||
+        (
+          {
+            401: 'Your session expired. Sign in again to continue.',
+            403: 'This request was declined. Refresh Qknow and try again.',
+            429: 'Too many requests. Wait a moment and retry.',
+            504: 'This answer timed out. Retry or choose another model.',
+          } as Record<number, string>
+        )[response.status] ||
+        'The chat service is temporarily unavailable. Please retry.',
     );
   }
   if (!response.body)

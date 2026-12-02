@@ -100,7 +100,7 @@ const AssistantSteps = ({
             />
           )}
           <span className="text-[13px] font-medium text-pplx-ink dark:text-pplx-offwhite">
-            {isRunning ? 'Pro Search in progress' : 'Pro Search'}
+            {isRunning ? 'Research in progress' : 'Research steps'}
           </span>
           <span className="text-[12px] text-pplx-muted-light dark:text-pplx-muted-dark">
             · {block.data.subSteps.length}{' '}

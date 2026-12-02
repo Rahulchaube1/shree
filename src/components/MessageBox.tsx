@@ -1,11 +1,12 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element */
-import React, { MutableRefObject, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import {
   Volume2,
   StopCircle,
+  Pencil,
   ListPlus,
   Plus,
   Globe,
@@ -18,7 +19,6 @@ import {
 import Markdown, { MarkdownToJSX, RuleType } from 'markdown-to-jsx';
 import Copy from './MessageActions/Copy';
 import Rewrite from './MessageActions/Rewrite';
-import MessageSources from './MessageSources';
 import SearchImages from './SearchImages';
 import SearchVideos from './SearchVideos';
 import { useSpeech } from 'react-text-to-speech';
@@ -56,16 +56,19 @@ const getCleanDomain = (url: string) => {
 
 const MessageBox = ({
   section,
-  dividerRef,
   isLast,
 }: {
   section: Section;
-  sectionIndex: number;
-  dividerRef?: MutableRefObject<HTMLDivElement | null>;
   isLast: boolean;
 }) => {
-  const { loading, sendMessage, rewrite, researchEnded, chatHistory } =
-    useChat();
+  const {
+    loading,
+    sendMessage,
+    rewrite,
+    researchEnded,
+    chatHistory,
+    chatModelProvider,
+  } = useChat();
 
   const [activeTab, setActiveTab] = useState<
     'answer' | 'sources' | 'steps' | 'verify' | 'study'
@@ -130,23 +133,27 @@ const MessageBox = ({
   };
 
   return (
-    <article className="space-y-5">
-      {/* Qknow Query Title */}
-      <div className="w-full pt-2 break-words">
-        <h2 className="text-pplx-ink dark:text-pplx-offwhite font-medium text-[26px] sm:text-[30px] tracking-[-0.022em] leading-[1.25] lg:w-9/12">
-          {section.message.query}
-        </h2>
-      </div>
-
-      {/* Main 2-Column Qknow Thread Grid */}
-      <div className="flex flex-col space-y-8 lg:space-y-0 lg:flex-row lg:justify-between lg:gap-10">
-        {/* Left Primary Column */}
-        <div
-          ref={dividerRef}
-          className="flex flex-col space-y-5 w-full lg:w-[68%] xl:w-[70%] min-w-0"
+    <article className="q-turn">
+      <div className="q-user-turn">
+        <h2>{section.message.query}</h2>
+        <button
+          type="button"
+          title="Edit as a new message"
+          aria-label="Edit as a new message"
+          onClick={() =>
+            window.dispatchEvent(
+              new CustomEvent('qknow:edit-prompt', {
+                detail: section.message.query,
+              }),
+            )
+          }
         >
-          {/* Qknow Thread Tab Strip (Qknow · Sources · Steps · Verify · Study) */}
-          <div className="flex items-center gap-5 overflow-x-auto border-b border-light-200 dark:border-dark-200 no-scrollbar">
+          <Pencil size={14} />
+        </button>
+      </div>
+      <div className="q-assistant-turn">
+        <div className="q-answer-stack">
+          <div className="q-answer-tabs" aria-label="Answer and research tools">
             <button
               type="button"
               onClick={() => setActiveTab('answer')}
@@ -158,7 +165,7 @@ const MessageBox = ({
               )}
             >
               <QknowMark
-                size={16}
+                size={22}
                 className={cn(
                   activeTab === 'answer' ? 'opacity-100' : 'opacity-75',
                   isLast && loading ? 'animate-pulse' : '',
@@ -275,18 +282,16 @@ const MessageBox = ({
           {/* TAB 1: ANSWER */}
           {activeTab === 'answer' && (
             <>
-              {/* Horizontal Sources Card Strip */}
-              {sources.length > 0 && <MessageSources sources={sources} />}
-
-              {/* Pro Search Collapsible Steps */}
-              {researchBlocks.map((researchBlock) => (
-                <AssistantSteps
-                  key={researchBlock.id}
-                  block={researchBlock}
-                  status={section.message.status}
-                  isLast={isLast}
-                />
-              ))}
+              {loading &&
+                isLast &&
+                researchBlocks.map((researchBlock) => (
+                  <AssistantSteps
+                    key={researchBlock.id}
+                    block={researchBlock}
+                    status={section.message.status}
+                    isLast={isLast}
+                  />
+                ))}
 
               {section.message.status === 'error' && (
                 <div
@@ -302,6 +307,21 @@ const MessageBox = ({
                   >
                     Retry answer
                   </button>
+                  {chatModelProvider.key !== 'free-auto' && (
+                    <button
+                      type="button"
+                      className="underline ml-3"
+                      disabled={loading}
+                      onClick={() =>
+                        rewrite(section.message.messageId, {
+                          providerId: 'everestq',
+                          key: 'free-auto',
+                        })
+                      }
+                    >
+                      Retry with Qknow Free
+                    </button>
+                  )}
                 </div>
               )}
               {/* Searching Indicator before steps stream */}
@@ -312,7 +332,7 @@ const MessageBox = ({
                   <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-light-secondary/70 dark:bg-[#303030] border border-light-200 dark:border-dark-200">
                     <QknowMark size={18} className="animate-pulse" />
                     <span className="text-[13px] text-pplx-muted-light dark:text-pplx-muted-dark">
-                      Qknow is searching and verifying live sources...
+                      Preparing your answer…
                     </span>
                   </div>
                 )}
@@ -542,19 +562,22 @@ const MessageBox = ({
         </div>
 
         {/* Right Rail Sticky Media Column */}
-        {hasContent && (
-          <aside className="lg:sticky lg:top-20 flex flex-col space-y-3 w-full lg:w-[30%] xl:w-[28%] shrink-0 z-20 self-start pb-4">
-            <SearchImages
-              query={section.message.query}
-              chatHistory={chatHistory}
-              messageId={section.message.messageId}
-            />
-            <SearchVideos
-              chatHistory={chatHistory}
-              query={section.message.query}
-              messageId={section.message.messageId}
-            />
-          </aside>
+        {isComplete && activeTab === 'answer' && (
+          <details className="q-media">
+            <summary>Find related images and videos</summary>
+            <div className="grid gap-3 pt-2 sm:grid-cols-2">
+              <SearchImages
+                query={section.message.query}
+                chatHistory={chatHistory}
+                messageId={section.message.messageId}
+              />
+              <SearchVideos
+                chatHistory={chatHistory}
+                query={section.message.query}
+                messageId={section.message.messageId}
+              />
+            </div>
+          </details>
         )}
       </div>
     </article>
