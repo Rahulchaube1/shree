@@ -72,7 +72,7 @@ export default function Watch() {
                 ? 'Open the broadcaster to check the current programme.'
                 : v.evidence}
             </p>
-            {v.embed && (v.status === 'video' || liveNow(v, clock)) ? (
+            {v.embed && (v.status !== 'live' || liveNow(v, clock)) ? (
               <button className="dq-button" onClick={() => setActive(v.id)}>
                 <Play size={17} />
                 Watch here
@@ -139,7 +139,7 @@ export default function Watch() {
             key={selected.id}
             title={selected.title}
             src={selected.embed}
-            allow="encrypted-media; fullscreen; picture-in-picture"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
           />

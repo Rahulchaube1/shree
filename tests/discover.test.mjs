@@ -248,3 +248,29 @@ test('concurrent refreshes share a fetch and report bounded stale fallback', asy
     }),
   );
 });
+
+test('a broadcaster can publish an official channel player independently of its on-air state', () => {
+  const url = 'https://www.euronews.com/embed/live';
+  const station = {
+    id: 'euronews',
+    source: 'Euronews',
+    title: 'Euronews English',
+    url: 'https://www.euronews.com/live',
+  };
+  const schema = {
+    '@type': 'VideoObject',
+    name: 'Euronews.com',
+    embedURL: url,
+  };
+  const record = channelListing(
+    '<script type="application/ld+json">' +
+      JSON.stringify(schema) +
+      '</script>',
+    station,
+    now,
+  );
+  assert.equal(record.status, 'channel');
+  assert.equal(record.embed, url);
+  assert.equal(playerURL('https://www.euronews.com/other', 'euronews'), null);
+  assert.equal(playerURL('https://example.com/embed/live', 'euronews'), null);
+});

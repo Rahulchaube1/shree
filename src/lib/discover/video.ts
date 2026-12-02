@@ -51,6 +51,12 @@ export function playerURL(raw: unknown, channel: string) {
   )
     return 'https://www.youtube-nocookie.com' + u.pathname;
   if (
+    channel === 'euronews' &&
+    u.origin === 'https://www.euronews.com' &&
+    u.pathname === '/embed/live'
+  )
+    return u.origin + u.pathname;
+  if (
     channel === 'aje-clip' &&
     u.hostname === 'players.brightcove.net' &&
     /^\/665003303001\/[a-zA-Z0-9_-]+\/index\.html$/.test(u.pathname)
@@ -98,6 +104,13 @@ export function channelListing(html: string, ch: Channel, now: number): Video {
       'Official channel. An active broadcast window could not be confirmed.',
   };
   for (const row of rows) {
+    const embed = playerURL(row.embedUrl || row.embedURL, ch.id);
+    if (
+      (ch.id === 'india' &&
+        embed?.startsWith('https://feeds.intoday.in/livetv/')) ||
+      (ch.id === 'euronews' && embed === 'https://www.euronews.com/embed/live')
+    )
+      listing.embed = embed;
     if (!listing.thumbnail)
       listing.thumbnail = webURL(
         Array.isArray(row.thumbnailUrl)
@@ -125,7 +138,7 @@ export function channelListing(html: string, ch: Channel, now: number): Video {
       return {
         ...listing,
         status: 'live',
-        embed: playerURL(row.embedUrl, ch.id),
+        embed,
         until: new Date(end).toISOString(),
         evidence:
           'The broadcaster lists a live event covering the current time.',
