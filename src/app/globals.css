@@ -187,14 +187,7 @@ h1 {
   letter-spacing: -0.053em;
   line-height: 1.01;
 }
-.q-signature {
-  font-family: var(--eq-sans);
-  font-size: 0.64em;
-  font-weight: 450;
-  letter-spacing: -0.02em;
-  padding-left: 0.45em;
-  border-left: 1px solid currentColor;
-}
+
 .q-toast {
   background: var(--eq-panel);
   border: 1px solid var(--eq-line);
@@ -656,3 +649,11 @@ html.dark[data-account] {
   body:has(.q-thread) .q-mobile-menu summary { border-radius: .55rem; }
   .q-user-turn h2 { max-width: 90%; }
 }
+.q-live-answer {padding:.65rem .8rem;background:var(--eq-panel);border:1px solid var(--eq-line);border-radius:.8rem;font-size:.85rem}
+.q-live-answer > div,.q-live-answer li,.q-answer-extra,.q-answer-extra button,.q-answer-extra > div {display:flex;align-items:center;gap:.45rem}
+.q-live-answer small {margin-left:auto;color:var(--eq-muted);font-variant-numeric:tabular-nums}
+.q-live-answer summary {cursor:pointer;margin-top:.4rem;color:var(--eq-muted)}
+.q-live-answer li {margin:.3rem 0;overflow-wrap:anywhere}.q-live-answer a:hover {text-decoration:underline}
+.q-live-dot {width:.45rem;height:.45rem;border-radius:50%;background:#cc835c;animation:q-live 1.4s ease-in-out infinite alternate}
+@keyframes q-live {to{opacity:.4}} @media(prefers-reduced-motion:reduce){.q-live-dot{animation:none}}
+.q-answer-extra {flex-wrap:wrap;gap:.3rem}.q-answer-extra button {padding:.35rem .5rem;color:var(--eq-muted);border-radius:.5rem;font-size:.75rem}.q-answer-extra button:hover{background:var(--eq-panel);color:var(--eq-ink)}.q-answer-extra > div{flex-wrap:wrap;flex-basis:100%}.q-answer-extra > div button {border:1px solid var(--eq-line)}

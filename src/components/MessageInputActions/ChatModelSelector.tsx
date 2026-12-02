@@ -158,7 +158,7 @@ export default function ModelSelector() {
       accountStorage.getItem('chatModelKey') === selected.key &&
       accountStorage.getItem('chatModelName')) ||
     (selected.key === 'free-auto' ? 'Qknow Free' : selected.key) ||
-    'EverestQ Qknow';
+    'Qknows';
   const own = providers
     .flatMap((p) =>
       p.chatModels.map((m) => ({ ...m, service: p.name, id: p.id })),

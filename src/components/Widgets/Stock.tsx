@@ -15,6 +15,8 @@ type StockWidgetProps = {
   shortName: string;
   longName?: string;
   exchange?: string;
+  asOf?: string;
+  source?: string;
   currency?: string;
   marketState?: string;
   regularMarketPrice?: number;
@@ -73,13 +75,13 @@ const formatNumber = (num: number | undefined, decimals = 2): string => {
   });
 };
 
-const formatLargeNumber = (num: number | undefined): string => {
+const formatLargeNumber = (num: number | undefined, prefix = ''): string => {
   if (num === undefined || num === null) return 'N/A';
-  if (num >= 1e12) return `$${(num / 1e12).toFixed(2)}T`;
-  if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
-  if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
-  if (num >= 1e3) return `$${(num / 1e3).toFixed(2)}K`;
-  return `$${num.toFixed(2)}`;
+  if (num >= 1e12) return `${prefix}${(num / 1e12).toFixed(2)}T`;
+  if (num >= 1e9) return `${prefix}${(num / 1e9).toFixed(2)}B`;
+  if (num >= 1e6) return `${prefix}${(num / 1e6).toFixed(2)}M`;
+  if (num >= 1e3) return `${prefix}${(num / 1e3).toFixed(2)}K`;
+  return `${prefix}${num.toFixed(2)}`;
 };
 
 const Stock = (props: StockWidgetProps) => {
@@ -252,9 +254,13 @@ const Stock = (props: StockWidgetProps) => {
   ]);
 
   const isPositive = (props.regularMarketChange ?? 0) >= 0;
-  const isMarketOpen = props.marketState === 'REGULAR';
-  const isPreMarket = props.marketState === 'PRE';
-  const isPostMarket = props.marketState === 'POST';
+  const isMarketOpen = ['REGULAR', 'Market open'].includes(
+    props.marketState || '',
+  );
+  const isPreMarket = ['PRE', 'Pre-market'].includes(props.marketState || '');
+  const isPostMarket = ['POST', 'After hours'].includes(
+    props.marketState || '',
+  );
 
   const displayPrice = isPostMarket
     ? (props.postMarketPrice ?? props.regularMarketPrice)
@@ -288,6 +294,8 @@ const Stock = (props: StockWidgetProps) => {
     );
   }
 
+  const denomination =
+    props.currency === 'USD' ? '$' : props.currency ? props.currency + ' ' : '';
   return (
     <div className="rounded-lg border border-light-200 dark:border-dark-200 overflow-hidden">
       <div className="p-4 space-y-4">
@@ -316,7 +324,7 @@ const Stock = (props: StockWidgetProps) => {
                 <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-950/40 border border-green-300 dark:border-green-800">
                   <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
                   <span className="text-xs font-medium text-green-700 dark:text-green-400">
-                    Live
+                    Market open
                   </span>
                 </div>
               )}
@@ -340,12 +348,20 @@ const Stock = (props: StockWidgetProps) => {
             <p className="text-sm text-black/60 dark:text-white/60">
               {props.longName || props.shortName}
             </p>
+            {props.asOf && (
+              <small>
+                {new Date(props.asOf).toLocaleString()} ·{' '}
+                <a href={props.source} target="_blank" rel="noreferrer">
+                  Yahoo Finance ↗
+                </a>
+              </small>
+            )}
           </div>
 
           <div className="text-right">
             <div className="flex items-baseline gap-2 mb-1">
               <span className="text-3xl font-medium text-black dark:text-white">
-                {props.currency === 'USD' ? '$' : ''}
+                {denomination}
                 {formatNumber(displayPrice)}
               </span>
             </div>
@@ -432,7 +448,8 @@ const Stock = (props: StockWidgetProps) => {
                   Prev Close
                 </span>
                 <span className="text-xs text-black dark:text-white font-medium">
-                  ${formatNumber(props.regularMarketPreviousClose)}
+                  {denomination}
+                  {formatNumber(props.regularMarketPreviousClose)}
                 </span>
               </div>
               <div className="flex justify-between p-3 border-r border-light-200 dark:border-dark-200">
@@ -440,7 +457,8 @@ const Stock = (props: StockWidgetProps) => {
                   52W Range
                 </span>
                 <span className="text-xs text-black dark:text-white font-medium">
-                  ${formatNumber(props.fiftyTwoWeekLow, 2)}-$
+                  {denomination}
+                  {formatNumber(props.fiftyTwoWeekLow, 2)}-{denomination}
                   {formatNumber(props.fiftyTwoWeekHigh, 2)}
                 </span>
               </div>
@@ -449,7 +467,7 @@ const Stock = (props: StockWidgetProps) => {
                   Market Cap
                 </span>
                 <span className="text-xs text-black dark:text-white font-medium">
-                  {formatLargeNumber(props.marketCap)}
+                  {formatLargeNumber(props.marketCap, denomination)}
                 </span>
               </div>
               <div className="flex justify-between p-3 border-t border-r border-light-200 dark:border-dark-200">
@@ -457,7 +475,8 @@ const Stock = (props: StockWidgetProps) => {
                   Open
                 </span>
                 <span className="text-xs text-black dark:text-white font-medium">
-                  ${formatNumber(props.regularMarketOpen)}
+                  {denomination}
+                  {formatNumber(props.regularMarketOpen)}
                 </span>
               </div>
               <div className="flex justify-between p-3 border-t border-r border-light-200 dark:border-dark-200">
@@ -474,7 +493,7 @@ const Stock = (props: StockWidgetProps) => {
                 </span>
                 <span className="text-xs text-black dark:text-white font-medium">
                   {props.dividendYield
-                    ? `${formatNumber(props.dividendYield * 100, 2)}%`
+                    ? `{denomination}{formatNumber(props.dividendYield * 100, 2)}%`
                     : 'N/A'}
                 </span>
               </div>
@@ -483,7 +502,8 @@ const Stock = (props: StockWidgetProps) => {
                   Day Range
                 </span>
                 <span className="text-xs text-black dark:text-white font-medium">
-                  ${formatNumber(props.regularMarketDayLow, 2)}-$
+                  {denomination}
+                  {formatNumber(props.regularMarketDayLow, 2)}-{denomination}
                   {formatNumber(props.regularMarketDayHigh, 2)}
                 </span>
               </div>
@@ -500,7 +520,7 @@ const Stock = (props: StockWidgetProps) => {
                   EPS
                 </span>
                 <span className="text-xs text-black dark:text-white font-medium">
-                  $
+                  {denomination}
                   {props.earningsPerShare
                     ? formatNumber(props.earningsPerShare, 2)
                     : 'N/A'}

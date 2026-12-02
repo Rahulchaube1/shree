@@ -243,9 +243,9 @@ const Navbar = () => {
           >
             <Plus size={18} />
           </a>
-          <a href="/" aria-label="Qknow home" className="q-chat-brand">
+          <a href="/" aria-label="Qknows home" className="q-chat-brand">
             <QknowMark size={23} />
-            <span>Qknow</span>
+            <span>Qknows</span>
           </a>
           {incognito && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-pplx-teal/10 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan border border-pplx-teal/25">

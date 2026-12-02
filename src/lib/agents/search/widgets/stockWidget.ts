@@ -1,11 +1,13 @@
 import z from 'zod';
 import { Widget } from '../types';
-import YahooFinance from 'yahoo-finance2';
+import {
+  instrument,
+  lookup,
+  quote,
+  quoteRatios,
+} from '@/lib/finance/providers';
+import { isTicker, type Range } from '@/lib/finance/market';
 import formatChatHistoryAsString from '@/lib/utils/formatHistory';
-
-const yf = new YahooFinance({
-  suppressNotices: ['yahooSurvey'],
-});
 
 const schema = z.object({
   name: z
@@ -48,6 +50,39 @@ You must respond in the following JSON format without any extra text, explanatio
 </output_format>
 `;
 
+const widgetRanges: Range[] = ['1D', '5D', '1M', '3M', '6M', '1Y', 'MAX'];
+async function resolveInstrument(name: string) {
+  const id = name.trim().toUpperCase();
+  if (isTicker(id)) {
+    try {
+      return await quote(id);
+    } catch {}
+  }
+  const matches = await lookup(name);
+  if (!matches.length) throw new Error('No matching listing was found.');
+  return quote(matches[0].symbol);
+}
+async function history(id: string) {
+  const data = await Promise.all(
+    widgetRanges.map(async (range) => {
+      try {
+        const { bars } = await instrument(id, range);
+        return [
+          range,
+          bars.length
+            ? {
+                timestamps: bars.map((b) => b.time * 1000),
+                prices: bars.map((b) => b.close),
+              }
+            : null,
+        ] as const;
+      } catch {
+        return [range, null] as const;
+      }
+    }),
+  );
+  return Object.fromEntries(data);
+}
 const stockWidget: Widget = {
   type: 'stockWidget',
   shouldExecute: (classification) =>
@@ -71,380 +106,64 @@ const stockWidget: Widget = {
       return;
     }
 
-    const params = output;
     try {
-      const name = params.name;
-
-      const findings: any = await yf.search(name, {}, { validateResult: false });
-
-      if (!findings?.quotes?.length)
-        throw new Error(`Failed to find quote for name/symbol: ${name}`);
-
-      const ticker = findings.quotes[0].symbol as string;
-
-      const quote: any = await yf.quote(ticker, {}, { validateResult: false });
-
-      const chartPromises = {
-        '1D': yf
-          .chart(
-            ticker,
-            {
-              period1: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-              period2: new Date(),
-              interval: '5m',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null),
-        '5D': yf
-          .chart(
-            ticker,
-            {
-              period1: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
-              period2: new Date(),
-              interval: '15m',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null),
-        '1M': yf
-          .chart(
-            ticker,
-            {
-              period1: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-              interval: '1d',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null),
-        '3M': yf
-          .chart(
-            ticker,
-            {
-              period1: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000),
-              interval: '1d',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null),
-        '6M': yf
-          .chart(
-            ticker,
-            {
-              period1: new Date(Date.now() - 180 * 24 * 60 * 60 * 1000),
-              interval: '1d',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null),
-        '1Y': yf
-          .chart(
-            ticker,
-            {
-              period1: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
-              interval: '1d',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null),
-        MAX: yf
-          .chart(
-            ticker,
-            {
-              period1: new Date(Date.now() - 10 * 365 * 24 * 60 * 60 * 1000),
-              interval: '1wk',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null),
-      };
-
-      const charts: any[] = await Promise.all([
-        chartPromises['1D'],
-        chartPromises['5D'],
-        chartPromises['1M'],
-        chartPromises['3M'],
-        chartPromises['6M'],
-        chartPromises['1Y'],
-        chartPromises['MAX'],
+      const q = await resolveInstrument(output.name);
+      const [chartData, ratios, peers] = await Promise.all([
+        history(q.symbol),
+        quoteRatios(q.symbol),
+        Promise.allSettled(
+          (output.comparisonNames || []).slice(0, 3).map(async (name) => {
+            const other = await resolveInstrument(name);
+            return {
+              ticker: other.symbol,
+              name: other.name,
+              chartData: await history(other.symbol),
+            };
+          }),
+        ),
       ]);
-
-      const [chart1D, chart5D, chart1M, chart3M, chart6M, chart1Y, chartMAX] =
-        charts;
-
-      if (!quote) {
-        throw new Error(`No data found for ticker: ${ticker}`);
-      }
-
-      let comparisonData: any = null;
-      if (params.comparisonNames.length > 0) {
-        const comparisonPromises = params.comparisonNames
-          .slice(0, 3)
-          .map(async (compName) => {
-            try {
-              const compFindings: any = await yf.search(compName, {}, { validateResult: false });
-
-              if (!compFindings?.quotes?.length) return null;
-
-              const compTicker = compFindings.quotes[0].symbol as string;
-              const compQuote: any = await yf.quote(compTicker, {}, { validateResult: false });
-              const compCharts = await Promise.all([
-                yf
-                  .chart(compTicker, {
-                    period1: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-                    period2: new Date(),
-                    interval: '5m',
-                  }, { validateResult: false })
-                  .catch(() => null),
-                yf
-                  .chart(compTicker, {
-                    period1: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
-                    period2: new Date(),
-                    interval: '15m',
-                  }, { validateResult: false })
-                  .catch(() => null),
-                yf
-                  .chart(compTicker, {
-                    period1: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-                    interval: '1d',
-                  }, { validateResult: false })
-                  .catch(() => null),
-                yf
-                  .chart(compTicker, {
-                    period1: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000),
-                    interval: '1d',
-                  }, { validateResult: false })
-                  .catch(() => null),
-                yf
-                  .chart(compTicker, {
-                    period1: new Date(Date.now() - 180 * 24 * 60 * 60 * 1000),
-                    interval: '1d',
-                  }, { validateResult: false })
-                  .catch(() => null),
-                yf
-                  .chart(compTicker, {
-                    period1: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
-                    interval: '1d',
-                  }, { validateResult: false })
-                  .catch(() => null),
-                yf
-                  .chart(compTicker, {
-                    period1: new Date(
-                      Date.now() - 10 * 365 * 24 * 60 * 60 * 1000,
-                    ),
-                    interval: '1wk',
-                  }, { validateResult: false })
-                  .catch(() => null),
-              ]);
-              return {
-                ticker: compTicker,
-                name: compQuote.shortName || compTicker,
-                charts: compCharts,
-              };
-            } catch (error) {
-              console.error(
-                `Failed to fetch comparison ticker ${compName}:`,
-                error,
-              );
-              return null;
-            }
-          });
-        const compResults = await Promise.all(comparisonPromises);
-        comparisonData = compResults.filter((r) => r !== null);
-      }
-
-      const stockData = {
-        symbol: quote.symbol,
-        shortName: quote.shortName || quote.longName || ticker,
-        longName: quote.longName,
-        exchange: quote.fullExchangeName || quote.exchange,
-        currency: quote.currency,
-        quoteType: quote.quoteType,
-
-        marketState: quote.marketState,
-        regularMarketTime: quote.regularMarketTime,
-        postMarketTime: quote.postMarketTime,
-        preMarketTime: quote.preMarketTime,
-
-        regularMarketPrice: quote.regularMarketPrice,
-        regularMarketChange: quote.regularMarketChange,
-        regularMarketChangePercent: quote.regularMarketChangePercent,
-        regularMarketPreviousClose: quote.regularMarketPreviousClose,
-        regularMarketOpen: quote.regularMarketOpen,
-        regularMarketDayHigh: quote.regularMarketDayHigh,
-        regularMarketDayLow: quote.regularMarketDayLow,
-
-        postMarketPrice: quote.postMarketPrice,
-        postMarketChange: quote.postMarketChange,
-        postMarketChangePercent: quote.postMarketChangePercent,
-        preMarketPrice: quote.preMarketPrice,
-        preMarketChange: quote.preMarketChange,
-        preMarketChangePercent: quote.preMarketChangePercent,
-
-        regularMarketVolume: quote.regularMarketVolume,
-        averageDailyVolume3Month: quote.averageDailyVolume3Month,
-        averageDailyVolume10Day: quote.averageDailyVolume10Day,
-        bid: quote.bid,
-        bidSize: quote.bidSize,
-        ask: quote.ask,
-        askSize: quote.askSize,
-
-        fiftyTwoWeekLow: quote.fiftyTwoWeekLow,
-        fiftyTwoWeekHigh: quote.fiftyTwoWeekHigh,
-        fiftyTwoWeekChange: quote.fiftyTwoWeekChange,
-        fiftyTwoWeekChangePercent: quote.fiftyTwoWeekChangePercent,
-
-        marketCap: quote.marketCap,
-        trailingPE: quote.trailingPE,
-        forwardPE: quote.forwardPE,
-        priceToBook: quote.priceToBook,
-        bookValue: quote.bookValue,
-        earningsPerShare: quote.epsTrailingTwelveMonths,
-        epsForward: quote.epsForward,
-
-        dividendRate: quote.dividendRate,
-        dividendYield: quote.dividendYield,
-        exDividendDate: quote.exDividendDate,
-        trailingAnnualDividendRate: quote.trailingAnnualDividendRate,
-        trailingAnnualDividendYield: quote.trailingAnnualDividendYield,
-
-        beta: quote.beta,
-
-        fiftyDayAverage: quote.fiftyDayAverage,
-        fiftyDayAverageChange: quote.fiftyDayAverageChange,
-        fiftyDayAverageChangePercent: quote.fiftyDayAverageChangePercent,
-        twoHundredDayAverage: quote.twoHundredDayAverage,
-        twoHundredDayAverageChange: quote.twoHundredDayAverageChange,
-        twoHundredDayAverageChangePercent:
-          quote.twoHundredDayAverageChangePercent,
-
-        sector: quote.sector,
-        industry: quote.industry,
-        website: quote.website,
-
-        chartData: {
-          '1D': chart1D
-            ? {
-                timestamps: chart1D.quotes.map((q: any) => q.date.getTime()),
-                prices: chart1D.quotes.map((q: any) => q.close),
-              }
-            : null,
-          '5D': chart5D
-            ? {
-                timestamps: chart5D.quotes.map((q: any) => q.date.getTime()),
-                prices: chart5D.quotes.map((q: any) => q.close),
-              }
-            : null,
-          '1M': chart1M
-            ? {
-                timestamps: chart1M.quotes.map((q: any) => q.date.getTime()),
-                prices: chart1M.quotes.map((q: any) => q.close),
-              }
-            : null,
-          '3M': chart3M
-            ? {
-                timestamps: chart3M.quotes.map((q: any) => q.date.getTime()),
-                prices: chart3M.quotes.map((q: any) => q.close),
-              }
-            : null,
-          '6M': chart6M
-            ? {
-                timestamps: chart6M.quotes.map((q: any) => q.date.getTime()),
-                prices: chart6M.quotes.map((q: any) => q.close),
-              }
-            : null,
-          '1Y': chart1Y
-            ? {
-                timestamps: chart1Y.quotes.map((q: any) => q.date.getTime()),
-                prices: chart1Y.quotes.map((q: any) => q.close),
-              }
-            : null,
-          MAX: chartMAX
-            ? {
-                timestamps: chartMAX.quotes.map((q: any) => q.date.getTime()),
-                prices: chartMAX.quotes.map((q: any) => q.close),
-              }
-            : null,
-        },
-        comparisonData: comparisonData
-          ? comparisonData.map((comp: any) => ({
-              ticker: comp.ticker,
-              name: comp.name,
-              chartData: {
-                '1D': comp.charts[0]
-                  ? {
-                      timestamps: comp.charts[0].quotes.map((q: any) =>
-                        q.date.getTime(),
-                      ),
-                      prices: comp.charts[0].quotes.map((q: any) => q.close),
-                    }
-                  : null,
-                '5D': comp.charts[1]
-                  ? {
-                      timestamps: comp.charts[1].quotes.map((q: any) =>
-                        q.date.getTime(),
-                      ),
-                      prices: comp.charts[1].quotes.map((q: any) => q.close),
-                    }
-                  : null,
-                '1M': comp.charts[2]
-                  ? {
-                      timestamps: comp.charts[2].quotes.map((q: any) =>
-                        q.date.getTime(),
-                      ),
-                      prices: comp.charts[2].quotes.map((q: any) => q.close),
-                    }
-                  : null,
-                '3M': comp.charts[3]
-                  ? {
-                      timestamps: comp.charts[3].quotes.map((q: any) =>
-                        q.date.getTime(),
-                      ),
-                      prices: comp.charts[3].quotes.map((q: any) => q.close),
-                    }
-                  : null,
-                '6M': comp.charts[4]
-                  ? {
-                      timestamps: comp.charts[4].quotes.map((q: any) =>
-                        q.date.getTime(),
-                      ),
-                      prices: comp.charts[4].quotes.map((q: any) => q.close),
-                    }
-                  : null,
-                '1Y': comp.charts[5]
-                  ? {
-                      timestamps: comp.charts[5].quotes.map((q: any) =>
-                        q.date.getTime(),
-                      ),
-                      prices: comp.charts[5].quotes.map((q: any) => q.close),
-                    }
-                  : null,
-                MAX: comp.charts[6]
-                  ? {
-                      timestamps: comp.charts[6].quotes.map((q: any) =>
-                        q.date.getTime(),
-                      ),
-                      prices: comp.charts[6].quotes.map((q: any) => q.close),
-                    }
-                  : null,
-              },
-            }))
-          : null,
-      };
-
       return {
         type: 'stock',
-        llmContext: `Current price of ${stockData.shortName} (${stockData.symbol}) is ${stockData.regularMarketPrice} ${stockData.currency}. Other details: ${JSON.stringify(
-          {
-            marketState: stockData.marketState,
-            regularMarketChange: stockData.regularMarketChange,
-            regularMarketChangePercent: stockData.regularMarketChangePercent,
-            marketCap: stockData.marketCap,
-            peRatio: stockData.trailingPE,
-            dividendYield: stockData.dividendYield,
-          },
-        )}`,
-        data: stockData,
+        llmContext:
+          'Dated market quote: ' +
+          JSON.stringify({
+            symbol: q.symbol,
+            name: q.name,
+            currency: q.currency,
+            price: q.price,
+            quoteTime: q.asOf,
+            source: q.source,
+            previousClose: q.previous,
+            dayChangePercent: q.percent,
+            volume: q.volume,
+          }),
+        data: {
+          symbol: q.symbol,
+          shortName: q.name,
+          exchange: q.exchange,
+          currency: q.currency,
+          asOf: q.asOf,
+          source: q.source,
+          marketState: q.session,
+          regularMarketPrice: q.price,
+          regularMarketOpen: q.open ?? undefined,
+          ...ratios,
+          earningsPerShare: ratios.eps,
+          regularMarketChange: q.change ?? undefined,
+          regularMarketChangePercent: q.percent ?? undefined,
+          regularMarketPreviousClose: q.previous ?? undefined,
+          regularMarketDayHigh: q.high ?? undefined,
+          regularMarketDayLow: q.low ?? undefined,
+          regularMarketVolume: q.volume ?? undefined,
+          fiftyTwoWeekLow: q.yearLow ?? undefined,
+          fiftyTwoWeekHigh: q.yearHigh ?? undefined,
+          chartData,
+          comparisonData: peers.flatMap((r) =>
+            r.status === 'fulfilled' && r.value.ticker !== q.symbol
+              ? [r.value]
+              : [],
+          ),
+        },
       };
     } catch (error: any) {
       return {
@@ -452,7 +171,7 @@ const stockWidget: Widget = {
         llmContext: 'Failed to fetch stock data.',
         data: {
           error: `Error fetching stock data: ${error.message || error}`,
-          ticker: params.name,
+          ticker: output.name,
         },
       };
     }

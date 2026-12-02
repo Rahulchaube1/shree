@@ -1,6 +1,7 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element */
+import { AnswerActivity, AnswerTools } from './AnswerActivity';
 import React, { useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -171,7 +172,7 @@ const MessageBox = ({
                   isLast && loading ? 'animate-pulse' : '',
                 )}
               />
-              <span>Qknow</span>
+              <span>Qknows</span>
               {activeTab === 'answer' && (
                 <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-pplx-teal dark:bg-pplx-cyan" />
               )}
@@ -282,6 +283,7 @@ const MessageBox = ({
           {/* TAB 1: ANSWER */}
           {activeTab === 'answer' && (
             <>
+              {loading && isLast && section.message.status === 'answering' && <AnswerActivity started={section.message.createdAt} blocks={researchBlocks} sources={sources} writing={researchEnded} text={speechMessage}/>}
               {loading &&
                 isLast &&
                 researchBlocks.map((researchBlock) => (
@@ -324,19 +326,6 @@ const MessageBox = ({
                   )}
                 </div>
               )}
-              {/* Searching Indicator before steps stream */}
-              {isLast &&
-                loading &&
-                !researchEnded &&
-                researchBlocks.length === 0 && (
-                  <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-light-secondary/70 dark:bg-[#303030] border border-light-200 dark:border-dark-200">
-                    <QknowMark size={18} className="animate-pulse" />
-                    <span className="text-[13px] text-pplx-muted-light dark:text-pplx-muted-dark">
-                      Preparing your answer…
-                    </span>
-                  </div>
-                )}
-
               {/* Live Widgets (Weather, Stock, Calculation) */}
               {section.widgets.length > 0 && (
                 <Renderer widgets={section.widgets} />
@@ -423,6 +412,7 @@ const MessageBox = ({
                     </div>
                   )}
 
+                  {section.message.status === 'completed' && <AnswerTools question={section.message.query} text={section.message.responseBlocks.flatMap(b=>b.type==='text'?[b.data]:[]).join('\n\n')} sources={sources} disabled={loading} ask={q=>void sendMessage(q)}/>}
                   {/* Related Follow-Ups */}
                   {isLast &&
                     section.suggestions &&

@@ -1,14 +1,28 @@
-import YahooFinance from 'yahoo-finance2';
-import { searchBingNews } from '@/lib/searxng';
-
+import {
+  ranges,
+  regions,
+  screens,
+  isTicker,
+  type Range,
+  type Region,
+  type Screen,
+} from '@/lib/finance/market';
+import {
+  quote,
+  quoteRatios,
+  quotes,
+  movers,
+  news,
+  instrument,
+  lookup,
+  MarketError,
+} from '@/lib/finance/providers';
+import { calendar, company, forecasts } from '@/lib/finance/research';
 export const dynamic = 'force-dynamic';
-
-const yf = new YahooFinance({
-  suppressNotices: ['yahooSurvey'],
-});
-
-const DEFAULT_INDICES = ['^GSPC', '^IXIC', '^DJI', 'BTC-USD'];
-const DEFAULT_HEATMAP = [
+export const maxDuration = 60;
+const error = (message: string, status: number) =>
+  Response.json({ message }, { status });
+const sample = [
   'NVDA',
   'AAPL',
   'MSFT',
@@ -22,190 +36,131 @@ const DEFAULT_HEATMAP = [
   'JPM',
   'ETH-USD',
 ];
-
-const cache = new Map<string, { ts: number; data: any }>();
-const TTL_MS = 45 * 1000;
-
-const fetchQuoteSafe = async (symbol: string) => {
+const legacy = (q: Awaited<ReturnType<typeof quote>>) => ({
+  ...q,
+  shortName: q.name,
+  changePercent: q.percent,
+  previousClose: q.previous,
+  marketState: q.session,
+  dayHigh: q.high,
+  dayLow: q.low,
+  fiftyTwoWeekHigh: q.yearHigh,
+  fiftyTwoWeekLow: q.yearLow,
+});
+export async function GET(req: Request) {
+  const p = new URL(req.url).searchParams,
+    view = p.get('view'),
+    symbol = p.get('symbol')?.trim().toUpperCase() || '',
+    range = (p.get('range') || '1M') as Range;
+  if ((symbol && !isTicker(symbol)) || !Object.hasOwn(ranges, range))
+    return error('Choose a valid ticker and chart range.', 400);
+  const tickers = (p.get('symbols') || p.get('watchlist') || '')
+    .toUpperCase()
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (tickers.length > 60 || tickers.some((s) => !isTicker(s)))
+    return error('Request up to 60 valid tickers.', 400);
   try {
-    const q: any = await yf.quote(symbol, {}, { validateResult: false });
-    if (!q) return null;
-    return {
-      symbol: q.symbol,
-      shortName: q.shortName || q.longName || symbol,
-      exchange: q.fullExchangeName || q.exchange || '',
-      currency: q.currency || 'USD',
-      marketState: q.marketState || 'CLOSED',
-      price: q.regularMarketPrice ?? 0,
-      change: q.regularMarketChange ?? 0,
-      changePercent: q.regularMarketChangePercent ?? 0,
-      previousClose: q.regularMarketPreviousClose,
-      open: q.regularMarketOpen,
-      dayHigh: q.regularMarketDayHigh,
-      dayLow: q.regularMarketDayLow,
-      volume: q.regularMarketVolume,
-      marketCap: q.marketCap,
-      fiftyTwoWeekLow: q.fiftyTwoWeekLow,
-      fiftyTwoWeekHigh: q.fiftyTwoWeekHigh,
-      trailingPE: q.trailingPE,
-      forwardPE: q.forwardPE,
-      dividendYield: q.dividendYield,
-      eps: q.epsTrailingTwelveMonths,
-      website: q.website,
-    };
-  } catch {
-    return null;
-  }
-};
-
-export const GET = async (req: Request) => {
-  try {
-    const params = new URL(req.url).searchParams;
-    const symbolParam = params.get('symbol')?.trim().toUpperCase();
-    const watchlistParam = params.get('watchlist')?.trim();
-
-    if (symbolParam) {
-      const cacheKey = `sym:${symbolParam}`;
-      const cached = cache.get(cacheKey);
-      if (cached && Date.now() - cached.ts < TTL_MS) {
-        return Response.json(cached.data, { status: 200 });
-      }
-
-      const [quote, c1d, c5d, c1m, c3m, c1y, news] = await Promise.all([
-        fetchQuoteSafe(symbolParam),
-        yf
-          .chart(
-            symbolParam,
-            {
-              period1: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-              period2: new Date(),
-              interval: '5m',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null) as Promise<any>,
-        yf
-          .chart(
-            symbolParam,
-            {
-              period1: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
-              period2: new Date(),
-              interval: '15m',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null) as Promise<any>,
-        yf
-          .chart(
-            symbolParam,
-            {
-              period1: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-              interval: '1d',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null) as Promise<any>,
-        yf
-          .chart(
-            symbolParam,
-            {
-              period1: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000),
-              interval: '1d',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null) as Promise<any>,
-        yf
-          .chart(
-            symbolParam,
-            {
-              period1: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
-              interval: '1d',
-            },
-            { validateResult: false },
-          )
-          .catch(() => null) as Promise<any>,
-        searchBingNews(`${symbolParam.replace('^', '')} stock earnings news`, 5).catch(
-          () => [],
+    if (view === 'search') {
+      const query = (p.get('q') || '').trim().slice(0, 90);
+      return Response.json({ items: query ? await lookup(query) : [] });
+    }
+    if (view === 'board') {
+      const region = (p.get('region') || 'US') as Region;
+      if (!Object.hasOwn(regions, region)) return error('Unknown market.', 400);
+      const items = await quotes([...regions[region]]);
+      if (!items.length)
+        throw new MarketError('Prices could not be loaded. Try again.');
+      return Response.json({
+        items,
+        missing: regions[region].filter(
+          (s) => !items.some((q) => q.symbol === s),
+        ),
+      });
+    }
+    if (view === 'quotes')
+      return Response.json({ items: await quotes(tickers) });
+    if (view === 'movers') {
+      const screen = (p.get('screen') || 'day_gainers') as Screen;
+      if (!Object.hasOwn(screens, screen))
+        return error('Unknown stock screen.', 400);
+      return Response.json({ items: await movers(screen) });
+    }
+    if (view === 'calendar') {
+      const day = p.get('date') || new Date().toISOString().slice(0, 10);
+      const time = Date.parse(day);
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+        !Number.isFinite(time) ||
+        new Date(time).toISOString().slice(0, 10) !== day
+      )
+        return error('Choose a valid calendar date.', 400);
+      return Response.json(await calendar(day));
+    }
+    if (view === 'forecasts')
+      return Response.json({ items: await forecasts() });
+    if (view === 'news')
+      return Response.json({
+        items: await news((p.get('q') || 'stock market').slice(0, 80)),
+      });
+    if (view === 'instrument' || view === 'company') {
+      if (!symbol) return error('Choose an instrument.', 400);
+      return Response.json(
+        view === 'instrument'
+          ? await instrument(symbol, range)
+          : await company(symbol, p.get('period') === 'quarterly'),
+      );
+    }
+    if (view) return error('Unknown finance view.', 400);
+    if (symbol) {
+      const [q, ratios, headlines, ...history] = await Promise.all([
+        quote(symbol),
+        quoteRatios(symbol),
+        news(symbol).catch(() => []),
+        ...(['1D', '5D', '1M', '3M', '1Y'] as Range[]).map((r) =>
+          instrument(symbol, r).catch(() => null),
         ),
       ]);
-
-      if (!quote) {
-        return Response.json(
-          { message: `Symbol "${symbolParam}" not found` },
-          { status: 404 },
-        );
-      }
-
-      const mapChart = (c: any) =>
-        c?.quotes?.length
-          ? {
-              timestamps: c.quotes
-                .filter((p: any) => p.close != null)
-                .map((p: any) => new Date(p.date).getTime()),
-              prices: c.quotes
-                .filter((p: any) => p.close != null)
-                .map((p: any) => p.close),
-            }
-          : null;
-
-      const payload = {
-        quote,
-        news: news.map((n) => ({
-          title: n.title,
-          url: n.url,
-          content: n.content,
-          source: n.author,
-          publishedDate: n.publishedDate,
+      return Response.json({
+        quote: { ...legacy(q), ...ratios },
+        news: headlines.map((n) => ({
+          ...n,
+          source: n.publisher,
+          publishedDate: n.date,
         })),
-        chartData: {
-          '1D': mapChart(c1d),
-          '5D': mapChart(c5d),
-          '1M': mapChart(c1m),
-          '3M': mapChart(c3m),
-          '1Y': mapChart(c1y),
-        },
-      };
-
-      cache.set(cacheKey, { ts: Date.now(), data: payload });
-      return Response.json(payload, { status: 200 });
+        chartData: Object.fromEntries(
+          history.flatMap((h) =>
+            h
+              ? [
+                  [
+                    h.range,
+                    {
+                      timestamps: h.bars.map((b) => b.time * 1000),
+                      prices: h.bars.map((b) => b.close),
+                    },
+                  ],
+                ]
+              : [],
+          ),
+        ),
+      });
     }
-
-    const extraSymbols = watchlistParam
-      ? watchlistParam
-          .split(',')
-          .map((s) => s.trim().toUpperCase())
-          .filter(Boolean)
-      : [];
-    const cacheKey = `overview:${extraSymbols.join(',')}`;
-    const cached = cache.get(cacheKey);
-    if (cached && Date.now() - cached.ts < TTL_MS) {
-      return Response.json(cached.data, { status: 200 });
-    }
-
-    const allSymbols = Array.from(
-      new Set([...DEFAULT_INDICES, ...DEFAULT_HEATMAP, ...extraSymbols]),
-    );
-    const settled = await Promise.all(allSymbols.map(fetchQuoteSafe));
-    const bySymbol = new Map<string, any>();
-    for (const q of settled) {
-      if (q) bySymbol.set(q.symbol, q);
-    }
-
-    const payload = {
-      indices: DEFAULT_INDICES.map((s) => bySymbol.get(s)).filter(Boolean),
-      heatmap: DEFAULT_HEATMAP.map((s) => bySymbol.get(s)).filter(Boolean),
-      watchlist: extraSymbols.map((s) => bySymbol.get(s)).filter(Boolean),
+    const items = await quotes([...regions.US, ...sample, ...tickers]);
+    const pick = (ids: readonly string[]) =>
+      ids.flatMap((id) => items.filter((q) => q.symbol === id).map(legacy));
+    return Response.json({
+      indices: pick(regions.US),
+      heatmap: pick(sample),
+      watchlist: pick(tickers),
       updatedAt: new Date().toISOString(),
-    };
-
-    cache.set(cacheKey, { ts: Date.now(), data: payload });
-    return Response.json(payload, { status: 200 });
-  } catch (err) {
-    console.error('Error in /api/finance:', err);
-    return Response.json(
-      { message: 'Failed to load market telemetry' },
-      { status: 500 },
+    });
+  } catch (e) {
+    return error(
+      e instanceof MarketError
+        ? e.message
+        : 'Market data is temporarily unavailable. Please retry.',
+      e instanceof MarketError ? e.status : 503,
     );
   }
-};
+}

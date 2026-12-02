@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Qknow by EverestQ',
-    short_name: 'Qknow',
+    name: 'Qknows',
+    short_name: 'Qknows',
     description:
       'Next-generation AI answer engine, evidence verifier, finance terminal, and AI image/video studio.',
     start_url: '/',

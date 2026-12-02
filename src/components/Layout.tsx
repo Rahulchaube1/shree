@@ -3,9 +3,11 @@ import { cn } from '@/lib/utils';
 const Layout = ({
   children,
   sidebarCollapsed = false,
+  wide = false,
 }: {
   children: React.ReactNode;
   sidebarCollapsed?: boolean;
+  wide?: boolean;
 }) => {
   return (
     <main
@@ -14,7 +16,11 @@ const Layout = ({
         sidebarCollapsed ? 'lg:pl-[68px]' : 'lg:pl-[228px]',
       )}
     >
-      <div className="max-w-[1080px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div
+        className={
+          wide ? 'mx-auto' : 'max-w-[1080px] mx-auto px-4 sm:px-6 lg:px-8'
+        }
+      >
         {children}
       </div>
     </main>

@@ -1,6 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import { destination } from '@/lib/account/service';
-export const metadata = { title: 'Sign in · EverestQ Qknow' };
+export const metadata = { title: 'Sign in · Qknows' };
 export default async function Login({
   searchParams,
 }: {
@@ -11,19 +11,17 @@ export default async function Login({
   return (
     <main className="q-login">
       <header>
-        <a href="https://www.everestqai.com">
+        <a href="/" aria-label="Qknows home">
           <img src="/brand/everestq.webp" width="34" height="34" alt="" />
-          EverestQ
+          Qknows
         </a>
-        <span>Qknow</span>
       </header>
       <section className="q-login-card">
         <div className="q-login-copy">
-          <span className="q-kicker">EverestQ Qknow</span>
           <h1>A workspace for your research.</h1>
           <p>
             Ask a question, follow the sources, and keep your findings together
-            in your EverestQ account.
+            in your account.
           </p>
           <a
             className="q-action"
@@ -34,7 +32,7 @@ export default async function Login({
           >
             Continue with Google <ArrowUpRight size={16} aria-hidden="true" />
           </a>
-          <small>New to EverestQ? This also creates your account.</small>
+          <small>New to Qknows? Continue with Google to create your account.</small>
           {query.error && (
             <p role="alert">
               {query.error === 'unavailable'
@@ -51,7 +49,7 @@ export default async function Login({
       </section>
       <footer>
         <a href="https://www.everestqai.com/products">
-          All EverestQ products <ArrowUpRight size={14} aria-hidden="true" />
+          More products <ArrowUpRight size={14} aria-hidden="true" />
         </a>
         <a href="https://www.everestqai.com/legal/privacy">Privacy</a>
       </footer>

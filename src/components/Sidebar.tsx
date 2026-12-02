@@ -176,7 +176,7 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
               <a
                 href="/"
                 className="flex items-center hover:opacity-85 transition-opacity"
-                title="Qknow Home"
+                title="Qknows home" aria-label="Qknows home"
               >
                 <QknowWordmark collapsed={collapsed} size="md" />
               </a>
@@ -379,7 +379,7 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
         {navLinks.map(link=><Link key={link.href} href={link.href} onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}>{link.label}</Link>)}
         <form action="/api/account/logout" method="post"><span>{name}</span><button>Sign out</button></form>
       </div></details>
-      <Layout sidebarCollapsed={collapsed}>{children}</Layout>
+      <Layout sidebarCollapsed={collapsed} wide={pathname === '/finance'}>{children}</Layout>
     </div>
   );
 };

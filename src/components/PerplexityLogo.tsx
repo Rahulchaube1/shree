@@ -13,7 +13,7 @@ export const QknowMark = ({
 }) => (
   <img
     src="/brand/everestq.webp"
-    alt="EverestQ Qknow"
+    alt=""
     width={size}
     height={size}
     style={{ width: size, height: size }}
@@ -48,7 +48,7 @@ export const QknowWordmark = ({
             textSize,
           )}
         >
-          EverestQ <small className="q-signature">Qknow</small>
+          Qknows
         </span>
       )}
     </div>

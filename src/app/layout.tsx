@@ -8,9 +8,9 @@ import { ChatProvider } from '@/lib/hooks/useChat';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: 'Qknow · EverestQ',
+  title: 'Qknows',
   description:
-    'Research with cited answers, track markets, and turn your findings into pages and media in Qknow by EverestQ.',
+    'Research with cited answers, track markets, and turn your findings into pages and media in Qknows.',
   icons: { icon: '/brand/icon-192.png', apple: '/brand/icon-192.png' },
 };
 export default async function RootLayout({
