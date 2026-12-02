@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { readLines } from '../readLines';
+import { consumeAnswer } from '../readLines';
 import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getSuggestions } from '../actions';
@@ -84,26 +84,6 @@ interface EmbeddingModelProvider {
   providerId: string;
 }
 
-async function consumeAnswer(
-  response: Response,
-  handle: (event: any) => Promise<void>,
-) {
-  if (!response.ok) {
-    const reason = await response.json().catch(() => ({}));
-    throw new Error(
-      reason.message || 'Could not start this answer. Please try again.',
-    );
-  }
-  if (!response.body)
-    throw new Error('The connection closed before Qknow answered.');
-  for await (const line of readLines(response.body)) {
-    const event = JSON.parse(line);
-    await handle(event);
-    if (event.type === 'messageEnd' || event.type === 'error') return;
-  }
-  throw new Error('The answer was interrupted. Please retry.');
-}
-
 const checkConfig = async (
   setChatModelProvider: (provider: ChatModelProvider) => void,
   setEmbeddingModelProvider: (provider: EmbeddingModelProvider) => void,
@@ -111,13 +91,6 @@ const checkConfig = async (
   setHasError: (hasError: boolean) => void,
 ) => {
   try {
-    let chatModelKey = accountStorage.getItem('chatModelKey');
-    let chatModelProviderId = accountStorage.getItem('chatModelProviderId');
-    let embeddingModelKey = accountStorage.getItem('embeddingModelKey');
-    let embeddingModelProviderId = accountStorage.getItem(
-      'embeddingModelProviderId',
-    );
-
     const res = await fetch(`/api/providers`, {
       headers: {
         'Content-Type': 'application/json',
@@ -131,6 +104,13 @@ const checkConfig = async (
     }
 
     const data = await res.json();
+    let chatModelKey = accountStorage.getItem('chatModelKey');
+    let chatModelProviderId = accountStorage.getItem('chatModelProviderId');
+    let embeddingModelKey = accountStorage.getItem('embeddingModelKey');
+    let embeddingModelProviderId = accountStorage.getItem(
+      'embeddingModelProviderId',
+    );
+
     const providers: MinimalProvider[] = data.providers;
 
     if (providers.length === 0) {
@@ -150,7 +130,11 @@ const checkConfig = async (
       );
     }
 
-    if (!chatModelProviderId?.startsWith('catalog:') || !chatModelKey) {
+    if (
+      !chatModelProviderId ||
+      !/^(catalog|custom):/.test(chatModelProviderId) ||
+      !chatModelKey
+    ) {
       chatModelProviderId = chatModelProvider.id;
       chatModelKey = (
         chatModelProvider.chatModels.find((m) => m.key === chatModelKey) ||
@@ -873,10 +857,21 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     }
 
     const effectiveOptimizationMode = isCouncil ? 'balanced' : optimizationMode;
+    const requestedModel =
+      !isConfigReady &&
+      accountStorage.getItem('chatModelProviderId') &&
+      accountStorage.getItem('chatModelKey')
+        ? {
+            providerId: accountStorage.getItem('chatModelProviderId')!,
+            key: accountStorage.getItem('chatModelKey')!,
+          }
+        : chatModelProvider;
     const effectiveModelKey =
-      isCouncil && chatModelProvider.key.startsWith('sonar-')
+      isCouncil &&
+      requestedModel.providerId === 'everestq' &&
+      requestedModel.key.startsWith('sonar-')
         ? 'sonar-council'
-        : chatModelProvider.key;
+        : requestedModel.key;
 
     const handle = getMessageHandler(newMessage);
     try {
@@ -905,7 +900,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
             : chatHistory.current,
           chatModel: {
             key: effectiveModelKey,
-            providerId: chatModelProvider.providerId,
+            providerId: requestedModel.providerId,
           },
           embeddingModel: {
             key: embeddingModelProvider.key,

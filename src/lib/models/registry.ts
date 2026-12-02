@@ -87,8 +87,9 @@ class ModelRegistry {
   }
 
   async loadChatModel(providerId: string, modelName: string) {
-    if (providerId.startsWith('catalog:')) {
-      const endpoint = await resolveOffer(providerId.slice(8), modelName);
+    if (/^(catalog|custom):/.test(providerId)) {
+      const [kind, id] = providerId.split(':');
+      const endpoint = await resolveOffer(id, modelName, kind === 'custom');
       return new CatalogLLM({ model: modelName, endpoint });
     }
     const provider = this.activeProviders.find((p) => p.id === providerId);

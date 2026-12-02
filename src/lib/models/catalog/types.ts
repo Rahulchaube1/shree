@@ -14,7 +14,14 @@ export type Offer = {
 };
 export type CatalogPage = {
   items: Offer[];
-  total: number;
+  total: number | null;
+  nextCursor?: string;
   offset: number;
   offline: string[];
+};
+export type ProviderConnection = {
+  id: string;
+  name: string;
+  origin: string;
+  connected: boolean;
 };

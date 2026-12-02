@@ -5,7 +5,11 @@ import { Check, ChevronDown, KeyRound, Search, X } from 'lucide-react';
 import { accountStorage } from '@/lib/account/browser';
 import { useChat } from '@/lib/hooks/useChat';
 import type { MinimalProvider } from '@/lib/models/types';
-import type { CatalogPage, Offer } from '@/lib/models/catalog/types';
+import type {
+  CatalogPage,
+  Offer,
+  ProviderConnection,
+} from '@/lib/models/catalog/types';
 
 const usd = (n: number) =>
   '$' +
@@ -15,6 +19,7 @@ const usd = (n: number) =>
 export default function ModelSelector() {
   const { chatModelProvider: selected, setChatModelProvider } = useChat();
   const dialog = useRef<HTMLDialogElement>(null);
+  const hubCursors = useRef(new Map<number, string>());
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState(''),
     [price, setPrice] = useState(''),
@@ -29,6 +34,26 @@ export default function ModelSelector() {
     [origin, setOrigin] = useState(''),
     [key, setKey] = useState(''),
     [saving, setSaving] = useState(false);
+  const [custom, setCustom] = useState(false),
+    [customId, setCustomId] = useState(''),
+    [service, setService] = useState('openrouter'),
+    [available, setAvailable] = useState<ProviderConnection[]>([]);
+  const customProvider = available.find((p) => p.id === service);
+  useEffect(() => {
+    if (!open || !custom) return;
+    const controller = new AbortController();
+    fetch('/api/model-catalog?connections=1', { signal: controller.signal })
+      .then(async (r) => {
+        if (!r.ok) throw new Error();
+        const data = await r.json();
+        setAvailable(data.providers);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setProblem('Could not load providers. Try again.');
+      });
+    return () => controller.abort();
+  }, [open, custom, refresh]);
   useEffect(() => {
     if (!open) return;
     dialog.current?.showModal();
@@ -52,6 +77,8 @@ export default function ModelSelector() {
           show,
           offset: String(offset),
         });
+        if (show === 'hub' && offset)
+          params.set('cursor', hubCursors.current.get(offset) || '');
         const r = await fetch('/api/model-catalog?' + params, {
           signal: c.signal,
         });
@@ -114,7 +141,7 @@ export default function ModelSelector() {
       setRefresh((n) => n + 1);
       if (!remove)
         select(
-          'catalog:' + connection.provider,
+          (custom ? 'custom:' : 'catalog:') + connection.provider,
           connection.key,
           connection.name,
         );
@@ -147,6 +174,8 @@ export default function ModelSelector() {
         aria-label={'Choose model, ' + label}
         title={label}
         onClick={() => {
+          setCustom(false);
+          setCustomId('');
           setOpen(true);
           setConnection(null);
           setOffset(0);
@@ -173,7 +202,11 @@ export default function ModelSelector() {
             <div className="q-model-sheet">
               <header>
                 <h2 id="q-model-heading">
-                  {connection ? 'Connect ' + connection.service : 'Models'}
+                  {connection
+                    ? 'Connect ' + connection.service
+                    : custom
+                      ? 'Use a model ID'
+                      : 'Models'}
                 </h2>
                 <button
                   type="button"
@@ -228,6 +261,74 @@ export default function ModelSelector() {
                     </button>
                   </div>
                 </form>
+              ) : custom ? (
+                <form
+                  className="q-key-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!customProvider || !customId.trim()) return;
+                    if (customProvider.connected)
+                      select(
+                        'custom:' + service,
+                        customId.trim(),
+                        customId.trim(),
+                      );
+                    else
+                      setConnection({
+                        provider: service,
+                        service: customProvider.name,
+                        key: customId.trim(),
+                        name: customId.trim(),
+                        price: 'Variable',
+                        kind: 'chat',
+                        access: 'connect',
+                      });
+                  }}
+                >
+                  <p>
+                    Use the exact ID from your provider for a new, private, or
+                    fine-tuned chat model. Your own provider key must have
+                    access.
+                  </p>
+                  <label>
+                    Provider
+                    <select
+                      aria-label="Provider for custom model"
+                      value={service}
+                      onChange={(e) => setService(e.target.value)}
+                    >
+                      {available.map((p) => (
+                        <option value={p.id} key={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Model ID
+                    <input
+                      autoComplete="off"
+                      required
+                      maxLength={200}
+                      value={customId}
+                      onChange={(e) => setCustomId(e.target.value)}
+                      placeholder="Enter the provider’s model ID"
+                    />
+                  </label>
+                  <div className="q-model-buttons">
+                    <button type="button" onClick={() => setCustom(false)}>
+                      Back
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={!customProvider || !customId.trim()}
+                    >
+                      {customProvider?.connected
+                        ? 'Use this model'
+                        : 'Connect provider key'}
+                    </button>
+                  </div>
+                </form>
               ) : (
                 <>
                   <label className="q-model-search">
@@ -256,8 +357,10 @@ export default function ModelSelector() {
                       <option value="chat">Chat models</option>
                       <option value="ready">Ready to use</option>
                       <option value="all">All model types</option>
+                      <option value="hub">Hugging Face Hub</option>
                     </select>
                     <select
+                      hidden={show === 'hub'}
                       aria-label="Pricing"
                       value={price}
                       onChange={(e) => {
@@ -270,9 +373,20 @@ export default function ModelSelector() {
                       <option>Paid</option>
                       <option>Variable</option>
                     </select>
+                    <button
+                      className="q-custom-button"
+                      type="button"
+                      onClick={() => {
+                        setCustom(true);
+                        setProblem('');
+                      }}
+                    >
+                      Use a model ID
+                    </button>
                   </div>
                   <div className="q-model-list" aria-busy={busy}>
-                    {offset === 0 &&
+                    {show !== 'hub' &&
+                      offset === 0 &&
                       !price &&
                       own.map((m) => (
                         <button
@@ -308,10 +422,15 @@ export default function ModelSelector() {
                               <span>
                                 <strong>{m.name}</strong>
                                 <small>
-                                  {m.service} · {m.kind} · {m.price}
+                                  {m.service} · {m.kind}
+                                  {show === 'hub' ? '' : ' · ' + m.price}
                                 </small>
                               </span>
-                              <small>Provider site ↗</small>
+                              <small>
+                                {show === 'hub'
+                                  ? 'Model card ↗'
+                                  : 'Provider site ↗'}
+                              </small>
                             </a>
                           ) : (
                             <button
@@ -372,7 +491,15 @@ export default function ModelSelector() {
                   {page && (
                     <footer>
                       <span>
-                        {page.total.toLocaleString()} provider listings
+                        {page.total == null
+                          ? page.items.length
+                            ? offset +
+                              1 +
+                              '–' +
+                              (offset + page.items.length) +
+                              ' model cards'
+                            : '0 model cards'
+                          : page.total.toLocaleString() + ' provider listings'}
                       </span>
                       <div>
                         <button
@@ -384,8 +511,19 @@ export default function ModelSelector() {
                         </button>
                         <button
                           type="button"
-                          disabled={offset + 60 >= page.total || busy}
-                          onClick={() => setOffset((n) => n + 60)}
+                          disabled={
+                            (show === 'hub'
+                              ? !page.nextCursor
+                              : offset + 60 >= (page.total || 0)) || busy
+                          }
+                          onClick={() => {
+                            if (page.nextCursor)
+                              hubCursors.current.set(
+                                offset + 60,
+                                page.nextCursor,
+                              );
+                            setOffset((n) => n + 60);
+                          }}
                         >
                           Next
                         </button>

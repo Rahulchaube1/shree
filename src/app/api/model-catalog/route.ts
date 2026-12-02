@@ -1,7 +1,17 @@
-import { browse, providerOrigin, setConnection } from '@/lib/models/catalog';
+import {
+  compatibleServices,
+  browse,
+  providerOrigin,
+  setConnection,
+} from '@/lib/models/catalog';
 export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
+  if (params.has('connections'))
+    return Response.json(
+      { providers: await compatibleServices() },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
   if (params.has('provider'))
     return Response.json({
       origin: await providerOrigin(params.get('provider') || ''),

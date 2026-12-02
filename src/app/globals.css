@@ -586,3 +586,6 @@ html.dark[data-account] {
   --eq-action: #ececec;
   --eq-accent: #e8e8e8;
 }
+
+.q-custom-button {margin-left:auto;text-decoration:underline;text-underline-offset:3px;font-size:.8rem}
+.q-key-form select {width:100%;color:inherit;background:var(--md-panel);border:1px solid var(--md-line);border-radius:.65rem;padding:.5rem}

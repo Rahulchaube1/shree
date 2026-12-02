@@ -205,7 +205,49 @@ const builtInKey = async (id: string) =>
       : id === 'huggingface'
         ? process.env.HF_TOKEN
         : undefined;
+async function hubCards(params: URLSearchParams): Promise<CatalogPage> {
+  const url = new URL('https://huggingface.co/api/models');
+  url.search = new URLSearchParams({
+    search: (params.get('q') || '').trim().slice(0, 220),
+    sort: 'downloads',
+    direction: '-1',
+    limit: '60',
+  }).toString();
+  const cursor = params.get('cursor');
+  if (cursor && cursor.length <= 4096) url.searchParams.set('cursor', cursor);
+  const offset = Math.max(0, Number(params.get('offset')) || 0);
+  try {
+    const res = await fetch(url, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) throw new Error('Hub unavailable');
+    const cards = (await res.json()) as { id: string; pipeline_tag?: string }[];
+    const items: Offer[] = cards
+      .filter((c) => c.id)
+      .map((c) => ({
+        key: c.id,
+        name: c.id,
+        provider: 'hub',
+        service: 'Hugging Face Hub',
+        kind: c.pipeline_tag || 'model',
+        price: 'Variable',
+        access: 'external',
+        site:
+          'https://huggingface.co/' +
+          c.id.split('/').map(encodeURIComponent).join('/'),
+      }));
+    const link = res.headers.get('link')?.match(/<([^>]+)>;\s*rel="next"/)?.[1];
+    const nextCursor = link
+      ? new URL(link).searchParams.get('cursor') || undefined
+      : undefined;
+    return { items, offset, total: null, nextCursor, offline: [] };
+  } catch {
+    return { items: [], offset, total: null, offline: ['Hugging Face Hub'] };
+  }
+}
 export async function browse(params: URLSearchParams): Promise<CatalogPage> {
+  if (params.get('show') === 'hub') return hubCards(params);
   const [{ services, offline }, store] = await Promise.all([
     catalog(),
     workspaceStore(),
@@ -304,11 +346,37 @@ export async function providerOrigin(id: string) {
   const p = (await catalog()).services.get(id);
   return p?.endpoint ? new URL(p.endpoint).origin : undefined;
 }
-export async function resolveOffer(id: string, model: string) {
+export async function compatibleServices() {
+  const [{ services }, store] = await Promise.all([
+    catalog(),
+    workspaceStore(),
+  ]);
+  const keys = await store.list<Key>('settings');
+  const attached = new Map(
+    keys.filter((k) => k.token).map((k) => [k.provider, k.endpoint]),
+  );
+  return [...services.values()]
+    .filter((s) => s.endpoint)
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      origin: new URL(s.endpoint!).origin,
+      connected: attached.get(s.id) === s.endpoint,
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.connected) - Number(a.connected) ||
+        a.name.localeCompare(b.name),
+    );
+}
+
+export async function resolveOffer(id: string, model: string, custom = false) {
   const service = (await catalog()).services.get(id);
   if (
     !service?.endpoint ||
-    !service.items.some((m) => m.key === model && m.kind === 'chat')
+    (custom
+      ? !/^[a-z0-9][a-z0-9._:/@+-]{0,199}$/i.test(model)
+      : !service.items.some((m) => m.key === model && m.kind === 'chat'))
   )
     throw new ModelResponseError(
       'This chat model is no longer listed. Choose another model.',
@@ -317,7 +385,11 @@ export async function resolveOffer(id: string, model: string) {
     await workspaceStore()
   ).get<Key>('settings', 'model-key:' + id);
   const token =
-    key && key.endpoint === service.endpoint ? key.token : await builtInKey(id);
+    key && key.endpoint === service.endpoint
+      ? key.token
+      : custom
+        ? undefined
+        : await builtInKey(id);
   if (!token)
     throw new ModelResponseError(
       'Connect a provider key in Models to use this model.',
