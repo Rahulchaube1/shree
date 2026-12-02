@@ -140,7 +140,7 @@ const AddModel = ({
                       <button
                         type="submit"
                         disabled={loading}
-                        className="px-4 py-2 rounded-lg text-[13px] bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] font-medium disabled:opacity-75 hover:opacity-90 active:scale-95 transition duration-150"
+                        className="px-4 py-2 rounded-lg text-[13px] bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] font-medium disabled:opacity-75 hover:opacity-90 active:scale-95 transition duration-150"
                       >
                         {loading ? (
                           <Loader2 className="animate-spin" size={16} />

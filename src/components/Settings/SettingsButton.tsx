@@ -16,7 +16,7 @@ const SettingsButton = ({ collapsed = false }: { collapsed?: boolean }) => {
         title="Settings"
         onClick={() => setIsOpen(true)}
         className={cn(
-          'flex items-center rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite hover:bg-light-200/60 dark:hover:bg-[#262828] transition-colors cursor-pointer',
+          'flex items-center rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite hover:bg-light-200/60 dark:hover:bg-[#383838] transition-colors cursor-pointer',
           collapsed
             ? 'justify-center p-2.5'
             : 'gap-3 px-3 py-2 text-[13px] w-full',

@@ -1,19 +1,14 @@
-import db from '@/lib/db';
-import { pages } from '@/lib/db/schema';
+import { workspaceStore } from '@/lib/account/service';
 import { searchSearxng } from '@/lib/searxng';
 import { callQknowAi } from '@/lib/qknowAi';
-import { desc, eq } from 'drizzle-orm';
 import crypto from 'node:crypto';
 
 export const dynamic = 'force-dynamic';
 
 export const GET = async () => {
   try {
-    const list = await db
-      .select()
-      .from(pages)
-      .orderBy(desc(pages.updatedAt))
-      .all();
+    const list = await (await workspaceStore()).list('pages');
+    list.sort((a,b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
     return Response.json({ pages: list }, { status: 200 });
   } catch (err) {
     console.error('Error fetching pages:', err);
@@ -122,7 +117,7 @@ export const POST = async (req: Request) => {
       updatedAt: now,
     };
 
-    await db.insert(pages).values(item).execute();
+    await (await workspaceStore()).create('pages',item.id,item);
     return Response.json({ page: item }, { status: 201 });
   } catch (err) {
     console.error('Error creating page:', err);
@@ -138,9 +133,7 @@ export const PATCH = async (req: Request) => {
       return Response.json({ message: 'Page id is required' }, { status: 400 });
     }
 
-    await db
-      .update(pages)
-      .set({
+    const updated = await (await workspaceStore()).patch('pages',id,{
         ...(body.title !== undefined
           ? { title: String(body.title).trim() }
           : {}),
@@ -151,15 +144,8 @@ export const PATCH = async (req: Request) => {
           ? { content: String(body.content) }
           : {}),
         updatedAt: new Date().toISOString(),
-      })
-      .where(eq(pages.id, id))
-      .execute();
-
-    const updated = await db
-      .select()
-      .from(pages)
-      .where(eq(pages.id, id))
-      .get();
+      });
+    if (!updated) return Response.json({message:'Item not found.'},{status:404});
 
     return Response.json({ page: updated }, { status: 200 });
   } catch (err) {
@@ -174,7 +160,7 @@ export const DELETE = async (req: Request) => {
     if (!id) {
       return Response.json({ message: 'Page id is required' }, { status: 400 });
     }
-    await db.delete(pages).where(eq(pages.id, id)).execute();
+    await (await workspaceStore()).remove('pages',id);
     return Response.json({ ok: true }, { status: 200 });
   } catch (err) {
     console.error('Error deleting page:', err);

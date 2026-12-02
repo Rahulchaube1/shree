@@ -1,5 +1,6 @@
 'use client';
 
+import { accountStorage } from '@/lib/account/browser';
 import { cn } from '@/lib/utils';
 import {
   Compass,
@@ -31,7 +32,7 @@ interface SidebarChat {
   createdAt: string;
 }
 
-const Sidebar = ({ children }: { children: React.ReactNode }) => {
+const Sidebar = ({ children, name }: { children: React.ReactNode; name:string }) => {
   const segments = useSelectedLayoutSegments();
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
@@ -41,14 +42,14 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     setMounted(true);
-    const saved = localStorage.getItem('qknow_sidebar_collapsed');
+    const saved = accountStorage.getItem('qknow_sidebar_collapsed');
     if (saved === 'true') setCollapsed(true);
   }, []);
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
       const next = !prev;
-      localStorage.setItem('qknow_sidebar_collapsed', String(next));
+      accountStorage.setItem('qknow_sidebar_collapsed', String(next));
       return next;
     });
   };
@@ -89,7 +90,7 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
   const handleToggleTheme = () => {
     const next = resolvedTheme === 'dark' ? 'light' : 'dark';
     setTheme(next);
-    localStorage.setItem('theme', next);
+    accountStorage.setItem('theme', next);
     window.dispatchEvent(new Event('client-config-changed'));
   };
 
@@ -158,7 +159,7 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
       {/* Desktop Left Sidebar — Collapsible Qknow Rail */}
       <aside
         className={cn(
-          'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:flex lg:flex-col border-r border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-dark-secondary transition-[width] duration-200 ease-out',
+          'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:flex lg:flex-col border-r border-light-200 dark:border-dark-200 bg-[#f9f9f9] dark:bg-[#171717] transition-[width] duration-200 ease-out',
           collapsed ? 'lg:w-[68px]' : 'lg:w-[228px]',
         )}
       >
@@ -207,7 +208,7 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
               href="/"
               title="New Thread (Ctrl+I)"
               className={cn(
-                'group flex items-center rounded-full border border-light-200 dark:border-dark-200 bg-white dark:bg-[#191A1A] hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 transition-all duration-150 mb-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]',
+                'group flex items-center rounded-full border border-light-200 dark:border-dark-200 bg-white dark:bg-[#212121] hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 transition-all duration-150 mb-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]',
                 collapsed
                   ? 'justify-center w-10 h-10 mx-auto'
                   : 'justify-between px-3.5 py-2 w-full',
@@ -219,10 +220,10 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
               </span>
               {!collapsed && (
                 <span className="flex items-center gap-0.5 text-[10px] font-medium text-pplx-muted-light dark:text-pplx-muted-dark">
-                  <kbd className="px-1.5 py-0.5 rounded border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-[#242626] font-sans">
+                  <kbd className="px-1.5 py-0.5 rounded border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-[#383838] font-sans">
                     Ctrl
                   </kbd>
-                  <kbd className="px-1.5 py-0.5 rounded border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-[#242626] font-sans">
+                  <kbd className="px-1.5 py-0.5 rounded border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-[#383838] font-sans">
                     I
                   </kbd>
                 </span>
@@ -242,8 +243,8 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
                       ? 'justify-center p-2.5'
                       : 'justify-between px-3 py-1.5 text-[13.5px]',
                     link.active
-                      ? 'bg-light-200/85 dark:bg-[#2B2D2D] text-pplx-ink dark:text-pplx-offwhite font-medium'
-                      : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-200/50 dark:hover:bg-[#262828] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
+                      ? 'bg-light-200/85 dark:bg-[#383838] text-pplx-ink dark:text-pplx-offwhite font-medium'
+                      : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-200/50 dark:hover:bg-[#383838] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
                   )}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
@@ -292,8 +293,8 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
                         className={cn(
                           'flex items-center gap-2 px-3 py-1.5 rounded-lg text-[12.5px] transition-colors truncate',
                           isCurrent
-                            ? 'bg-light-200/80 dark:bg-[#2B2D2D] text-pplx-ink dark:text-pplx-offwhite font-medium'
-                            : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-200/50 dark:hover:bg-[#262828] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
+                            ? 'bg-light-200/80 dark:bg-[#383838] text-pplx-ink dark:text-pplx-offwhite font-medium'
+                            : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-200/50 dark:hover:bg-[#383838] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
                         )}
                         title={chat.title}
                       >
@@ -322,7 +323,7 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
                     : 'Switch to Dark mode'
                 }
                 className={cn(
-                  'flex items-center rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite hover:bg-light-200/60 dark:hover:bg-[#262828] transition-colors',
+                  'flex items-center rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite hover:bg-light-200/60 dark:hover:bg-[#383838] transition-colors',
                   collapsed
                     ? 'justify-center p-2.5'
                     : 'gap-3 px-3 py-2 text-[13px] w-full',
@@ -342,6 +343,10 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
             )}
 
             <SettingsButton collapsed={collapsed} />
+            <form className="q-account" action="/api/account/logout" method="post">
+              {!collapsed && <span title={name}>{name}</span>}
+              <button aria-label="Sign out of Qknow" title="Sign out of Qknow">{collapsed ? '↪' : 'Sign out'}</button>
+            </form>
           </div>
         </div>
       </aside>
@@ -370,6 +375,10 @@ const Sidebar = ({ children }: { children: React.ReactNode }) => {
           ))}
       </nav>
 
+      <details className="q-mobile-menu lg:hidden"><summary>Menu</summary><div><QknowWordmark size="sm"/>
+        {navLinks.map(link=><Link key={link.href} href={link.href} onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}>{link.label}</Link>)}
+        <form action="/api/account/logout" method="post"><span>{name}</span><button>Sign out</button></form>
+      </div></details>
       <Layout sidebarCollapsed={collapsed}>{children}</Layout>
     </div>
   );

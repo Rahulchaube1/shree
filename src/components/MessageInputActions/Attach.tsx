@@ -1,5 +1,6 @@
 'use client';
 
+import { accountStorage } from '@/lib/account/browser';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { File, LoaderCircle, Paperclip, Plus, Trash } from 'lucide-react';
@@ -25,10 +26,10 @@ const Attach = () => {
         data.append('files', selectedFiles[i]);
       }
 
-      const embeddingModelProvider = localStorage.getItem(
+      const embeddingModelProvider = accountStorage.getItem(
         'embeddingModelProviderId',
       );
-      const embeddingModel = localStorage.getItem('embeddingModelKey');
+      const embeddingModel = accountStorage.getItem('embeddingModelKey');
 
       if (!embeddingModelProvider || !embeddingModel) {
         throw new Error('Please select an embedding model before uploading.');
@@ -93,7 +94,7 @@ const Attach = () => {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.97 }}
                   transition={{ duration: 0.12, ease: 'easeOut' }}
-                  className="origin-top-right bg-white dark:bg-[#202222] border rounded-xl border-light-200 dark:border-dark-200 w-full max-h-[240px] overflow-y-auto flex flex-col shadow-xl shadow-black/10 dark:shadow-black/40"
+                  className="origin-top-right bg-white dark:bg-[#303030] border rounded-xl border-light-200 dark:border-dark-200 w-full max-h-[240px] overflow-y-auto flex flex-col shadow-xl shadow-black/10 dark:shadow-black/40"
                 >
                   <div className="flex flex-row items-center justify-between px-3.5 py-2.5 border-b border-light-200 dark:border-dark-200">
                     <h4 className="text-pplx-ink dark:text-pplx-offwhite font-medium text-xs">
@@ -135,7 +136,7 @@ const Attach = () => {
                         key={i}
                         className="flex flex-row items-center gap-2.5 px-3.5 py-2.5"
                       >
-                        <div className="bg-light-secondary dark:bg-[#2A2C2C] flex items-center justify-center w-8 h-8 rounded-lg shrink-0">
+                        <div className="bg-light-secondary dark:bg-[#383838] flex items-center justify-center w-8 h-8 rounded-lg shrink-0">
                           <File
                             size={14}
                             className="text-pplx-teal dark:text-pplx-cyan"
@@ -160,7 +161,7 @@ const Attach = () => {
       title="Attach PDF, DOCX, or TXT"
       onClick={() => fileInputRef.current?.click()}
       className={cn(
-        'flex items-center justify-center h-8 w-8 rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#2A2C2C] hover:text-pplx-ink dark:hover:text-pplx-offwhite focus:outline-none active:scale-95 transition-all duration-150',
+        'flex items-center justify-center h-8 w-8 rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#383838] hover:text-pplx-ink dark:hover:text-pplx-offwhite focus:outline-none active:scale-95 transition-all duration-150',
       )}
     >
       <input

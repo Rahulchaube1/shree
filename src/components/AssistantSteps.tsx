@@ -84,11 +84,11 @@ const AssistantSteps = ({
   const isRunning = isLast && loading && !researchEnded;
 
   return (
-    <div className="rounded-xl bg-white dark:bg-[#202222] border border-light-200 dark:border-dark-200 overflow-hidden">
+    <div className="rounded-xl bg-white dark:bg-[#303030] border border-light-200 dark:border-dark-200 overflow-hidden">
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-between px-3.5 py-2.5 hover:bg-light-secondary/70 dark:hover:bg-[#272929] transition-colors duration-150"
+        className="w-full flex items-center justify-between px-3.5 py-2.5 hover:bg-light-secondary/70 dark:hover:bg-[#383838] transition-colors duration-150"
       >
         <div className="flex items-center gap-2">
           {isRunning ? (
@@ -144,7 +144,7 @@ const AssistantSteps = ({
                           'rounded-full p-1.5 border',
                           isStreaming
                             ? 'bg-pplx-teal/15 dark:bg-pplx-cyan/15 border-pplx-teal/40 dark:border-pplx-cyan/40 text-pplx-teal dark:text-pplx-cyan animate-pulse'
-                            : 'bg-light-secondary dark:bg-[#191A1A] border-light-200 dark:border-dark-200 text-pplx-muted-light dark:text-pplx-muted-dark',
+                            : 'bg-light-secondary dark:bg-[#212121] border-light-200 dark:border-dark-200 text-pplx-muted-light dark:text-pplx-muted-dark',
                         )}
                       >
                         {getStepIcon(step)}
@@ -172,7 +172,7 @@ const AssistantSteps = ({
                             {step.searching.map((query, idx) => (
                               <span
                                 key={idx}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] bg-light-secondary dark:bg-[#191A1A] text-pplx-ink/80 dark:text-pplx-offwhite/80 border border-light-200 dark:border-dark-200"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] bg-light-secondary dark:bg-[#212121] text-pplx-ink/80 dark:text-pplx-offwhite/80 border border-light-200 dark:border-dark-200"
                               >
                                 <Search
                                   size={11}
@@ -207,7 +207,7 @@ const AssistantSteps = ({
                                   href={url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] bg-light-secondary dark:bg-[#191A1A] text-pplx-ink/80 dark:text-pplx-offwhite/80 border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 transition-colors max-w-[220px]"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] bg-light-secondary dark:bg-[#212121] text-pplx-ink/80 dark:text-pplx-offwhite/80 border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 transition-colors max-w-[220px]"
                                 >
                                   {faviconUrl && (
                                     <img
@@ -232,7 +232,7 @@ const AssistantSteps = ({
                             {step.queries.map((query, idx) => (
                               <span
                                 key={idx}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] bg-light-secondary dark:bg-[#191A1A] text-pplx-ink/80 dark:text-pplx-offwhite/80 border border-light-200 dark:border-dark-200"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] bg-light-secondary dark:bg-[#212121] text-pplx-ink/80 dark:text-pplx-offwhite/80 border border-light-200 dark:border-dark-200"
                               >
                                 <Search size={11} className="text-pplx-teal dark:text-pplx-cyan" />
                                 <span>{query}</span>
@@ -252,7 +252,7 @@ const AssistantSteps = ({
                               return (
                                 <div
                                   key={idx}
-                                  className="flex items-center gap-2.5 rounded-lg border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-[#191A1A] p-2"
+                                  className="flex items-center gap-2.5 rounded-lg border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-[#212121] p-2"
                                 >
                                   <div className="h-7 w-7 rounded-md bg-pplx-teal/15 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan flex items-center justify-center shrink-0">
                                     <FileText className="w-4 h-4" />

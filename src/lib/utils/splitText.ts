@@ -17,7 +17,13 @@ export const splitText = (
   maxTokens = 512,
   overlapTokens = 64,
 ): string[] => {
-  const segments = text.split(splitRegex).filter(Boolean);
+  const segments = text.split(splitRegex).filter(Boolean).flatMap(segment => {
+    const tokens=enc.encode(segment);
+    if(tokens.length<=maxTokens) return [segment];
+    const chunks:string[]=[];
+    for(let i=0;i<tokens.length;i+=maxTokens) chunks.push(enc.decode(tokens.slice(i,i+maxTokens)));
+    return chunks;
+  });
 
   if (segments.length === 0) {
     return [];
@@ -42,7 +48,8 @@ export const splitText = (
       chunkEnd++;
     }
 
-    let overlapBeforeStart = Math.max(0, chunkStart - 1);
+    if (chunkEnd === chunkStart) chunkEnd++;
+    let overlapBeforeStart = chunkStart - 1;
     let overlapBeforeTokenCount = 0;
 
     while (overlapBeforeStart >= 0 && overlapBeforeTokenCount < overlapTokens) {

@@ -1,5 +1,6 @@
 'use client';
 
+import { accountStorage } from '@/lib/account/browser';
 /* eslint-disable @next/next/no-img-element */
 import { PlayCircle, PlusIcon, VideoIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -50,10 +51,10 @@ const SearchVideos = ({
           onClick={async () => {
             setLoading(true);
             try {
-              const chatModelProvider = localStorage.getItem(
+              const chatModelProvider = accountStorage.getItem(
                 'chatModelProviderId',
               );
-              const chatModel = localStorage.getItem('chatModelKey');
+              const chatModel = accountStorage.getItem('chatModelKey');
 
               const res = await fetch(`/api/videos`, {
                 method: 'POST',
@@ -86,7 +87,7 @@ const SearchVideos = ({
               setLoading(false);
             }
           }}
-          className="border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] hover:bg-light-secondary dark:hover:bg-[#272929] hover:border-light-300 dark:hover:border-dark-300 active:scale-[0.99] duration-150 transition px-3.5 py-2.5 flex flex-row items-center justify-between rounded-xl text-pplx-ink dark:text-pplx-offwhite text-[13px] font-medium w-full"
+          className="border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] hover:bg-light-secondary dark:hover:bg-[#383838] hover:border-light-300 dark:hover:border-dark-300 active:scale-[0.99] duration-150 transition px-3.5 py-2.5 flex flex-row items-center justify-between rounded-xl text-pplx-ink dark:text-pplx-offwhite text-[13px] font-medium w-full"
         >
           <div className="flex flex-row items-center gap-2">
             <VideoIcon
@@ -106,7 +107,7 @@ const SearchVideos = ({
           {[...Array(2)].map((_, i) => (
             <div
               key={i}
-              className="bg-light-secondary dark:bg-[#202222] h-24 w-full rounded-xl animate-pulse aspect-video border border-light-200 dark:border-dark-200"
+              className="bg-light-secondary dark:bg-[#303030] h-24 w-full rounded-xl animate-pulse aspect-video border border-light-200 dark:border-dark-200"
             />
           ))}
         </div>
@@ -145,7 +146,7 @@ const SearchVideos = ({
               <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="bg-white dark:bg-[#202222] hover:bg-light-secondary dark:hover:bg-[#272929] border border-light-200 dark:border-dark-200 transition duration-150 aspect-video w-full rounded-xl flex flex-col justify-between p-2.5 text-left"
+                className="bg-white dark:bg-[#303030] hover:bg-light-secondary dark:hover:bg-[#383838] border border-light-200 dark:border-dark-200 transition duration-150 aspect-video w-full rounded-xl flex flex-col justify-between p-2.5 text-left"
               >
                 <div className="flex flex-row items-center gap-1">
                   {videos.slice(3, 6).map((video, i) => (

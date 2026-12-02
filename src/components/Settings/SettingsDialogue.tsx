@@ -108,7 +108,7 @@ const SettingsDialogue = ({
         transition={{ duration: 0.12 }}
         className="fixed inset-0 flex w-screen items-center justify-center p-3 sm:p-6 bg-black/55 backdrop-blur-sm h-screen"
       >
-        <DialogPanel className="border border-light-200 dark:border-dark-200 bg-light-primary dark:bg-[#191A1A] rounded-2xl h-[92vh] w-full max-w-[920px] lg:h-[82vh] overflow-hidden flex flex-col shadow-2xl">
+        <DialogPanel className="border border-light-200 dark:border-dark-200 bg-light-primary dark:bg-[#212121] rounded-2xl h-[92vh] w-full max-w-[920px] lg:h-[82vh] overflow-hidden flex flex-col shadow-2xl">
           {isLoading ? (
             <div className="flex items-center justify-center h-full w-full">
               <Loader />
@@ -116,7 +116,7 @@ const SettingsDialogue = ({
           ) : (
             <div className="flex flex-1 h-full overflow-hidden">
               {/* Left Settings Sidebar */}
-              <div className="hidden lg:flex flex-col justify-between w-[230px] border-r border-light-200 dark:border-dark-200 bg-light-secondary/70 dark:bg-[#202222] h-full px-3 py-4 overflow-y-auto shrink-0">
+              <div className="hidden lg:flex flex-col justify-between w-[230px] border-r border-light-200 dark:border-dark-200 bg-light-secondary/70 dark:bg-[#303030] h-full px-3 py-4 overflow-y-auto shrink-0">
                 <div className="flex flex-col">
                   <div className="px-2.5 pb-4 mb-2 border-b border-light-200/80 dark:border-dark-200/80">
                     <QknowWordmark size="sm" />
@@ -132,8 +132,8 @@ const SettingsDialogue = ({
                           className={cn(
                             'flex flex-row items-center gap-2.5 px-3 py-2 rounded-lg w-full text-[13.5px] transition-colors',
                             active
-                              ? 'bg-light-200/90 dark:bg-[#2B2D2D] text-pplx-ink dark:text-pplx-offwhite font-medium'
-                              : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-200/50 dark:hover:bg-[#262828] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
+                              ? 'bg-light-200/90 dark:bg-[#383838] text-pplx-ink dark:text-pplx-offwhite font-medium'
+                              : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-200/50 dark:hover:bg-[#383838] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
                           )}
                           onClick={() => setActiveSection(section.key)}
                         >
@@ -169,7 +169,7 @@ const SettingsDialogue = ({
                   <button
                     type="button"
                     onClick={() => setIsOpen(false)}
-                    className="p-1.5 rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#262828]"
+                    className="p-1.5 rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#383838]"
                   >
                     <ArrowLeft size={18} />
                   </button>
@@ -201,7 +201,7 @@ const SettingsDialogue = ({
                         type="button"
                         onClick={() => setIsOpen(false)}
                         title="Close settings"
-                        className="hidden lg:flex p-1.5 rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite hover:bg-light-secondary dark:hover:bg-[#262828] transition-colors"
+                        className="hidden lg:flex p-1.5 rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite hover:bg-light-secondary dark:hover:bg-[#383838] transition-colors"
                       >
                         <X size={17} />
                       </button>

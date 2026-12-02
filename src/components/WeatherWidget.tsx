@@ -1,5 +1,6 @@
 'use client';
 
+import { accountStorage } from '@/lib/account/browser';
 import { Wind, Droplets } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getApproxLocation } from '@/lib/actions';
@@ -69,7 +70,7 @@ const WeatherWidget = () => {
           body: JSON.stringify({
             lat: location.latitude,
             lng: location.longitude,
-            measureUnit: localStorage.getItem('measureUnit') ?? 'Metric',
+            measureUnit: accountStorage.getItem('measureUnit') ?? 'Metric',
           }),
         });
 
@@ -106,7 +107,7 @@ const WeatherWidget = () => {
   return (
     <a
       href={`/?q=${encodeURIComponent(`Weather in ${data.location || 'San Francisco'}`)}`}
-      className="group bg-white dark:bg-[#202222] rounded-xl border border-light-200 dark:border-dark-200 hover:border-light-300 dark:hover:border-dark-300 transition-all duration-150 flex flex-row items-center w-full h-[88px] px-3.5 py-2.5 gap-3.5"
+      className="group bg-white dark:bg-[#303030] rounded-xl border border-light-200 dark:border-dark-200 hover:border-light-300 dark:hover:border-dark-300 transition-all duration-150 flex flex-row items-center w-full h-[88px] px-3.5 py-2.5 gap-3.5"
     >
       {loading ? (
         <div className="flex items-center w-full gap-3 animate-pulse">

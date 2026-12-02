@@ -1,3 +1,4 @@
+import { accountStorage } from '@/lib/account/browser';
 import Select from '@/components/ui/Select';
 import { ConfigModelProvider } from '@/lib/config/types';
 import { useChat } from '@/lib/hooks/useChat';
@@ -13,8 +14,8 @@ const ModelSelect = ({
 }) => {
   const [selectedModel, setSelectedModel] = useState<string>(
     type === 'chat'
-      ? `${localStorage.getItem('chatModelProviderId')}/${localStorage.getItem('chatModelKey')}`
-      : `${localStorage.getItem('embeddingModelProviderId')}/${localStorage.getItem('embeddingModelKey')}`,
+      ? `${accountStorage.getItem('chatModelProviderId')}/${accountStorage.getItem('chatModelKey')}`
+      : `${accountStorage.getItem('embeddingModelProviderId')}/${accountStorage.getItem('embeddingModelKey')}`,
   );
   const [loading, setLoading] = useState(false);
   const { setChatModelProvider, setEmbeddingModelProvider } = useChat();
@@ -28,8 +29,8 @@ const ModelSelect = ({
         const providerId = newValue.split('/')[0];
         const modelKey = newValue.split('/').slice(1).join('/');
 
-        localStorage.setItem('chatModelProviderId', providerId);
-        localStorage.setItem('chatModelKey', modelKey);
+        accountStorage.setItem('chatModelProviderId', providerId);
+        accountStorage.setItem('chatModelKey', modelKey);
 
         setChatModelProvider({
           providerId: providerId,
@@ -39,8 +40,8 @@ const ModelSelect = ({
         const providerId = newValue.split('/')[0];
         const modelKey = newValue.split('/').slice(1).join('/');
 
-        localStorage.setItem('embeddingModelProviderId', providerId);
-        localStorage.setItem('embeddingModelKey', modelKey);
+        accountStorage.setItem('embeddingModelProviderId', providerId);
+        accountStorage.setItem('embeddingModelKey', modelKey);
 
         setEmbeddingModelProvider({
           providerId: providerId,
@@ -56,7 +57,7 @@ const ModelSelect = ({
   };
 
   return (
-    <section className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-4 lg:p-5 transition-colors">
+    <section className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-4 lg:p-5 transition-colors">
       <div className="space-y-3">
         <div>
           <h4 className="text-[13.5px] font-medium text-pplx-ink dark:text-pplx-offwhite">

@@ -1,5 +1,4 @@
 import { UIConfigField } from '@/lib/config/types';
-import { getConfiguredModelProviderById } from '@/lib/config/serverRegistry';
 import BaseModelProvider from '../../base/provider';
 import { Model, ModelList, ProviderMetadata } from '../../types';
 import LMStudioLLM from './lmstudioLLM';
@@ -71,7 +70,7 @@ class LMStudioProvider extends BaseModelProvider<LMStudioConfig> {
 
   async getModelList(): Promise<ModelList> {
     const defaultModels = await this.getDefaultModels();
-    const configProvider = getConfiguredModelProviderById(this.id)!;
+    const configProvider = { chatModels:this.extraModels.chat, embeddingModels:this.extraModels.embedding };
 
     return {
       embedding: [

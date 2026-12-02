@@ -1,6 +1,6 @@
 import z from 'zod';
 import BaseLLM from '../../base/llm';
-import { callQknowAi } from '@/lib/qknowAi';
+import { streamQknowAnswer, ChatEndpoint } from '@/lib/qknowAi';
 import {
   GenerateObjectInput,
   GenerateTextInput,
@@ -9,6 +9,7 @@ import {
 } from '../../types';
 
 interface PerplexityLLMConfig {
+  endpoint?:ChatEndpoint;
   model: string;
 }
 
@@ -324,7 +325,7 @@ const formatSynthesizedAnswer = (
     }
 
     parts.push(
-      `\n> *Synthesized live by **Qknow Sonar** across ${sources.length} verified sources. Connect OpenAI, Anthropic, Gemini, Groq, or Ollama in **Settings → Models** anytime for additional frontier models.*`,
+      `\n> *Synthesized live by **Qknow Sonar** from ${sources.length} linked sources. Connect OpenAI, Anthropic, Gemini, or Groq in **Settings → Models** anytime for additional frontier models.*`,
     );
   } else if (!widgetText) {
     parts.push(
@@ -477,7 +478,7 @@ class PerplexityLLM extends BaseLLM<PerplexityLLMConfig> {
       `You are Qknow, an elite real-time AI answer engine (today's date: ${new Date().toISOString().slice(0, 10)}).`,
       modeDirective,
       isReasoning
-        ? `Begin your response with a brief <think>...</think> reasoning block explaining how you weigh the sources, then provide your final answer.`
+        ? `Explain the evidence and assumptions that support the answer in a short, user-facing summary.`
         : `Do NOT include <think> tags.`,
       `Never fabricate URLs or citation numbers outside the provided sources. If a user asks for code, provide complete, clean, runnable syntax-highlighted code blocks.`,
       customInstr && customInstr !== 'None'
@@ -508,39 +509,17 @@ class PerplexityLLM extends BaseLLM<PerplexityLLMConfig> {
         : [{ role: 'user' as const, content: userQuery }]),
     ];
 
-    const liveAnswer = await callQknowAi(aiMessages, {
-      timeoutMs: 18000,
-      temperature: isCouncil ? 0.45 : 0.3,
-    });
-
-    const fullAnswer =
-      liveAnswer ||
-      formatSynthesizedAnswer(
-        userQuery,
-        sources,
-        widgetText,
-        this.config.model,
-        systemMsg,
-      );
-
-    // Stream smoothly in natural phrase chunks
-    const words = fullAnswer.split(/(\s+)/);
-    const batchSize = 24;
-    for (let i = 0; i < words.length; i += batchSize) {
-      const piece = words.slice(i, i + batchSize).join('');
-      yield {
-        contentChunk: piece,
-        toolCallChunk: [],
-        done: false,
-      };
-      await new Promise((r) => setTimeout(r, 18));
+    let started=false;
+    try {
+      for await (const contentChunk of streamQknowAnswer(aiMessages,this.config.endpoint)) {
+        started=true;
+        yield {contentChunk,toolCallChunk:[]};
+      }
+    } catch(error) {
+      if (started || this.config.endpoint || (!sources.length && !widgetText)) throw error;
+      yield {contentChunk:formatSynthesizedAnswer(userQuery,sources,widgetText,this.config.model,systemMsg),toolCallChunk:[]};
     }
-
-    yield {
-      contentChunk: '',
-      toolCallChunk: [],
-      done: true,
-    };
+    yield {contentChunk:'',toolCallChunk:[],done:true};
   }
 
   async generateObject<T>(input: GenerateObjectInput): Promise<z.infer<T>> {

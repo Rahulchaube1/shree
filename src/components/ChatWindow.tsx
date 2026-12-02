@@ -21,6 +21,7 @@ export interface Message extends BaseMessage {
   query: string;
   responseBlocks: Block[];
   status: 'answering' | 'completed' | 'error';
+  error?: string;
 }
 
 export interface File {

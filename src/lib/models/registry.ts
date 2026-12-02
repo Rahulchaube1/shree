@@ -1,34 +1,49 @@
+import CatalogLLM from './providers/perplexityEngine/perplexityLLM';
+import { resolveOffer } from './catalog';
 import { ConfigModelProvider } from '../config/types';
 import BaseModelProvider, { createProviderInstance } from './base/provider';
-import { getConfiguredModelProviders } from '../config/serverRegistry';
 import { providers } from './providers';
 import { MinimalProvider, ModelList } from './types';
-import configManager from '../config';
+import { ConfigManager, visibleProvider } from '../config';
 
 class ModelRegistry {
   activeProviders: (ConfigModelProvider & {
     provider: BaseModelProvider<any>;
   })[] = [];
 
-  constructor() {
+  static async load() {
+    return new ModelRegistry(await ConfigManager.load());
+  }
+  private constructor(public configManager: ConfigManager) {
     this.initializeActiveProviders();
   }
 
   private initializeActiveProviders() {
-    const configuredProviders = getConfiguredModelProviders();
+    const configuredProviders = this.configManager.currentConfig.modelProviders;
 
     configuredProviders.forEach((p) => {
       try {
         const provider = providers[p.type];
         if (!provider) throw new Error('Invalid provider type');
 
-        this.activeProviders.push({
-          ...p,
-          provider: createProviderInstance(provider, p.id, p.name, p.config),
-        });
+        const validated =
+          p.id === 'everestq' && p.type === 'perplexity'
+            ? {}
+            : this.configManager.config(p.type, p.config);
+        const instance = createProviderInstance(
+          provider,
+          p.id,
+          p.name,
+          validated,
+        );
+        instance.extraModels = {
+          chat: p.chatModels,
+          embedding: p.embeddingModels,
+        };
+        this.activeProviders.push({ ...p, provider: instance });
       } catch (err) {
         console.error(
-          `Failed to initialize provider. Type: ${p.type}, ID: ${p.id}, Config: ${JSON.stringify(p.config)}, Error: ${err}`,
+          `Failed to initialize provider. Type: ${p.type}, ID: ${p.id}, Error: ${err}`,
         );
       }
     });
@@ -72,6 +87,10 @@ class ModelRegistry {
   }
 
   async loadChatModel(providerId: string, modelName: string) {
+    if (providerId.startsWith('catalog:')) {
+      const endpoint = await resolveOffer(providerId.slice(8), modelName);
+      return new CatalogLLM({ model: modelName, endpoint });
+    }
     const provider = this.activeProviders.find((p) => p.id === providerId);
 
     if (!provider) throw new Error('Invalid provider id');
@@ -99,7 +118,11 @@ class ModelRegistry {
     const provider = providers[type];
     if (!provider) throw new Error('Invalid provider type');
 
-    const newProvider = configManager.addModelProvider(type, name, config);
+    const newProvider = await this.configManager.addModelProvider(
+      type,
+      name,
+      config,
+    );
 
     const instance = createProviderInstance(
       provider,
@@ -134,14 +157,14 @@ class ModelRegistry {
     });
 
     return {
-      ...newProvider,
+      ...visibleProvider(newProvider),
       chatModels: m.chat || [],
       embeddingModels: m.embedding || [],
     };
   }
 
   async removeProvider(providerId: string): Promise<void> {
-    configManager.removeModelProvider(providerId);
+    await this.configManager.removeModelProvider(providerId);
     this.activeProviders = this.activeProviders.filter(
       (p) => p.id !== providerId,
     );
@@ -154,7 +177,7 @@ class ModelRegistry {
     name: string,
     config: any,
   ): Promise<ConfigModelProvider> {
-    const updated = await configManager.updateModelProvider(
+    const updated = await this.configManager.updateModelProvider(
       providerId,
       name,
       config,
@@ -192,7 +215,7 @@ class ModelRegistry {
     });
 
     return {
-      ...updated,
+      ...visibleProvider(updated),
       chatModels: m.chat || [],
       embeddingModels: m.embedding || [],
     };
@@ -204,7 +227,11 @@ class ModelRegistry {
     type: 'embedding' | 'chat',
     model: any,
   ): Promise<any> {
-    const addedModel = configManager.addProviderModel(providerId, type, model);
+    const addedModel = await this.configManager.addProviderModel(
+      providerId,
+      type,
+      model,
+    );
     return addedModel;
   }
 
@@ -213,7 +240,7 @@ class ModelRegistry {
     type: 'embedding' | 'chat',
     modelKey: string,
   ): Promise<void> {
-    configManager.removeProviderModel(providerId, type, modelKey);
+    await this.configManager.removeProviderModel(providerId, type, modelKey);
     return;
   }
 }

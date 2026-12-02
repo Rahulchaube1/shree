@@ -24,18 +24,18 @@ class UploadStore {
     constructor(private params: UploadStoreParams) {
         this.embeddingModel = params.embeddingModel;
         this.fileIds = params.fileIds;
-        this.initializeStore()
+
     }
 
-    initializeStore() {
-        this.fileIds.forEach((fileId) => {
-            const file = UploadManager.getFile(fileId)
+    async initializeStore() {
+        for (const fileId of this.fileIds) {
+            const file = await UploadManager.getFile(fileId)
 
             if (!file) {
                 throw new Error(`File with ID ${fileId} not found`);
             }
 
-            const chunks = UploadManager.getFileChunks(fileId);
+            const chunks = file.chunks;
 
             this.records.push(...chunks.map((chunk) => ({
                 embedding: chunk.embedding,
@@ -47,10 +47,11 @@ class UploadStore {
                     url: `file_id://${file.id}`,
                 }
             })))
-        })
+        }
     }
 
     async query(queries: string[], topK: number): Promise<Chunk[]> {
+        await this.initializeStore();
         const queryEmbeddings = await this.embeddingModel.embedText(queries)
 
         const results: { chunk: Chunk; score: number; }[][] = [];
@@ -96,23 +97,23 @@ class UploadStore {
         return finalResults.slice(0, topK);
     }
 
-    static getFileData(fileIds: string[]): { fileName: string; initialContent: string }[] {
+    static async getFileData(fileIds: string[]): Promise<{ fileName: string; initialContent: string }[]> {
         const filesData: { fileName: string; initialContent: string }[] = [];
 
-        fileIds.forEach((fileId) => {
-            const file = UploadManager.getFile(fileId)
+        for (const fileId of fileIds) {
+            const file = await UploadManager.getFile(fileId)
 
             if (!file) {
                 throw new Error(`File with ID ${fileId} not found`);
             }
 
-            const chunks = UploadManager.getFileChunks(fileId);
+            const chunks = file.chunks;
 
             filesData.push({
                 fileName: file.name,
                 initialContent: chunks.slice(0, 3).map(c => c.content).join('\n---\n'),
             })
-        })
+        }
 
         return filesData
     }

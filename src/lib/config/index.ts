@@ -1,25 +1,56 @@
-import path from 'node:path';
-import fs from 'fs';
+import { workspaceStore } from '@/lib/account/service';
 import { Config, ConfigModelProvider, UIConfigSections } from './types';
-import { hashObj } from '../utils/hash';
-import { getModelProvidersUIConfigSection } from '../models/providers';
+import {
+  localEndpoints,
+  getModelProvidersUIConfigSection,
+  providers,
+} from '../models/providers';
 
-class ConfigManager {
-  configPath: string = path.join(
-    process.env.DATA_DIR || process.cwd(),
-    '/data/config.json',
-  );
-  configVersion = 1;
-  currentConfig: Config = {
-    version: this.configVersion,
-    setupComplete: true,
-    preferences: {},
-    personalization: {},
-    modelProviders: [],
-    search: {
-      searxngURL: '',
-    },
+const builtin: ConfigModelProvider = {
+  id: 'everestq',
+  type: 'perplexity',
+  name: 'EverestQ Qknow',
+  config: {},
+  chatModels: [],
+  embeddingModels: [],
+  hash: '',
+};
+const builtinSearch = process.env.SEARXNG_API_URL || '';
+const masked = '••••••••';
+export function visibleProvider(p: ConfigModelProvider) {
+  return {
+    ...p,
+    config: Object.fromEntries(
+      Object.entries(p.config).map(([k, v]) => [
+        k,
+        k === 'apiKey' && v ? masked : v,
+      ]),
+    ),
   };
+}
+export class ConfigManager {
+  private constructor(
+    private store: Awaited<ReturnType<typeof workspaceStore>>,
+    public currentConfig: Config,
+  ) {
+    this.uiConfigSections.modelProviders =
+      getModelProvidersUIConfigSection().filter((p) => p.key !== 'perplexity');
+  }
+  static async load() {
+    const store = await workspaceStore();
+    const [custom, search] = await Promise.all([
+      store.list<ConfigModelProvider>('providers'),
+      store.get('settings', 'search'),
+    ]);
+    return new ConfigManager(store, {
+      version: 1,
+      setupComplete: true,
+      preferences: {},
+      personalization: {},
+      modelProviders: [builtin, ...custom],
+      search: { searxngURL: search?.searxngURL || '' },
+    });
+  }
   uiConfigSections: UIConfigSections = {
     preferences: [
       {
@@ -108,7 +139,7 @@ class ConfigManager {
         type: 'string',
         required: false,
         description: 'The URL of your SearXNG instance',
-        placeholder: 'http://localhost:4000',
+        placeholder: 'https://search.example.org',
         default: '',
         scope: 'server',
         env: 'SEARXNG_API_URL',
@@ -116,278 +147,113 @@ class ConfigManager {
     ],
   };
 
-  constructor() {
-    this.initialize();
-  }
-
-  private initialize() {
-    this.initializeConfig();
-    this.initializeFromEnv();
-  }
-
-  private saveConfig() {
-    fs.writeFileSync(
-      this.configPath,
-      JSON.stringify(this.currentConfig, null, 2),
-    );
-  }
-
-  private initializeConfig() {
-    const exists = fs.existsSync(this.configPath);
-    if (!exists) {
-      fs.writeFileSync(
-        this.configPath,
-        JSON.stringify(this.currentConfig, null, 2),
-      );
-    } else {
-      try {
-        this.currentConfig = JSON.parse(
-          fs.readFileSync(this.configPath, 'utf-8'),
-        );
-      } catch (err) {
-        if (err instanceof SyntaxError) {
-          console.error(
-            `Error parsing config file at ${this.configPath}:`,
-            err,
-          );
-          console.log(
-            'Loading default config and overwriting the existing file.',
-          );
-          fs.writeFileSync(
-            this.configPath,
-            JSON.stringify(this.currentConfig, null, 2),
-          );
-          return;
-        } else {
-          console.log('Unknown error reading config file:', err);
-        }
-      }
-
-      this.currentConfig = this.migrateConfig(this.currentConfig);
-    }
-  }
-
-  private migrateConfig(config: Config): Config {
-    /* TODO: Add migrations */
-    return config;
-  }
-
-  private initializeFromEnv() {
-    /* providers section*/
-    const providerConfigSections = getModelProvidersUIConfigSection();
-
-    this.uiConfigSections.modelProviders = providerConfigSections;
-
-    const newProviders: ConfigModelProvider[] = [];
-
-    providerConfigSections.forEach((provider) => {
-      const newProvider: ConfigModelProvider & { required?: string[] } = {
-        id: crypto.randomUUID(),
-        name: `${provider.name}`,
-        type: provider.key,
-        chatModels: [],
-        embeddingModels: [],
-        config: {},
-        required: [],
-        hash: '',
-      };
-
-      provider.fields.forEach((field) => {
-        newProvider.config[field.key] =
-          process.env[field.env!] ||
-          field.default ||
-          ''; /* Env var must exist for providers */
-
-        if (field.required) newProvider.required?.push(field.key);
-      });
-
-      let configured = true;
-
-      newProvider.required?.forEach((r) => {
-        if (!newProvider.config[r]) {
-          configured = false;
-        }
-      });
-
-      if (configured) {
-        const hash = hashObj({
-          __type: provider.key,
-          ...newProvider.config,
-        });
-        newProvider.hash = hash;
-        delete newProvider.required;
-
-        const exists = this.currentConfig.modelProviders.find(
-          (p) => p.hash === hash || (p.type === provider.key && Object.keys(newProvider.config).length === 0),
-        );
-
-        if (!exists) {
-          newProviders.push(newProvider);
-        }
-      }
-    });
-
-    this.currentConfig.modelProviders.push(...newProviders);
-
-    /* search section */
-    this.uiConfigSections.search.forEach((f) => {
-      if (f.env && !this.currentConfig.search[f.key]) {
-        this.currentConfig.search[f.key] =
-          process.env[f.env] ?? f.default ?? '';
-      }
-    });
-
-    this.saveConfig();
-  }
-
-  public getConfig(key: string, defaultValue?: any): any {
-    const nested = key.split('.');
-    let obj: any = this.currentConfig;
-
-    for (let i = 0; i < nested.length; i++) {
-      const part = nested[i];
-      if (obj == null) return defaultValue;
-
-      obj = obj[part];
-    }
-
-    return obj === undefined ? defaultValue : obj;
-  }
-
-  public updateConfig(key: string, val: any) {
-    const parts = key.split('.');
-    if (parts.length === 0) return;
-
-    let target: any = this.currentConfig;
-    for (let i = 0; i < parts.length - 1; i++) {
-      const part = parts[i];
-      if (target[part] === null || typeof target[part] !== 'object') {
-        target[part] = {};
-      }
-
-      target = target[part];
-    }
-
-    const finalKey = parts[parts.length - 1];
-    target[finalKey] = val;
-
-    this.saveConfig();
-  }
-
-  public addModelProvider(type: string, name: string, config: any) {
-    const newModelProvider: ConfigModelProvider = {
-      id: crypto.randomUUID(),
-      name,
-      type,
-      config,
-      chatModels: [],
-      embeddingModels: [],
-      hash: hashObj(config),
-    };
-
-    this.currentConfig.modelProviders.push(newModelProvider);
-    this.saveConfig();
-
-    return newModelProvider;
-  }
-
-  public removeModelProvider(id: string) {
-    const index = this.currentConfig.modelProviders.findIndex(
-      (p) => p.id === id,
-    );
-
-    if (index === -1) return;
-
-    this.currentConfig.modelProviders =
-      this.currentConfig.modelProviders.filter((p) => p.id !== id);
-
-    this.saveConfig();
-  }
-
-  public async updateModelProvider(id: string, name: string, config: any) {
-    const provider = this.currentConfig.modelProviders.find((p) => {
-      return p.id === id;
-    });
-
-    if (!provider) throw new Error('Provider not found');
-
-    provider.name = name;
-    provider.config = config;
-
-    this.saveConfig();
-
-    return provider;
-  }
-
-  public addProviderModel(
-    providerId: string,
-    type: 'embedding' | 'chat',
-    model: any,
-  ) {
-    const provider = this.currentConfig.modelProviders.find(
-      (p) => p.id === providerId,
-    );
-
-    if (!provider) throw new Error('Invalid provider id');
-
-    delete model.type;
-
-    if (type === 'chat') {
-      provider.chatModels.push(model);
-    } else {
-      provider.embeddingModels.push(model);
-    }
-
-    this.saveConfig();
-
-    return model;
-  }
-
-  public removeProviderModel(
-    providerId: string,
-    type: 'embedding' | 'chat',
-    modelKey: string,
-  ) {
-    const provider = this.currentConfig.modelProviders.find(
-      (p) => p.id === providerId,
-    );
-
-    if (!provider) throw new Error('Invalid provider id');
-
-    if (type === 'chat') {
-      provider.chatModels = provider.chatModels.filter(
-        (m) => m.key !== modelKey,
-      );
-    } else {
-      provider.embeddingModels = provider.embeddingModels.filter(
-        (m) => m.key != modelKey,
-      );
-    }
-
-    this.saveConfig();
-  }
-
-  public isSetupComplete() {
-    return this.currentConfig.setupComplete;
-  }
-
-  public markSetupComplete() {
-    if (!this.currentConfig.setupComplete) {
-      this.currentConfig.setupComplete = true;
-    }
-
-    this.saveConfig();
-  }
-
-  public getUIConfigSections(): UIConfigSections {
+  getUIConfigSections() {
     return this.uiConfigSections;
   }
-
-  public getCurrentConfig(): Config {
-    return JSON.parse(JSON.stringify(this.currentConfig));
+  getCurrentConfig(): Config {
+    return {
+      ...this.currentConfig,
+      modelProviders: this.currentConfig.modelProviders.map(visibleProvider),
+    };
+  }
+  async updateConfig(key: string, value: unknown) {
+    if (key !== 'search.searxngURL' || typeof value !== 'string')
+      throw new Error('Unknown setting.');
+    if (value && (new URL(value).protocol !== 'https:' || value.length > 2048))
+      throw new Error('Use an HTTPS search endpoint.');
+    await this.store.create('settings', 'search', {});
+    await this.store.patch('settings', 'search', { searxngURL: value.trim() });
+  }
+  config(type: string, raw: Record<string, any>) {
+    if (
+      Object.hasOwn(localEndpoints, type) &&
+      (!localEndpoints[type] || localEndpoints[type] !== raw.baseURL)
+    )
+      throw new Error('Use the endpoint configured by your Qknow operator.');
+    if (!Object.hasOwn(providers, type) || type === 'perplexity')
+      throw new Error('Unsupported provider.');
+    if (
+      type === 'openai' &&
+      ![
+        'https://api.openai.com/v1',
+        'https://openrouter.ai/api/v1',
+        'https://ai-gateway.vercel.sh/v1',
+      ].includes(raw.baseURL)
+    )
+      throw new Error('Choose a supported hosted model endpoint.');
+    return providers[type].parseAndValidate(raw);
+  }
+  async addModelProvider(type: string, name: string, raw: Record<string, any>) {
+    const item: ConfigModelProvider = {
+      id: crypto.randomUUID(),
+      type,
+      name: name.slice(0, 100),
+      config: this.config(type, raw),
+      embeddingModels: [],
+      chatModels: [],
+      hash: '',
+    };
+    await this.store.create('providers', item.id, item);
+    return item;
+  }
+  async updateModelProvider(
+    id: string,
+    name: string,
+    raw: Record<string, any>,
+  ) {
+    const old = await this.store.get<ConfigModelProvider>('providers', id);
+    if (!old) throw new Error('Provider not found.');
+    const config = this.config(old.type, {
+      ...raw,
+      apiKey: raw.apiKey === masked ? old.config.apiKey : raw.apiKey,
+    });
+    const saved = await this.store.patch<ConfigModelProvider>('providers', id, {
+      name: name.slice(0, 100),
+      config,
+    });
+    if (!saved) throw new Error('Provider not found.');
+    return saved;
+  }
+  async removeModelProvider(id: string) {
+    if (id === builtin.id) throw new Error('Built-in provider.');
+    await this.store.remove('providers', id);
+  }
+  async addProviderModel(
+    id: string,
+    type: 'chat' | 'embedding',
+    model: { key: string; name: string },
+  ) {
+    const p = await this.store.get<ConfigModelProvider>('providers', id);
+    if (
+      !p ||
+      !['chat', 'embedding'].includes(type) ||
+      !model?.key ||
+      !model?.name
+    )
+      throw new Error('Invalid model.');
+    const field = type === 'chat' ? 'chatModels' : 'embeddingModels';
+    await this.store.patch('providers', id, {
+      [field]: [
+        ...p[field].filter((m) => m.key !== model.key),
+        { key: model.key, name: model.name },
+      ],
+    });
+    return model;
+  }
+  async removeProviderModel(
+    id: string,
+    type: 'chat' | 'embedding',
+    key: string,
+  ) {
+    const p = await this.store.get<ConfigModelProvider>('providers', id);
+    if (!p) throw new Error('Provider not found.');
+    const field = type === 'chat' ? 'chatModels' : 'embeddingModels';
+    await this.store.patch('providers', id, {
+      [field]: p[field].filter((m) => m.key !== key),
+    });
   }
 }
-
-const configManager = new ConfigManager();
-
-export default configManager;
+export async function searchEndpoint() {
+  const store = await workspaceStore();
+  return (await store.get('settings', 'search'))?.searxngURL || builtinSearch;
+}

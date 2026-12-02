@@ -6,7 +6,12 @@ export const POST = async (req: Request) => {
       measureUnit: 'Imperial' | 'Metric';
     } = await req.json();
 
-    if (!body.lat || !body.lng) {
+    if (
+      !Number.isFinite(body.lat) ||
+      !Number.isFinite(body.lng) ||
+      Math.abs(body.lat) > 90 ||
+      Math.abs(body.lng) > 180
+    ) {
       return Response.json(
         {
           message: 'Invalid request.',
@@ -15,22 +20,77 @@ export const POST = async (req: Request) => {
       );
     }
 
-    const res = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${body.lat}&longitude=${body.lng}&current=weather_code,temperature_2m,is_day,relative_humidity_2m,wind_speed_10m&timezone=auto${
-        body.measureUnit === 'Metric' ? '' : '&temperature_unit=fahrenheit'
-      }${body.measureUnit === 'Metric' ? '' : '&wind_speed_unit=mph'}`,
-    );
-
-    const data = await res.json();
-
-    if (data.error) {
-      console.error(`Error fetching weather data: ${data.reason}`);
-      return Response.json(
-        {
-          message: 'An error has occurred.',
-        },
-        { status: 500 },
+    const metric = body.measureUnit === 'Metric';
+    const params = new URLSearchParams({
+      latitude: String(body.lat),
+      longitude: String(body.lng),
+      current:
+        'temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m',
+      wind_speed_unit: metric ? 'ms' : 'mph',
+      temperature_unit: metric ? 'celsius' : 'fahrenheit',
+    });
+    let data;
+    try {
+      const res = await fetch(
+        'https://api.open-meteo.com/v1/forecast?' + params,
+        { signal: AbortSignal.timeout(6500) },
       );
+      data = await res.json();
+      if (!res.ok || !data.current) throw new Error('Forecast unavailable');
+    } catch {
+      const url = new URL(
+        'https://api.met.no/weatherapi/locationforecast/2.0/compact',
+      );
+      url.search = new URLSearchParams({
+        lat: body.lat.toFixed(3),
+        lon: body.lng.toFixed(3),
+      }).toString();
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent': 'EverestQ-Qknow/1.0 (https://qknow.everestqai.com)',
+        },
+        signal: AbortSignal.timeout(8500),
+      });
+      const entry = (await res.json()).properties?.timeseries?.[0]?.data;
+      const details = entry?.instant?.details;
+      if (!res.ok || !details)
+        return Response.json(
+          { message: 'Weather is temporarily unavailable.' },
+          { status: 503 },
+        );
+      const symbol = String(
+        entry.next_1_hours?.summary?.symbol_code ||
+          entry.next_6_hours?.summary?.symbol_code ||
+          '',
+      );
+      const code = symbol.includes('thunder')
+        ? 95
+        : symbol.includes('snow')
+          ? 71
+          : symbol.includes('rain')
+            ? 61
+            : symbol.includes('fog')
+              ? 45
+              : symbol.includes('partlycloudy')
+                ? 2
+                : symbol.includes('cloudy')
+                  ? 3
+                  : 0;
+      data = {
+        current: {
+          temperature_2m:
+            Math.round(
+              (metric
+                ? details.air_temperature
+                : (details.air_temperature * 9) / 5 + 32) * 10,
+            ) / 10,
+          relative_humidity_2m: Math.round(details.relative_humidity),
+          wind_speed_10m:
+            Math.round(details.wind_speed * (metric ? 1 : 2.23694) * 10) / 10,
+          weather_code: code,
+          is_day: symbol.includes('night') ? 0 : 1,
+        },
+      };
     }
 
     const weather: {

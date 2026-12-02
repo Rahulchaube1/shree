@@ -202,7 +202,7 @@ const PagesDirectory = () => {
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover text-[13px] font-medium transition-colors self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover text-[13px] font-medium transition-colors self-start sm:self-auto"
           >
             <Plus size={16} />
             <span>Create Page from Topic</span>
@@ -217,7 +217,7 @@ const PagesDirectory = () => {
             [1, 2].map((i) => (
               <div
                 key={i}
-                className="h-24 rounded-2xl bg-light-secondary dark:bg-[#202222] animate-pulse"
+                className="h-24 rounded-2xl bg-light-secondary dark:bg-[#303030] animate-pulse"
               />
             ))
           ) : pages.length === 0 ? (
@@ -235,8 +235,8 @@ const PagesDirectory = () => {
                   className={cn(
                     'cursor-pointer rounded-2xl border p-4 transition-all',
                     selected
-                      ? 'bg-white dark:bg-[#202222] border-pplx-teal dark:border-pplx-cyan ring-2 ring-pplx-teal/15'
-                      : 'bg-white/70 dark:bg-[#202222]/70 border-light-200 dark:border-dark-200 hover:border-pplx-teal/50',
+                      ? 'bg-white dark:bg-[#303030] border-pplx-teal dark:border-pplx-cyan ring-2 ring-pplx-teal/15'
+                      : 'bg-white/70 dark:bg-[#303030]/70 border-light-200 dark:border-dark-200 hover:border-pplx-teal/50',
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -272,9 +272,9 @@ const PagesDirectory = () => {
         {/* Main Editorial Article Canvas */}
         <div className="lg:col-span-8">
           {activePage ? (
-            <article className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] overflow-hidden">
+            <article className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] overflow-hidden">
               {/* Top Action Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-light-200 dark:border-dark-200 bg-light-secondary/40 dark:bg-[#1C1E1E]">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-light-200 dark:border-dark-200 bg-light-secondary/40 dark:bg-[#100e0c]">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -283,7 +283,7 @@ const PagesDirectory = () => {
                       'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium border transition-colors',
                       editing
                         ? 'bg-pplx-teal/12 text-pplx-teal dark:text-pplx-cyan border-pplx-teal/35'
-                        : 'bg-white dark:bg-[#242626] text-pplx-ink dark:text-pplx-offwhite border-light-200 dark:border-dark-200',
+                        : 'bg-white dark:bg-[#383838] text-pplx-ink dark:text-pplx-offwhite border-light-200 dark:border-dark-200',
                     )}
                   >
                     {editing ? <Eye size={13.5} /> : <Edit3 size={13.5} />}
@@ -294,7 +294,7 @@ const PagesDirectory = () => {
                       type="button"
                       disabled={saving}
                       onClick={handleSave}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] text-[12.5px] font-medium"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] text-[12.5px] font-medium"
                     >
                       <Save size={13.5} />
                       <span>{saving ? 'Saving...' : 'Save Changes'}</span>
@@ -306,7 +306,7 @@ const PagesDirectory = () => {
                   <button
                     type="button"
                     onClick={() => handleExportMarkdown(activePage)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-200 dark:border-dark-200 bg-white dark:bg-[#242626] text-[12px] font-medium text-pplx-ink dark:text-pplx-offwhite hover:border-pplx-teal"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-200 dark:border-dark-200 bg-white dark:bg-[#383838] text-[12px] font-medium text-pplx-ink dark:text-pplx-offwhite hover:border-pplx-teal"
                   >
                     <FileDown size={13.5} />
                     <span>Export .md</span>
@@ -314,7 +314,7 @@ const PagesDirectory = () => {
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-200 dark:border-dark-200 bg-white dark:bg-[#242626] text-[12px] font-medium text-pplx-ink dark:text-pplx-offwhite hover:border-pplx-teal"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-200 dark:border-dark-200 bg-white dark:bg-[#383838] text-[12px] font-medium text-pplx-ink dark:text-pplx-offwhite hover:border-pplx-teal"
                   >
                     <Printer size={13.5} />
                     <span>Print / PDF</span>
@@ -342,19 +342,19 @@ const PagesDirectory = () => {
                       type="text"
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
-                      className="w-full text-[24px] font-semibold bg-light-secondary/50 dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] rounded-xl px-4 py-2.5 text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                      className="w-full text-[24px] font-semibold bg-light-secondary/50 dark:bg-[#212121] border border-light-200 dark:border-[#424242] rounded-xl px-4 py-2.5 text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
                     />
                     <input
                       type="text"
                       value={editSubtitle}
                       onChange={(e) => setEditSubtitle(e.target.value)}
-                      className="w-full text-[14px] bg-light-secondary/50 dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] rounded-xl px-4 py-2 text-pplx-muted-light dark:text-pplx-muted-dark focus:outline-none focus:border-pplx-teal"
+                      className="w-full text-[14px] bg-light-secondary/50 dark:bg-[#212121] border border-light-200 dark:border-[#424242] rounded-xl px-4 py-2 text-pplx-muted-light dark:text-pplx-muted-dark focus:outline-none focus:border-pplx-teal"
                     />
                     <textarea
                       rows={16}
                       value={editContent}
                       onChange={(e) => setEditContent(e.target.value)}
-                      className="w-full font-mono text-[13.5px] leading-relaxed bg-light-secondary/50 dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] rounded-xl p-4 text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                      className="w-full font-mono text-[13.5px] leading-relaxed bg-light-secondary/50 dark:bg-[#212121] border border-light-200 dark:border-[#424242] rounded-xl p-4 text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
                     />
                   </div>
                 ) : (
@@ -386,7 +386,7 @@ const PagesDirectory = () => {
                               href={src.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-light-secondary/50 dark:bg-[#191A1A] border border-light-200/80 dark:border-dark-200 hover:border-pplx-teal/50 transition-colors"
+                              className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-light-secondary/50 dark:bg-[#212121] border border-light-200/80 dark:border-dark-200 hover:border-pplx-teal/50 transition-colors"
                             >
                               <span className="text-[12.5px] font-medium text-pplx-ink dark:text-pplx-offwhite truncate">
                                 {i + 1}. {src.title}
@@ -405,7 +405,7 @@ const PagesDirectory = () => {
               </div>
             </article>
           ) : (
-            <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-10 text-center text-pplx-muted-light">
+            <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-10 text-center text-pplx-muted-light">
               Select a Page or generate a new researched report from any topic.
             </div>
           )}
@@ -417,7 +417,7 @@ const PagesDirectory = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4">
           <form
             onSubmit={handleCreateFromTopic}
-            className="w-full max-w-md rounded-2xl bg-light-primary dark:bg-[#202222] border border-light-200 dark:border-dark-200 p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl bg-light-primary dark:bg-[#303030] border border-light-200 dark:border-dark-200 p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-[18px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
@@ -426,7 +426,7 @@ const PagesDirectory = () => {
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="p-1.5 rounded-lg text-pplx-muted-light hover:bg-light-secondary dark:hover:bg-[#2B2D2D]"
+                className="p-1.5 rounded-lg text-pplx-muted-light hover:bg-light-secondary dark:hover:bg-[#383838]"
               >
                 <X size={16} />
               </button>
@@ -441,7 +441,7 @@ const PagesDirectory = () => {
               value={newTopic}
               onChange={(e) => setNewTopic(e.target.value)}
               placeholder="e.g., Solid-State Batteries Commercialization 2026"
-              className="w-full rounded-xl bg-white dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3.5 py-2.5 text-[14px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+              className="w-full rounded-xl bg-white dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3.5 py-2.5 text-[14px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
             />
             <div className="flex justify-end gap-2 pt-2">
               <button
@@ -454,7 +454,7 @@ const PagesDirectory = () => {
               <button
                 type="submit"
                 disabled={creating || !newTopic.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] text-[13px] font-medium disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] text-[13px] font-medium disabled:opacity-50"
               >
                 {creating ? (
                   <Loader2 size={14} className="animate-spin" />

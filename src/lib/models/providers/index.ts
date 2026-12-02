@@ -1,25 +1,31 @@
 import { ModelProviderUISection } from '@/lib/config/types';
 import { ProviderConstructor } from '../base/provider';
 import OpenAIProvider from './openai';
-import OllamaProvider from './ollama';
 import GeminiProvider from './gemini';
-import TransformersProvider from './transformers';
 import GroqProvider from './groq';
-import LemonadeProvider from './lemonade';
 import AnthropicProvider from './anthropic';
-import LMStudioProvider from './lmstudio';
 import PerplexityEngineProvider from './perplexityEngine';
+
+import OllamaProvider from './ollama';
+import LMStudioProvider from './lmstudio';
+import LemonadeProvider from './lemonade';
+
+// An operator can make a reachable, dedicated model service available to the workspace.
+export const localEndpoints: Record<string, string | undefined> = {
+  ollama: process.env.OLLAMA_BASE_URL,
+  lmstudio: process.env.LM_STUDIO_BASE_URL,
+  lemonade: process.env.LEMONADE_BASE_URL,
+};
 
 export const providers: Record<string, ProviderConstructor<any>> = {
   perplexity: PerplexityEngineProvider,
   openai: OpenAIProvider,
-  ollama: OllamaProvider,
   gemini: GeminiProvider,
-  transformers: TransformersProvider,
   groq: GroqProvider,
-  lemonade: LemonadeProvider,
   anthropic: AnthropicProvider,
-  lmstudio: LMStudioProvider,
+  ...(localEndpoints.ollama ? { ollama: OllamaProvider } : {}),
+  ...(localEndpoints.lmstudio ? { lmstudio: LMStudioProvider } : {}),
+  ...(localEndpoints.lemonade ? { lemonade: LemonadeProvider } : {}),
 };
 
 export const getModelProvidersUIConfigSection =

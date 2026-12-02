@@ -1,7 +1,4 @@
-import db from '@/lib/db';
-import { chats, messages } from '@/lib/db/schema';
-import { eq } from 'drizzle-orm';
-
+import { workspaceStore } from '@/lib/account/service';
 export const GET = async (
   req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -9,17 +6,13 @@ export const GET = async (
   try {
     const { id } = await params;
 
-    const chatExists = await db.query.chats.findFirst({
-      where: eq(chats.id, id),
-    });
+    const chatExists = await (await workspaceStore()).get('chats',id);
 
     if (!chatExists) {
       return Response.json({ message: 'Chat not found' }, { status: 404 });
     }
 
-    const chatMessages = await db.query.messages.findMany({
-      where: eq(messages.chatId, id),
-    });
+    const chatMessages = await (await workspaceStore()).list('messages',id);
 
     return Response.json(
       {
@@ -44,16 +37,13 @@ export const DELETE = async (
   try {
     const { id } = await params;
 
-    const chatExists = await db.query.chats.findFirst({
-      where: eq(chats.id, id),
-    });
+    const chatExists = await (await workspaceStore()).get('chats',id);
 
     if (!chatExists) {
       return Response.json({ message: 'Chat not found' }, { status: 404 });
     }
 
-    await db.delete(chats).where(eq(chats.id, id)).execute();
-    await db.delete(messages).where(eq(messages.chatId, id)).execute();
+    await (await workspaceStore()).remove('chats',id);
 
     return Response.json(
       { message: 'Chat deleted successfully' },

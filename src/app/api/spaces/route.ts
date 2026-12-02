@@ -1,17 +1,11 @@
-import db from '@/lib/db';
-import { spaces } from '@/lib/db/schema';
-import { desc, eq } from 'drizzle-orm';
+import { workspaceStore } from '@/lib/account/service';
 import crypto from 'node:crypto';
 
 export const dynamic = 'force-dynamic';
 
 export const GET = async () => {
   try {
-    const list = await db
-      .select()
-      .from(spaces)
-      .orderBy(desc(spaces.createdAt))
-      .all();
+    const list = await (await workspaceStore()).list('spaces');
     return Response.json({ spaces: list }, { status: 200 });
   } catch (err) {
     console.error('Error fetching spaces:', err);
@@ -42,7 +36,7 @@ export const POST = async (req: Request) => {
       createdAt: new Date().toISOString(),
     };
 
-    await db.insert(spaces).values(item).execute();
+    await (await workspaceStore()).create('spaces',item.id,item);
     return Response.json({ space: item }, { status: 201 });
   } catch (err) {
     console.error('Error creating space:', err);
@@ -58,9 +52,7 @@ export const PATCH = async (req: Request) => {
       return Response.json({ message: 'Space id is required' }, { status: 400 });
     }
 
-    await db
-      .update(spaces)
-      .set({
+    const updated = await (await workspaceStore()).patch('spaces',id,{
         ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
         ...(body.description !== undefined
           ? { description: String(body.description).trim() }
@@ -76,15 +68,8 @@ export const PATCH = async (req: Request) => {
                 .filter(Boolean),
             }
           : {}),
-      })
-      .where(eq(spaces.id, id))
-      .execute();
-
-    const updated = await db
-      .select()
-      .from(spaces)
-      .where(eq(spaces.id, id))
-      .get();
+      });
+    if (!updated) return Response.json({message:'Item not found.'},{status:404});
 
     return Response.json({ space: updated }, { status: 200 });
   } catch (err) {
@@ -99,7 +84,7 @@ export const DELETE = async (req: Request) => {
     if (!id) {
       return Response.json({ message: 'Space id is required' }, { status: 400 });
     }
-    await db.delete(spaces).where(eq(spaces.id, id)).execute();
+    await (await workspaceStore()).remove('spaces',id);
     return Response.json({ ok: true }, { status: 200 });
   } catch (err) {
     console.error('Error deleting space:', err);

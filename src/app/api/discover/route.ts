@@ -214,7 +214,7 @@ export const GET = async (req: Request) => {
     const topic: Topic = topicParam in websitesForTopic ? topicParam : 'tech';
     const selectedTopic = websitesForTopic[topic];
 
-    const hasSearxng = Boolean(getSearxngURL()?.trim());
+    const hasSearxng = Boolean((await getSearxngURL())?.trim());
     let data: DiscoverArticle[] = [];
 
     if (hasSearxng) {

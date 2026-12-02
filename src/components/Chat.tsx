@@ -89,7 +89,7 @@ const Chat = () => {
             className="pointer-events-none absolute -bottom-6 left-0 right-0 h-[calc(100%+52px)] dark:hidden"
             style={{
               background:
-                'linear-gradient(to top, #FCFCF9 0%, #FCFCF9 42%, rgba(252,252,249,0.88) 65%, rgba(252,252,249,0.4) 85%, transparent 100%)',
+                'linear-gradient(to top, #ffffff 0%, #ffffff 42%, rgba(252,252,249,0.88) 65%, rgba(252,252,249,0.4) 85%, transparent 100%)',
             }}
           />
           {/* Perplexity Dark Charcoal Bottom Fade */}
@@ -97,7 +97,7 @@ const Chat = () => {
             className="pointer-events-none absolute -bottom-6 left-0 right-0 h-[calc(100%+52px)] hidden dark:block"
             style={{
               background:
-                'linear-gradient(to top, #191A1A 0%, #191A1A 42%, rgba(25,26,26,0.88) 65%, rgba(25,26,26,0.4) 85%, transparent 100%)',
+                'linear-gradient(to top, #212121 0%, #212121 42%, rgba(25,26,26,0.88) 65%, rgba(25,26,26,0.4) 85%, transparent 100%)',
             }}
           />
           <MessageInput />

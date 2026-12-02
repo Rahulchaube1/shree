@@ -4,53 +4,37 @@ import { classify } from './classifier';
 import Researcher from './researcher';
 import { getWriterPrompt } from '@/lib/prompts/search/writer';
 import { WidgetExecutor } from './widgets';
-import db from '@/lib/db';
-import { messages } from '@/lib/db/schema';
-import { and, eq, gt } from 'drizzle-orm';
+import { workspaceStore } from '@/lib/account/service';
 import { TextBlock } from '@/lib/types';
-import { getTokenCount } from '@/lib/utils/splitText';
 
 class SearchAgent {
   async searchAsync(session: SessionManager, input: SearchAgentInput) {
+    const store = await workspaceStore();
+    const key = input.chatId + ':' + input.messageId;
     if (!input.config.incognito) {
-      const exists = await db.query.messages.findFirst({
-        where: and(
-          eq(messages.chatId, input.chatId),
-          eq(messages.messageId, input.messageId),
-        ),
-      });
-
-      if (!exists) {
-        await db.insert(messages).values({
-          chatId: input.chatId,
-          messageId: input.messageId,
-          backendId: session.id,
-          query: input.followUp,
-          createdAt: new Date().toISOString(),
+      const existing = await store.get('messages', key);
+      if (existing) {
+        await store.rewind(input.chatId, existing.id);
+        await store.patch('messages', key, {
           status: 'answering',
+          backendId: session.id,
           responseBlocks: [],
         });
       } else {
-        await db
-          .delete(messages)
-          .where(
-            and(eq(messages.chatId, input.chatId), gt(messages.id, exists.id)),
-          )
-          .execute();
-        await db
-          .update(messages)
-          .set({
-            status: 'answering',
+        await store.create(
+          'messages',
+          key,
+          {
+            chatId: input.chatId,
+            messageId: input.messageId,
             backendId: session.id,
+            query: input.followUp,
+            createdAt: new Date().toISOString(),
+            status: 'answering',
             responseBlocks: [],
-          })
-          .where(
-            and(
-              eq(messages.chatId, input.chatId),
-              eq(messages.messageId, input.messageId),
-            ),
-          )
-          .execute();
+          },
+          input.chatId,
+        );
       }
     }
 
@@ -93,8 +77,8 @@ class SearchAgent {
     }
 
     const [widgetOutputs, searchResults] = await Promise.all([
-      widgetPromise,
-      searchPromise,
+      widgetPromise.catch(() => []),
+      searchPromise?.catch(() => null),
     ]);
 
     session.emit('data', {
@@ -144,6 +128,7 @@ class SearchAgent {
     let responseBlockId = '';
 
     for await (const chunk of answerStream) {
+      if (!chunk.contentChunk) continue;
       if (!responseBlockId) {
         const block: TextBlock = {
           id: crypto.randomUUID(),
@@ -173,23 +158,13 @@ class SearchAgent {
       }
     }
 
+    if (!responseBlockId) throw new Error('The model returned no answer.');
+    if (!input.config.incognito)
+      await store.patch('messages', key, {
+        status: 'completed',
+        responseBlocks: session.getAllBlocks(),
+      });
     session.emit('end', {});
-
-    if (!input.config.incognito) {
-      await db
-        .update(messages)
-        .set({
-          status: 'completed',
-          responseBlocks: session.getAllBlocks(),
-        })
-        .where(
-          and(
-            eq(messages.chatId, input.chatId),
-            eq(messages.messageId, input.messageId),
-          ),
-        )
-        .execute();
-    }
   }
 }
 

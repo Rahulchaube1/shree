@@ -11,7 +11,7 @@ export const POST = async (req: Request) => {
   try {
     const body: SuggestionsGenerationBody = await req.json();
 
-    const registry = new ModelRegistry();
+    const registry = await ModelRegistry.load();
 
     const llm = await registry.loadChatModel(
       body.chatModel.providerId,

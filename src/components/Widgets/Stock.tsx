@@ -126,21 +126,21 @@ const Stock = (props: StockWidgetProps) => {
       },
       grid: {
         vertLines: {
-          color: isDarkMode ? '#2A2C2C' : '#E8E8E2',
+          color: isDarkMode ? '#383838' : '#E8E8E2',
           style: LineStyle.Solid,
         },
         horzLines: {
-          color: isDarkMode ? '#2A2C2C' : '#E8E8E2',
+          color: isDarkMode ? '#383838' : '#E8E8E2',
           style: LineStyle.Solid,
         },
       },
       crosshair: {
         vertLine: {
-          color: isDarkMode ? '#3D4040' : '#D1D1C7',
+          color: isDarkMode ? '#626262' : '#bdbdbd',
           labelVisible: false,
         },
         horzLine: {
-          color: isDarkMode ? '#3D4040' : '#D1D1C7',
+          color: isDarkMode ? '#626262' : '#bdbdbd',
           labelVisible: true,
         },
       },
@@ -173,13 +173,13 @@ const Stock = (props: StockWidgetProps) => {
 
     baselineSeries.applyOptions({
       baseValue: { type: 'price', price: baselinePrice },
-      topLineColor: isDarkMode ? '#20B8CD' : '#20808D',
+      topLineColor: isDarkMode ? '#e8e8e8' : '#242424',
       topFillColor1: isDarkMode
-        ? 'rgba(32, 184, 205, 0.28)'
-        : 'rgba(32, 128, 141, 0.22)',
+        ? 'rgba(238, 168, 128, 0.28)'
+        : 'rgba(151, 86, 48, 0.22)',
       topFillColor2: isDarkMode
-        ? 'rgba(32, 184, 205, 0.03)'
-        : 'rgba(32, 128, 141, 0.03)',
+        ? 'rgba(238, 168, 128, 0.03)'
+        : 'rgba(151, 86, 48, 0.03)',
       bottomLineColor: isDarkMode ? '#f87171' : '#dc2626',
       bottomFillColor1: isDarkMode
         ? 'rgba(248, 113, 113, 0.05)'

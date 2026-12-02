@@ -1,3 +1,4 @@
+import { accountStorage } from '@/lib/account/browser';
 import { UIConfigField } from '@/lib/config/types';
 import SettingsField from '../SettingsField';
 
@@ -16,7 +17,7 @@ const Personalization = ({
           field={field}
           value={
             (field.scope === 'client'
-              ? localStorage.getItem(field.key)
+              ? accountStorage.getItem(field.key)
               : values[field.key]) ?? field.default
           }
           dataAdd="personalization"

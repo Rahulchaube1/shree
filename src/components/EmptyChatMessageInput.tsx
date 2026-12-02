@@ -1,5 +1,6 @@
 'use client';
 
+import { accountStorage } from '@/lib/account/browser';
 import { ArrowRight, EyeOff, Mic, MicOff, Layers, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
@@ -109,7 +110,7 @@ const EmptyChatMessageInput = () => {
   const clearSpace = () => {
     setActiveSpace(null);
     if (typeof window !== 'undefined') {
-      localStorage.removeItem('qknow_active_space');
+      accountStorage.removeItem('qknow_active_space');
     }
   };
 
@@ -120,14 +121,14 @@ const EmptyChatMessageInput = () => {
         handleSend();
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
+        if (e.target instanceof HTMLTextAreaElement && !e.nativeEvent.isComposing && e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
           handleSend();
         }
       }}
       className="w-full"
     >
-      <div className="flex flex-col bg-white dark:bg-[#202222] px-4 pt-3.5 pb-3 rounded-[16px] w-full border border-light-200 dark:border-[#303333] shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.28)] transition-all duration-200 focus-within:border-pplx-teal/65 dark:focus-within:border-pplx-cyan/55 focus-within:ring-2 focus-within:ring-pplx-teal/10 dark:focus-within:ring-pplx-cyan/10">
+      <div className="flex flex-col bg-white dark:bg-[#303030] px-4 pt-3.5 pb-3 rounded-[16px] w-full border border-light-200 dark:border-[#424242] shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.28)] transition-all duration-200 focus-within:border-pplx-teal/65 dark:focus-within:border-pplx-cyan/55 focus-within:ring-2 focus-within:ring-pplx-teal/10 dark:focus-within:ring-pplx-cyan/10">
         {(incognito || activeSpace) && (
           <div className="flex flex-wrap items-center gap-2 mb-2">
             {activeSpace && (
@@ -198,7 +199,7 @@ const EmptyChatMessageInput = () => {
                 'inline-flex items-center justify-center h-8 w-8 rounded-lg transition-colors duration-150',
                 incognito
                   ? 'bg-pplx-teal/15 dark:bg-pplx-cyan/20 text-pplx-teal dark:text-pplx-cyan'
-                  : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#2A2C2C] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
+                  : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#383838] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
               )}
             >
               <EyeOff size={15.5} />
@@ -213,7 +214,7 @@ const EmptyChatMessageInput = () => {
                 'inline-flex items-center justify-center h-8 w-8 rounded-lg transition-colors duration-150',
                 listening
                   ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 animate-pulse'
-                  : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#2A2C2C] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
+                  : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#383838] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
               )}
             >
               {listening ? <MicOff size={15.5} /> : <Mic size={15.5} />}
@@ -223,7 +224,7 @@ const EmptyChatMessageInput = () => {
               type="submit"
               aria-label="Submit search"
               disabled={message.trim().length === 0}
-              className="ml-1 flex items-center justify-center h-8 w-8 rounded-full bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover disabled:bg-light-200 dark:disabled:bg-[#2D2F2F] disabled:text-pplx-muted-light/60 dark:disabled:text-pplx-muted-dark/60 transition-all duration-150 active:scale-95"
+              className="ml-1 flex items-center justify-center h-8 w-8 rounded-full bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover disabled:bg-light-200 dark:disabled:bg-[#424242] disabled:text-pplx-muted-light/60 dark:disabled:text-pplx-muted-dark/60 transition-all duration-150 active:scale-95"
             >
               <ArrowRight size={16} strokeWidth={2.25} />
             </button>

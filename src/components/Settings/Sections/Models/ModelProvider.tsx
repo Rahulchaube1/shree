@@ -76,9 +76,9 @@ const ModelProvider = ({
   return (
     <div
       key={modelProvider.id}
-      className="border border-light-200 dark:border-dark-200 rounded-xl overflow-hidden bg-white dark:bg-[#202222]"
+      className="border border-light-200 dark:border-dark-200 rounded-xl overflow-hidden bg-white dark:bg-[#303030]"
     >
-      <div className="px-5 py-3.5 flex flex-row justify-between w-full items-center border-b border-light-200 dark:border-dark-200 bg-light-secondary/50 dark:bg-[#1C1E1E]">
+      <div className="px-5 py-3.5 flex flex-row justify-between w-full items-center border-b border-light-200 dark:border-dark-200 bg-light-secondary/50 dark:bg-[#100e0c]">
         <div className="flex items-center gap-2.5">
           <div className="p-1.5 rounded-lg bg-pplx-teal/10 dark:bg-pplx-cyan/15">
             <Plug2 size={14} className="text-pplx-teal dark:text-pplx-cyan" />

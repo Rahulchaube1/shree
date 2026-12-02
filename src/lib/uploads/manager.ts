@@ -1,218 +1,34 @@
-import path from "path";
-import BaseEmbedding from "../models/base/embedding"
-import crypto from "crypto"
-import fs from 'fs';
-import { splitText } from "../utils/splitText";
-import { PDFParse } from 'pdf-parse';
-import { CanvasFactory } from 'pdf-parse/worker';
-import officeParser from 'officeparser'
-
-const supportedMimeTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'] as const
-
-type SupportedMimeType = typeof supportedMimeTypes[number];
-
-type UploadManagerParams = {
-    embeddingModel: BaseEmbedding<any>;
+import {randomUUID} from 'node:crypto';
+import mammoth from 'mammoth';
+import type BaseEmbedding from '../models/base/embedding';
+import {workspaceStore} from '@/lib/account/service';
+import {splitText} from '../utils/splitText';
+type StoredFile = {id:string; name:string; chunks:{content:string;embedding:number[]}[]};
+export class InvalidUpload extends Error {}
+export default class UploadManager {
+  constructor(private params:{embeddingModel:BaseEmbedding<any>}) {}
+  static async getFile(id:string) { return (await workspaceStore()).get<StoredFile>('uploads',id); }
+  async processFiles(files:File[]) {
+    const results=[];
+    for(const file of files) {
+      if(file.size>3_500_000) throw new InvalidUpload('Use a document smaller than 3.5 MB.');
+      const buffer=Buffer.from(await file.arrayBuffer());
+      let text:string;
+      if(file.type==='text/plain' || /\.txt$/i.test(file.name)) text=buffer.toString('utf8');
+      else if((file.type==='application/pdf' || /\.pdf$/i.test(file.name))) {
+        const {PDFParse}=await import('pdf-parse');
+        const parser=new PDFParse({data:new Uint8Array(buffer)});
+        try { text=(await parser.getText()).text; } finally { await parser.destroy(); }
+      } else if(file.name.toLowerCase().endsWith('.docx')) text=(await mammoth.extractRawText({buffer})).value;
+      else throw new InvalidUpload('Use a PDF, DOCX, or plain text document.');
+      if(!text.trim() || text.length>150000) throw new InvalidUpload('Use a document containing 1–150,000 characters of text.');
+      const id=randomUUID(), parts=splitText(text,512,128);
+      const vectors=await this.params.embeddingModel.embedText(parts);
+      if(vectors.length!==parts.length) throw new Error('The embedding provider could not index this file.');
+      const record={id,name:file.name,chunks:parts.map((content,i)=>({content,embedding:vectors[i]}))};
+      await (await workspaceStore()).create('uploads',id,record);
+      results.push({fileId:id,fileName:file.name,fileExtension:file.name.split('.').pop()});
+    }
+    return results;
+  }
 }
-
-type RecordedFile = {
-    id: string;
-    name: string;
-    filePath: string;
-    contentPath: string;
-    uploadedAt: string;
-}
-
-type FileRes = {
-    fileName: string;
-    fileExtension: string;
-    fileId: string;
-}
-
-class UploadManager {
-    private embeddingModel: BaseEmbedding<any>;
-    static uploadsDir = path.join(process.cwd(), 'data', 'uploads');
-    static uploadedFilesRecordPath = path.join(this.uploadsDir, 'uploaded_files.json');
-
-    constructor(private params: UploadManagerParams) {
-        this.embeddingModel = params.embeddingModel;
-
-        if (!fs.existsSync(UploadManager.uploadsDir)) {
-            fs.mkdirSync(UploadManager.uploadsDir, { recursive: true });
-        }
-
-        if (!fs.existsSync(UploadManager.uploadedFilesRecordPath)) {
-            const data = {
-                files: []
-            }
-
-            fs.writeFileSync(UploadManager.uploadedFilesRecordPath, JSON.stringify(data, null, 2));
-        }
-    }
-
-    private static getRecordedFiles(): RecordedFile[] {
-        const data = fs.readFileSync(UploadManager.uploadedFilesRecordPath, 'utf-8');
-        return JSON.parse(data).files;
-    }
-
-    private static addNewRecordedFile(fileRecord: RecordedFile) {
-        const currentData = this.getRecordedFiles()
-
-        currentData.push(fileRecord);
-
-        fs.writeFileSync(UploadManager.uploadedFilesRecordPath, JSON.stringify({ files: currentData }, null, 2));
-    }
-
-    static getFile(fileId: string): RecordedFile | null {
-        const recordedFiles = this.getRecordedFiles();
-
-        return recordedFiles.find(f => f.id === fileId) || null;
-    }
-
-    static getFileChunks(fileId: string): { content: string; embedding: number[] }[] {
-        try {
-            const recordedFile = this.getFile(fileId);
-
-            if (!recordedFile) {
-                throw new Error(`File with ID ${fileId} not found`);
-            }
-
-            const contentData = JSON.parse(fs.readFileSync(recordedFile.contentPath, 'utf-8'))
-
-            return contentData.chunks;
-        } catch (err) {
-            console.log('Error getting file chunks:', err);
-            return [];
-        }
-    }
-
-    private async extractContentAndEmbed(filePath: string, fileType: SupportedMimeType): Promise<string> {
-        switch (fileType) {
-            case 'text/plain':
-                const content = fs.readFileSync(filePath, 'utf-8');
-
-                const splittedText = splitText(content, 512, 128)
-                const embeddings = await this.embeddingModel.embedText(splittedText)
-
-                if (embeddings.length !== splittedText.length) {
-                    throw new Error('Embeddings and text chunks length mismatch');
-                }
-
-                const contentPath = filePath.split('.').slice(0, -1).join('.') + '.content.json';
-
-                const data = {
-                    chunks: splittedText.map((text, i) => {
-                        return {
-                            content: text,
-                            embedding: embeddings[i],
-                        }
-                    })
-                }
-
-                fs.writeFileSync(contentPath, JSON.stringify(data, null, 2));
-
-                return contentPath;
-            case 'application/pdf':
-                const pdfBuffer = fs.readFileSync(filePath);
-
-                const parser = new PDFParse({
-                    data: pdfBuffer,
-                    CanvasFactory
-                })
-
-                const pdfText = await parser.getText().then(res => res.text)
-
-                const pdfSplittedText = splitText(pdfText, 512, 128)
-                const pdfEmbeddings = await this.embeddingModel.embedText(pdfSplittedText)
-
-                if (pdfEmbeddings.length !== pdfSplittedText.length) {
-                    throw new Error('Embeddings and text chunks length mismatch');
-                }
-
-                const pdfContentPath = filePath.split('.').slice(0, -1).join('.') + '.content.json';
-
-                const pdfData = {
-                    chunks: pdfSplittedText.map((text, i) => {
-                        return {
-                            content: text,
-                            embedding: pdfEmbeddings[i],
-                        }
-                    })
-                }
-
-                fs.writeFileSync(pdfContentPath, JSON.stringify(pdfData, null, 2));
-
-                return pdfContentPath;
-            case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
-                const docBuffer = fs.readFileSync(filePath);
-
-                const docText = (await officeParser.parseOffice(docBuffer)).toText()
-
-                const docSplittedText = splitText(docText, 512, 128)
-                const docEmbeddings = await this.embeddingModel.embedText(docSplittedText)
-
-                if (docEmbeddings.length !== docSplittedText.length) {
-                    throw new Error('Embeddings and text chunks length mismatch');
-                }
-
-                const docContentPath = filePath.split('.').slice(0, -1).join('.') + '.content.json';
-
-                const docData = {
-                    chunks: docSplittedText.map((text, i) => {
-                        return {
-                            content: text,
-                            embedding: docEmbeddings[i],
-                        }
-                    })
-                }
-
-                fs.writeFileSync(docContentPath, JSON.stringify(docData, null, 2));
-
-                return docContentPath;
-            default:
-                throw new Error(`Unsupported file type: ${fileType}`);
-        }
-    }
-
-    async processFiles(files: File[]): Promise<FileRes[]> {
-        const processedFiles: FileRes[] = [];
-
-        await Promise.all(files.map(async (file) => {
-            if (!(supportedMimeTypes as unknown as string[]).includes(file.type)) {
-                throw new Error(`File type ${file.type} not supported`);
-            }
-
-            const fileId = crypto.randomBytes(16).toString('hex');
-
-            const fileExtension = file.name.split('.').pop();
-            const fileName = `${crypto.randomBytes(16).toString('hex')}.${fileExtension}`;
-            const filePath = path.join(UploadManager.uploadsDir, fileName);
-
-            const buffer = Buffer.from(await file.arrayBuffer())
-
-            fs.writeFileSync(filePath, buffer);
-
-            const contentFilePath = await this.extractContentAndEmbed(filePath, file.type as SupportedMimeType);
-
-            const fileRecord: RecordedFile = {
-                id: fileId,
-                name: file.name,
-                filePath: filePath,
-                contentPath: contentFilePath,
-                uploadedAt: new Date().toISOString(),
-            }
-
-            UploadManager.addNewRecordedFile(fileRecord);
-
-            processedFiles.push({
-                fileExtension: fileExtension || '',
-                fileId,
-                fileName: file.name
-            });
-        }))
-
-        return processedFiles;
-    }
-}
-
-export default UploadManager;

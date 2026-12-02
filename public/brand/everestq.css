@@ -1,0 +1,53 @@
+@import url("./cursor.css");
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('./fonts/bricolage-grotesque.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Newsreader';
+  src: url('./fonts/newsreader.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./fonts/jetbrains-mono.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+:root {
+  --eq-bg: #080807;
+  --eq-panel: #141311;
+  --eq-line: #443b34;
+  --eq-ink: #f5f0eb;
+  --eq-muted: #c1b6ab;
+  --eq-action: #f2d9c4;
+  --eq-accent: #eea880;
+  --eq-sans: 'Bricolage Grotesque', system-ui, sans-serif;
+  --eq-serif: 'Newsreader', Georgia, serif;
+  --eq-mono: 'JetBrains Mono', monospace;
+}
+.eq-family-link {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: .55rem .85rem;
+  border: 1px solid var(--eq-line);
+  border-radius: 0;
+  background: var(--eq-bg);
+  color: var(--eq-action);
+  font: 500 .9rem/1.25 var(--eq-sans);
+  text-decoration: none;
+}
+.eq-family-link:hover, .eq-family-link:focus-visible {
+  background: var(--eq-action);
+  color: var(--eq-bg);
+}
+.eq-family-link:focus-visible { outline: 2px solid var(--eq-accent); outline-offset: 3px; }

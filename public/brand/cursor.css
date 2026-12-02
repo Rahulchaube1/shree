@@ -1,0 +1,31 @@
+/* The peak is the click point at both display densities. */
+@media (any-pointer: fine) and (forced-colors: none) {
+  :root {
+    --eq-mountain: url("./everestq-mountain-cursor.png") 16 2;
+  }
+  @supports (cursor: image-set(url("data:,") 1x), auto) {
+    :root {
+      --eq-mountain: image-set(
+        url("./everestq-mountain-cursor.png") 1x,
+        url("./everestq-mountain-cursor@2x.png") 2x
+      ) 16 2;
+    }
+  }
+  :root, body, dialog, dialog::backdrop {
+    cursor: var(--eq-mountain), default;
+  }
+  :is(a[href], button:enabled, select:enabled, summary, label[for], .cursor-pointer,
+      [role="button"], [role="link"], [role="tab"], [role="menuitem"],
+      input:is([type="button"], [type="submit"], [type="reset"], [type="file"],
+               [type="checkbox"], [type="radio"])):not([draggable="true"]) {
+    cursor: var(--eq-mountain), pointer;
+  }
+  textarea, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"],
+  input:not([type]), input:is([type="text"], [type="search"], [type="email"],
+    [type="password"], [type="tel"], [type="url"], [type="number"]) {
+    cursor: text;
+  }
+  :is(button, input, select, textarea):disabled, [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}

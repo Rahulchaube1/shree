@@ -47,7 +47,7 @@ const TIER_STYLES: Record<
   },
   web: {
     badge:
-      'bg-light-secondary dark:bg-[#2B2D2D] text-pplx-muted-light dark:text-pplx-muted-dark border-light-200 dark:border-dark-200',
+      'bg-light-secondary dark:bg-[#383838] text-pplx-muted-light dark:text-pplx-muted-dark border-light-200 dark:border-dark-200',
     dot: 'bg-neutral-400',
     label: 'Web Source',
   },
@@ -121,7 +121,7 @@ const EvidenceVerifier = ({
 
   if (sources.length === 0) {
     return (
-      <div className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-5 text-center">
+      <div className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-5 text-center">
         <ShieldCheck
           size={24}
           className="mx-auto text-pplx-muted-light dark:text-pplx-muted-dark mb-2"
@@ -140,7 +140,7 @@ const EvidenceVerifier = ({
   return (
     <div className="space-y-4">
       {/* Top Groundedness Overview Card */}
-      <div className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-4">
+      <div className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-pplx-teal/10 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan shrink-0">
@@ -175,7 +175,7 @@ const EvidenceVerifier = ({
             type="button"
             disabled={disabled}
             onClick={handleRedTeam}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-[12.5px] font-medium bg-light-secondary dark:bg-[#2A2C2C] text-pplx-ink dark:text-pplx-offwhite border border-light-200 dark:border-[#363939] hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 hover:text-pplx-teal dark:hover:text-pplx-cyan transition-colors disabled:opacity-50 shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-[12.5px] font-medium bg-light-secondary dark:bg-[#383838] text-pplx-ink dark:text-pplx-offwhite border border-light-200 dark:border-[#424242] hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 hover:text-pplx-teal dark:hover:text-pplx-cyan transition-colors disabled:opacity-50 shrink-0"
           >
             <Swords size={14} />
             <span>Red-Team Claims</span>
@@ -220,7 +220,7 @@ const EvidenceVerifier = ({
           return (
             <div
               key={idx}
-              className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-3.5 space-y-2.5"
+              className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-3.5 space-y-2.5"
             >
               <div className="flex items-start justify-between gap-3">
                 <p className="text-[13.5px] font-medium text-pplx-ink dark:text-pplx-offwhite leading-snug">
@@ -253,7 +253,7 @@ const EvidenceVerifier = ({
                 </span>
               </div>
 
-              <div className="flex items-start gap-2 rounded-lg bg-light-secondary/75 dark:bg-[#191A1A] border border-light-200/80 dark:border-dark-200/80 px-3 py-2">
+              <div className="flex items-start gap-2 rounded-lg bg-light-secondary/75 dark:bg-[#212121] border border-light-200/80 dark:border-dark-200/80 px-3 py-2">
                 <Quote
                   size={13}
                   className="text-pplx-teal dark:text-pplx-cyan shrink-0 mt-0.5"

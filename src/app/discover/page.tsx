@@ -86,7 +86,7 @@ const DiscoverPage = () => {
                     'rounded-full text-[13px] font-medium px-3.5 py-1.5 whitespace-nowrap transition-all duration-150 border',
                     active
                       ? 'bg-pplx-teal/12 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan border-pplx-teal/40 dark:border-pplx-cyan/40'
-                      : 'bg-white/70 dark:bg-[#202222] border-light-200 dark:border-dark-200 text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite hover:border-light-300 dark:hover:border-dark-300',
+                      : 'bg-white/70 dark:bg-[#303030] border-light-200 dark:border-dark-200 text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite hover:border-light-300 dark:hover:border-dark-300',
                   )}
                 >
                   {t.display}
@@ -100,12 +100,12 @@ const DiscoverPage = () => {
       {/* Editorial Feed */}
       {loading ? (
         <div className="pt-6 space-y-6 animate-pulse">
-          <div className="h-64 rounded-2xl bg-light-secondary dark:bg-[#202222] border border-light-200 dark:border-dark-200" />
+          <div className="h-64 rounded-2xl bg-light-secondary dark:bg-[#303030] border border-light-200 dark:border-dark-200" />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <div
                 key={i}
-                className="h-64 rounded-2xl bg-light-secondary dark:bg-[#202222] border border-light-200 dark:border-dark-200"
+                className="h-64 rounded-2xl bg-light-secondary dark:bg-[#303030] border border-light-200 dark:border-dark-200"
               />
             ))}
           </div>

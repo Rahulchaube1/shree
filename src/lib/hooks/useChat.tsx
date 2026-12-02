@@ -1,5 +1,6 @@
 'use client';
 
+import { accountStorage } from '@/lib/account/browser';
 import { Message } from '@/components/ChatWindow';
 import { Block } from '@/lib/types';
 import {
@@ -10,7 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import crypto from 'crypto';
+import { readLines } from '../readLines';
 import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getSuggestions } from '../actions';
@@ -83,6 +84,26 @@ interface EmbeddingModelProvider {
   providerId: string;
 }
 
+async function consumeAnswer(
+  response: Response,
+  handle: (event: any) => Promise<void>,
+) {
+  if (!response.ok) {
+    const reason = await response.json().catch(() => ({}));
+    throw new Error(
+      reason.message || 'Could not start this answer. Please try again.',
+    );
+  }
+  if (!response.body)
+    throw new Error('The connection closed before Qknow answered.');
+  for await (const line of readLines(response.body)) {
+    const event = JSON.parse(line);
+    await handle(event);
+    if (event.type === 'messageEnd' || event.type === 'error') return;
+  }
+  throw new Error('The answer was interrupted. Please retry.');
+}
+
 const checkConfig = async (
   setChatModelProvider: (provider: ChatModelProvider) => void,
   setEmbeddingModelProvider: (provider: EmbeddingModelProvider) => void,
@@ -90,10 +111,10 @@ const checkConfig = async (
   setHasError: (hasError: boolean) => void,
 ) => {
   try {
-    let chatModelKey = localStorage.getItem('chatModelKey');
-    let chatModelProviderId = localStorage.getItem('chatModelProviderId');
-    let embeddingModelKey = localStorage.getItem('embeddingModelKey');
-    let embeddingModelProviderId = localStorage.getItem(
+    let chatModelKey = accountStorage.getItem('chatModelKey');
+    let chatModelProviderId = accountStorage.getItem('chatModelProviderId');
+    let embeddingModelKey = accountStorage.getItem('embeddingModelKey');
+    let embeddingModelProviderId = accountStorage.getItem(
       'embeddingModelProviderId',
     );
 
@@ -119,8 +140,9 @@ const checkConfig = async (
     }
 
     const chatModelProvider =
-      providers.find((p) => p.id === chatModelProviderId) ??
-      providers.find((p) => p.chatModels.length > 0);
+      providers.find(
+        (p) => p.id === chatModelProviderId && p.chatModels.length,
+      ) ?? providers.find((p) => p.chatModels.length > 0);
 
     if (!chatModelProvider) {
       throw new Error(
@@ -128,15 +150,17 @@ const checkConfig = async (
       );
     }
 
-    chatModelProviderId = chatModelProvider.id;
-
-    const chatModel =
-      chatModelProvider.chatModels.find((m) => m.key === chatModelKey) ??
-      chatModelProvider.chatModels[0];
-    chatModelKey = chatModel.key;
-
+    if (!chatModelProviderId?.startsWith('catalog:') || !chatModelKey) {
+      chatModelProviderId = chatModelProvider.id;
+      chatModelKey = (
+        chatModelProvider.chatModels.find((m) => m.key === chatModelKey) ||
+        chatModelProvider.chatModels[0]
+      ).key;
+    }
     const embeddingModelProvider =
-      providers.find((p) => p.id === embeddingModelProviderId) ??
+      providers.find(
+        (p) => p.id === embeddingModelProviderId && p.embeddingModels.length,
+      ) ??
       providers.find(
         (p) => p.embeddingModels.length > 0 && p.chatModels.length > 0,
       ) ??
@@ -156,10 +180,13 @@ const checkConfig = async (
       ) ?? embeddingModelProvider.embeddingModels[0];
     embeddingModelKey = embeddingModel.key;
 
-    localStorage.setItem('chatModelKey', chatModelKey);
-    localStorage.setItem('chatModelProviderId', chatModelProviderId);
-    localStorage.setItem('embeddingModelKey', embeddingModelKey);
-    localStorage.setItem('embeddingModelProviderId', embeddingModelProviderId);
+    accountStorage.setItem('chatModelKey', chatModelKey);
+    accountStorage.setItem('chatModelProviderId', chatModelProviderId);
+    accountStorage.setItem('embeddingModelKey', embeddingModelKey);
+    accountStorage.setItem(
+      'embeddingModelProviderId',
+      embeddingModelProviderId,
+    );
 
     setChatModelProvider({
       key: chatModelKey,
@@ -316,15 +343,15 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
   const [chatModelProvider, setChatModelProvider] = useState<ChatModelProvider>(
     {
-      key: '',
-      providerId: '',
+      key: 'sonar-pro',
+      providerId: 'everestq',
     },
   );
 
   const [embeddingModelProvider, setEmbeddingModelProvider] =
     useState<EmbeddingModelProvider>({
-      key: '',
-      providerId: '',
+      key: 'sonar-fast-embed',
+      providerId: 'everestq',
     });
 
   const [isConfigReady, setIsConfigReady] = useState(false);
@@ -445,38 +472,22 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
         isReconnectingRef.current = true;
 
-        const res = await fetch(`/api/reconnect/${lastMsg.backendId}`, {
-          method: 'POST',
-        });
-
-        if (!res.body) throw new Error('No response body');
-
-        const reader = res.body?.getReader();
-        const decoder = new TextDecoder('utf-8');
-
-        let partialChunk = '';
-
-        const messageHandler = getMessageHandler(lastMsg);
-
+        const handle = getMessageHandler(lastMsg);
         try {
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-
-            partialChunk += decoder.decode(value, { stream: true });
-
-            try {
-              const messages = partialChunk.split('\n');
-              for (const msg of messages) {
-                if (!msg.trim()) continue;
-                const json = JSON.parse(msg);
-                messageHandler(json);
-              }
-              partialChunk = '';
-            } catch (error) {
-              console.warn('Incomplete JSON, waiting for next chunk...');
-            }
-          }
+          await consumeAnswer(
+            await fetch(`/api/reconnect/${lastMsg.backendId}`, {
+              method: 'POST',
+            }),
+            handle,
+          );
+        } catch (error) {
+          await handle({
+            type: 'error',
+            data:
+              error instanceof Error
+                ? error.message
+                : 'The connection was interrupted.',
+          });
         } finally {
           isReconnectingRef.current = false;
         }
@@ -527,7 +538,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     } else if (!chatId) {
       setNewChatCreated(true);
       setIsMessagesLoaded(true);
-      setChatId(crypto.randomBytes(20).toString('hex'));
+      setChatId(crypto.randomUUID());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId, isMessagesLoaded, newChatCreated, messages.length]);
@@ -573,15 +584,22 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
   const getMessageHandler = (message: Message) => {
     const messageId = message.messageId;
+    const streamedText = new Map<string, string>(
+      message.responseBlocks.flatMap((b) =>
+        b.type === 'text' ? [[b.id, b.data] as const] : [],
+      ),
+    );
 
     return async (data: any) => {
       if (data.type === 'error') {
+        setResearchEnded(true);
+        setMessageAppeared(true);
         toast.error(data.data);
         setLoading(false);
         setMessages((prev) =>
           prev.map((msg) =>
             msg.messageId === messageId
-              ? { ...msg, status: 'error' as const }
+              ? { ...msg, status: 'error' as const, error: data.data }
               : msg,
           ),
         );
@@ -600,6 +618,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       if (data.type === 'block') {
+        if (data.block.type === 'text')
+          streamedText.set(data.block.id, data.block.data);
         setMessages((prev) =>
           prev.map((msg) => {
             if (msg.messageId === messageId) {
@@ -635,6 +655,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       if (data.type === 'updateBlock') {
+        if (streamedText.has(data.blockId))
+          for (const op of data.patch)
+            if (op.path === '/data' && op.op === 'replace')
+              streamedText.set(data.blockId, op.value);
         setMessages((prev) =>
           prev.map((msg) => {
             if (msg.messageId === messageId) {
@@ -669,7 +693,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           ['human', message.query],
           [
             'assistant',
-            currentMsg?.responseBlocks.find((b) => b.type === 'text')?.data ||
+            [...streamedText.values()].join('\n') ||
+              currentMsg?.responseBlocks.find((b) => b.type === 'text')?.data ||
               '',
           ],
         ];
@@ -689,19 +714,13 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           window.dispatchEvent(new Event('chats-updated'));
         }
 
-        const lastMsg = messagesRef.current[messagesRef.current.length - 1];
-
         const autoMediaSearch = getAutoMediaSearch();
 
         if (autoMediaSearch) {
           setTimeout(() => {
-            document
-              .getElementById(`search-images-${lastMsg.messageId}`)
-              ?.click();
+            document.getElementById(`search-images-${messageId}`)?.click();
 
-            document
-              .getElementById(`search-videos-${lastMsg.messageId}`)
-              ?.click();
+            document.getElementById(`search-videos-${messageId}`)?.click();
           }, 200);
         }
 
@@ -717,7 +736,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         if (hasSourceBlocks && !hasSuggestions) {
           const suggestions = await getSuggestions(newHistory);
           const suggestionBlock: Block = {
-            id: crypto.randomBytes(7).toString('hex'),
+            id: crypto.randomUUID(),
             type: 'suggestion',
             data: suggestions,
           };
@@ -743,7 +762,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       try {
         const storedRaw =
           typeof window !== 'undefined'
-            ? localStorage.getItem('qknow_active_space')
+            ? accountStorage.getItem('qknow_active_space')
             : null;
         if (initialSpaceId) {
           const res = await fetch('/api/spaces');
@@ -781,20 +800,28 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     rewrite = false,
   ) => {
     if (loading || !message) return;
+    const conversationId = chatId || crypto.randomUUID();
+    if (!chatId) {
+      setNewChatCreated(true);
+      setIsMessagesLoaded(true);
+      setChatId(conversationId);
+    }
+
+    if (rewrite && messageId) handledMessageEndRef.current.delete(messageId);
     setLoading(true);
     setResearchEnded(false);
     setMessageAppeared(false);
 
     if (messages.length <= 1 && !incognito) {
-      window.history.replaceState(null, '', `/c/${chatId}`);
+      window.history.replaceState(null, '', `/c/${conversationId}`);
     }
 
-    messageId = messageId ?? crypto.randomBytes(7).toString('hex');
-    const backendId = crypto.randomBytes(20).toString('hex');
+    messageId = messageId ?? crypto.randomUUID();
+    const backendId = crypto.randomUUID();
 
     const newMessage: Message = {
       messageId,
-      chatId: chatId!,
+      chatId: conversationId,
       backendId,
       query: message,
       responseBlocks: [],
@@ -808,7 +835,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
     // Map extended Qknow Focus sources & Council mode
     const instructionParts: string[] = [];
-    const baseInstr = localStorage.getItem('systemInstructions');
+    const baseInstr = accountStorage.getItem('systemInstructions');
     if (baseInstr) instructionParts.push(baseInstr);
     if (activeSpace?.instructions) {
       instructionParts.push(
@@ -817,8 +844,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     }
 
     const effectiveSources = new Set<string>();
-    const isWritingOnly =
-      sources.length === 1 && sources[0] === 'writing';
+    const isWritingOnly = sources.length === 1 && sources[0] === 'writing';
 
     if (!isWritingOnly) {
       for (const s of sources) {
@@ -846,88 +872,58 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       );
     }
 
-    const effectiveOptimizationMode = isCouncil
-      ? 'balanced'
-      : optimizationMode;
+    const effectiveOptimizationMode = isCouncil ? 'balanced' : optimizationMode;
     const effectiveModelKey =
       isCouncil && chatModelProvider.key.startsWith('sonar-')
         ? 'sonar-council'
         : chatModelProvider.key;
 
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        content: message,
-        message: {
-          messageId: messageId,
-          chatId: chatId!,
+    const handle = getMessageHandler(newMessage);
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
           content: message,
-        },
-        chatId: chatId!,
-        files: fileIds,
-        sources: Array.from(effectiveSources),
-        optimizationMode: effectiveOptimizationMode,
-        incognito,
-        history: rewrite
-          ? chatHistory.current.slice(
-              0,
-              messageIndex === -1 ? undefined : messageIndex,
-            )
-          : chatHistory.current,
-        chatModel: {
-          key: effectiveModelKey,
-          providerId: chatModelProvider.providerId,
-        },
-        embeddingModel: {
-          key: embeddingModelProvider.key,
-          providerId: embeddingModelProvider.providerId,
-        },
-        systemInstructions: instructionParts.join('\n\n') || null,
-      }),
-    });
+          message: {
+            messageId: messageId,
+            chatId: conversationId,
+            content: message,
+          },
+          chatId: conversationId,
+          files: fileIds,
+          sources: Array.from(effectiveSources),
+          optimizationMode: effectiveOptimizationMode,
+          incognito,
+          history: rewrite
+            ? chatHistory.current.slice(
+                0,
+                messageIndex === -1 ? undefined : messageIndex,
+              )
+            : chatHistory.current,
+          chatModel: {
+            key: effectiveModelKey,
+            providerId: chatModelProvider.providerId,
+          },
+          embeddingModel: {
+            key: embeddingModelProvider.key,
+            providerId: embeddingModelProvider.providerId,
+          },
+          systemInstructions: instructionParts.join('\n\n') || null,
+        }),
+      });
 
-    if (!res.body) throw new Error('No response body');
-
-    const reader = res.body?.getReader();
-    const decoder = new TextDecoder('utf-8');
-
-    let partialChunk = '';
-
-    const messageHandler = getMessageHandler(newMessage);
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-
-      partialChunk += decoder.decode(value, { stream: true });
-
-      try {
-        const rawMessages = partialChunk.split('\n').filter((m) => m.trim());
-        const parsed = rawMessages.map((m) => JSON.parse(m));
-        const coalesced: any[] = [];
-        for (const item of parsed) {
-          const prev = coalesced[coalesced.length - 1];
-          if (
-            prev &&
-            item.type === 'updateBlock' &&
-            prev.type === 'updateBlock' &&
-            prev.blockId === item.blockId
-          ) {
-            coalesced[coalesced.length - 1] = item;
-          } else {
-            coalesced.push(item);
-          }
-        }
-        for (const json of coalesced) {
-          messageHandler(json);
-        }
-        partialChunk = '';
-      } catch (error) {
-        console.warn('Incomplete JSON, waiting for next chunk...');
-      }
+      await consumeAnswer(res, handle);
+    } catch (error) {
+      await handle({
+        type: 'error',
+        data:
+          error instanceof Error
+            ? error.message
+            : 'The connection was interrupted. Please retry.',
+      });
     }
   };
 

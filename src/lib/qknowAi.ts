@@ -1,13 +1,18 @@
+import { readLines } from './readLines';
+import { getVercelOidcToken } from '@vercel/oidc';
 export interface QknowChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
 }
-
-/**
- * Built-in zero-config frontier LLM client powering Qknow Sonar, Qknow Labs,
- * Qknow Tasks briefings, and Qknow Pages editorial synthesis.
- */
-export const callQknowAi = async (
+export async function gatewayToken() {
+  if (process.env.AI_GATEWAY_API_KEY) return process.env.AI_GATEWAY_API_KEY;
+  try {
+    return await getVercelOidcToken();
+  } catch {
+    return null;
+  }
+}
+export async function callQknowAi(
   messages: QknowChatMessage[],
   opts?: {
     timeoutMs?: number;
@@ -15,73 +20,154 @@ export const callQknowAi = async (
     seed?: number;
     model?: string;
   },
-): Promise<string | null> => {
-  const timeoutMs = opts?.timeoutMs ?? 20000;
-
-  // 1. Prefer OpenAI directly when OPENAI_API_KEY is configured
-  if (process.env.OPENAI_API_KEY) {
-    try {
-      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+) {
+  const direct = process.env.OPENAI_API_KEY;
+  const token = direct || (await gatewayToken());
+  if (!token) return null;
+  try {
+    const res = await fetch(
+      direct
+        ? 'https://api.openai.com/v1/chat/completions'
+        : 'https://ai-gateway.vercel.sh/v1/chat/completions',
+      {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+          Authorization: 'Bearer ' + token,
         },
         body: JSON.stringify({
-          model: 'gpt-4o-mini',
+          model: direct
+            ? 'gpt-4o-mini'
+            : process.env.QKNOW_CHAT_MODEL || 'google/gemini-2.5-flash',
           messages,
           temperature: opts?.temperature ?? 0.35,
         }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const text = data?.choices?.[0]?.message?.content?.trim();
-        if (text && text.length > 15) return text;
-      }
-    } catch {
-      // fall through to built-in zero-key engine
-    }
+        signal: AbortSignal.timeout(opts?.timeoutMs ?? 30000),
+        cache: 'no-store',
+      },
+    );
+    if (!res.ok) return null;
+    const answer = (await res.json()).choices?.[0]?.message?.content;
+    return typeof answer === 'string' && answer.trim() ? answer.trim() : null;
+  } catch {
+    return null;
   }
+}
 
-  // 2. Built-in zero-key Qknow Sonar AI endpoint (clean payload without unsupported temperature/seed)
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const res = await fetch('https://text.pollinations.ai/openai', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Qknow/1.0',
-        },
-        body: JSON.stringify({
-          model: opts?.model || 'openai',
-          messages,
-        }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        const content = data?.choices?.[0]?.message?.content?.trim();
-        if (content && content.length >= 15) return content;
-        return null;
-      }
-
-      // If Pollinations returns a short cooldown (<= 7s), wait cleanly and retry once
-      if (attempt === 0 && (res.status === 402 || res.status === 429)) {
-        const errText = await res.text().catch(() => '');
-        const match = errText.match(/Retry after (\d+)s/i);
-        const waitSec = match ? parseInt(match[1], 10) : 99;
-        if (waitSec > 0 && waitSec <= 7) {
-          await new Promise((r) => setTimeout(r, (waitSec + 0.6) * 1000));
-          continue;
+export type ChatEndpoint = { endpoint: string; model: string; token: string };
+export class ModelResponseError extends Error {}
+export async function* streamQknowAnswer(
+  messages: QknowChatMessage[],
+  selected?: ChatEndpoint,
+) {
+  const direct = process.env.OPENAI_API_KEY;
+  const connection =
+    selected ||
+    (direct
+      ? {
+          endpoint: 'https://api.openai.com/v1',
+          model: 'gpt-4o-mini',
+          token: direct,
         }
+      : {
+          endpoint: 'https://ai-gateway.vercel.sh/v1',
+          model: process.env.QKNOW_CHAT_MODEL || 'google/gemini-2.5-flash',
+          token: await gatewayToken(),
+        });
+  if (!connection.token)
+    throw new ModelResponseError('This model needs a connected provider key.');
+  const call = (path: string, body: object) =>
+    fetch(connection.endpoint.replace(/\/$/, '') + '/' + path, {
+      method: 'POST',
+      redirect: 'error',
+      cache: 'no-store',
+      headers: {
+        Authorization: 'Bearer ' + connection.token,
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify({ model: connection.model, ...body, stream: true }),
+      signal: AbortSignal.timeout(110000),
+    });
+  let response: Response;
+  try {
+    response = await call('chat/completions', { messages });
+    if ([400, 404, 405, 422].includes(response.status)) {
+      const description = (await response.text()).slice(0, 3000);
+      if (
+        /responses(?: api| endpoint)|(?:use|use the|v1)\/responses|not a chat model/i.test(
+          description,
+        )
+      ) {
+        response = await call('responses', { input: messages });
       }
-      return null;
-    } catch {
-      return null;
+    }
+  } catch {
+    throw new ModelResponseError(
+      'The model service could not be reached. Please retry.',
+    );
+  }
+  if (!response.ok || !response.body) {
+    const reason =
+      response.status === 401 || response.status === 403
+        ? 'Check your provider key and model access.'
+        : response.status === 402
+          ? 'The provider requires credits for this model.'
+          : response.status === 429
+            ? 'The provider is busy or its rate limit was reached. Please retry shortly.'
+            : 'The model service could not complete this request. Try again or choose another model.';
+    throw new ModelResponseError(reason);
+  }
+  if (response.headers.get('content-type')?.includes('application/json')) {
+    const result = await response.json();
+    const answer =
+      result.choices?.[0]?.message?.content ||
+      result.output_text ||
+      result.output
+        ?.flatMap((item: any) => item.content || [])
+        .filter((part: any) => part.type === 'output_text')
+        .map((part: any) => part.text)
+        .join('');
+    if (typeof answer === 'string' && answer.trim()) {
+      yield answer;
+      return;
+    }
+    throw new ModelResponseError('The provider returned an empty answer.');
+  }
+  let written = false;
+  for await (const line of readLines(response.body)) {
+    if (!line.startsWith('data:')) continue;
+    const data = line.slice(5).trim();
+    if (data === '[DONE]') break;
+    const event = JSON.parse(data);
+    if (event.error || event.type === 'response.failed')
+      throw new ModelResponseError(
+        'The provider interrupted this answer. Please retry.',
+      );
+    if (
+      event.type === 'response.output_text.delta' &&
+      typeof event.delta === 'string'
+    ) {
+      written = true;
+      yield event.delta;
+      continue;
+    }
+    const delta = event.choices?.[0]?.delta;
+    const content =
+      typeof delta?.content === 'string'
+        ? delta.content
+        : Array.isArray(delta?.content)
+          ? delta.content
+              .map((p: any) => (p.type === 'text' ? p.text : ''))
+              .join('')
+          : '';
+    if (content) {
+      written = true;
+      yield content;
     }
   }
-
-  return null;
-};
+  if (!written)
+    throw new ModelResponseError(
+      'The provider returned an empty answer. Please retry or choose another model.',
+    );
+}

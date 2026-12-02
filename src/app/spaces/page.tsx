@@ -1,5 +1,6 @@
 'use client';
 
+import { accountStorage } from '@/lib/account/browser';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -172,7 +173,7 @@ const SpacesPage = () => {
   const handleSpaceSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selected || !spaceQuery.trim()) return;
-    localStorage.setItem(
+    accountStorage.setItem(
       'qknow_active_space',
       JSON.stringify({
         id: selected.id,
@@ -208,7 +209,7 @@ const SpacesPage = () => {
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover text-[13px] font-medium transition-colors self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover text-[13px] font-medium transition-colors self-start sm:self-auto"
           >
             <Plus size={16} />
             <span>New Space</span>
@@ -224,7 +225,7 @@ const SpacesPage = () => {
             [1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-24 rounded-2xl bg-light-secondary dark:bg-[#202222] animate-pulse"
+                className="h-24 rounded-2xl bg-light-secondary dark:bg-[#303030] animate-pulse"
               />
             ))
           ) : spaces.length === 0 ? (
@@ -242,8 +243,8 @@ const SpacesPage = () => {
                   className={cn(
                     'cursor-pointer rounded-2xl border p-4 transition-all',
                     isSelected
-                      ? 'bg-white dark:bg-[#202222] border-pplx-teal dark:border-pplx-cyan ring-2 ring-pplx-teal/15 dark:ring-pplx-cyan/15'
-                      : 'bg-white/70 dark:bg-[#202222]/70 border-light-200 dark:border-dark-200 hover:border-pplx-teal/50',
+                      ? 'bg-white dark:bg-[#303030] border-pplx-teal dark:border-pplx-cyan ring-2 ring-pplx-teal/15 dark:ring-pplx-cyan/15'
+                      : 'bg-white/70 dark:bg-[#303030]/70 border-light-200 dark:border-dark-200 hover:border-pplx-teal/50',
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -284,7 +285,7 @@ const SpacesPage = () => {
         {/* Right Active Space Detail Workspace */}
         <div className="lg:col-span-8">
           {selected ? (
-            <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-6 space-y-6">
+            <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-6 space-y-6">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-pplx-teal/12 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan">
@@ -304,7 +305,7 @@ const SpacesPage = () => {
               {/* Dedicated Space Search Box */}
               <form
                 onSubmit={handleSpaceSearch}
-                className="rounded-2xl bg-light-secondary/70 dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] p-3 focus-within:border-pplx-teal dark:focus-within:border-pplx-cyan transition-colors"
+                className="rounded-2xl bg-light-secondary/70 dark:bg-[#212121] border border-light-200 dark:border-[#424242] p-3 focus-within:border-pplx-teal dark:focus-within:border-pplx-cyan transition-colors"
               >
                 <label className="text-[11px] font-medium uppercase tracking-wider text-pplx-muted-light dark:text-pplx-muted-dark px-1">
                   Ask inside &ldquo;{selected.name}&rdquo;
@@ -324,7 +325,7 @@ const SpacesPage = () => {
                   <button
                     type="submit"
                     disabled={!spaceQuery.trim()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] text-[13px] font-medium disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] text-[13px] font-medium disabled:opacity-40"
                   >
                     <span>Ask</span>
                     <ArrowRight size={14} />
@@ -342,7 +343,7 @@ const SpacesPage = () => {
                   onChange={(e) => setEditInstr(e.target.value)}
                   rows={4}
                   placeholder="Specify tone, analytical framework, citation rigor, or output format for every thread in this Space..."
-                  className="w-full rounded-xl bg-light-secondary/50 dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] p-3 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                  className="w-full rounded-xl bg-light-secondary/50 dark:bg-[#212121] border border-light-200 dark:border-[#424242] p-3 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
                 />
               </div>
 
@@ -356,7 +357,7 @@ const SpacesPage = () => {
                   onChange={(e) => setEditUrls(e.target.value)}
                   rows={3}
                   placeholder="https://arxiv.org/list/cs.AI/recent&#10;https://www.sec.gov/edgar"
-                  className="w-full rounded-xl bg-light-secondary/50 dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] p-3 text-[13px] font-mono text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                  className="w-full rounded-xl bg-light-secondary/50 dark:bg-[#212121] border border-light-200 dark:border-[#424242] p-3 text-[13px] font-mono text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
                 />
                 {selected.pinnedUrls && selected.pinnedUrls.length > 0 && (
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -366,7 +367,7 @@ const SpacesPage = () => {
                         href={url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-light-secondary dark:bg-[#191A1A] border border-light-200 dark:border-dark-200 text-[12px] text-pplx-teal dark:text-pplx-cyan hover:underline max-w-[260px] truncate"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-light-secondary dark:bg-[#212121] border border-light-200 dark:border-dark-200 text-[12px] text-pplx-teal dark:text-pplx-cyan hover:underline max-w-[260px] truncate"
                       >
                         <ExternalLink size={11} className="shrink-0" />
                         <span className="truncate">{url}</span>
@@ -381,7 +382,7 @@ const SpacesPage = () => {
                   type="button"
                   disabled={saving}
                   onClick={handleSaveEdits}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover text-[13px] font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover text-[13px] font-medium transition-colors"
                 >
                   {savedNotice ? <Check size={15} /> : <Save size={15} />}
                   <span>
@@ -395,7 +396,7 @@ const SpacesPage = () => {
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-10 text-center text-pplx-muted-light dark:text-pplx-muted-dark">
+            <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-10 text-center text-pplx-muted-light dark:text-pplx-muted-dark">
               Select a Space or click <strong>New Space</strong> to begin.
             </div>
           )}
@@ -407,7 +408,7 @@ const SpacesPage = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4">
           <form
             onSubmit={handleCreateSpace}
-            className="w-full max-w-lg rounded-2xl bg-light-primary dark:bg-[#202222] border border-light-200 dark:border-dark-200 p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-lg rounded-2xl bg-light-primary dark:bg-[#303030] border border-light-200 dark:border-dark-200 p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-[18px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
@@ -416,7 +417,7 @@ const SpacesPage = () => {
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-lg text-pplx-muted-light hover:bg-light-secondary dark:hover:bg-[#2B2D2D]"
+                className="p-1.5 rounded-lg text-pplx-muted-light hover:bg-light-secondary dark:hover:bg-[#383838]"
               >
                 <X size={16} />
               </button>
@@ -432,7 +433,7 @@ const SpacesPage = () => {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="e.g., AI Frontier Research, Biotech Due Diligence"
-                className="w-full rounded-xl bg-white dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3 py-2 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                className="w-full rounded-xl bg-white dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3 py-2 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
               />
             </div>
 
@@ -445,7 +446,7 @@ const SpacesPage = () => {
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
                 placeholder="What is this research workspace focused on?"
-                className="w-full rounded-xl bg-white dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3 py-2 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                className="w-full rounded-xl bg-white dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3 py-2 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
               />
             </div>
 
@@ -458,7 +459,7 @@ const SpacesPage = () => {
                 value={newInstr}
                 onChange={(e) => setNewInstr(e.target.value)}
                 placeholder="Always cite primary sources, highlight quantitative benchmarks, and list key risks..."
-                className="w-full rounded-xl bg-white dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3 py-2 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                className="w-full rounded-xl bg-white dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3 py-2 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
               />
             </div>
 
@@ -471,7 +472,7 @@ const SpacesPage = () => {
                 value={newUrls}
                 onChange={(e) => setNewUrls(e.target.value)}
                 placeholder="https://arxiv.org"
-                className="w-full rounded-xl bg-white dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3 py-2 text-[13px] font-mono text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                className="w-full rounded-xl bg-white dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3 py-2 text-[13px] font-mono text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
               />
             </div>
 
@@ -486,7 +487,7 @@ const SpacesPage = () => {
               <button
                 type="submit"
                 disabled={creating || !newName.trim()}
-                className="px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] text-[13px] font-medium disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] text-[13px] font-medium disabled:opacity-50"
               >
                 {creating ? 'Creating...' : 'Create Space'}
               </button>

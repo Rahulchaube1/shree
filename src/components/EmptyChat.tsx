@@ -89,8 +89,8 @@ const EmptyChat = () => {
         <div className="flex flex-col items-center w-full">
           <div className="flex items-center gap-3 mb-6">
             <QknowMark size={38} />
-            <h1 className="text-[30px] sm:text-[36px] font-normal tracking-[-0.028em] text-pplx-ink dark:text-pplx-offwhite text-center leading-tight">
-              Where knowledge begins
+            <h1 className="q-search-title font-serif text-[40px] sm:text-[57px] font-normal tracking-[-0.028em] text-pplx-ink dark:text-pplx-offwhite text-center leading-tight">
+              What would you like to research?
             </h1>
           </div>
 
@@ -103,7 +103,7 @@ const EmptyChat = () => {
                 key={item.label}
                 type="button"
                 onClick={() => sendMessage(item.query)}
-                className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark bg-light-secondary/70 dark:bg-[#202222]/90 border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 hover:text-pplx-ink dark:hover:text-pplx-offwhite transition-all duration-150"
+                className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark bg-light-secondary/70 dark:bg-[#303030]/90 border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 hover:text-pplx-ink dark:hover:text-pplx-offwhite transition-all duration-150"
               >
                 <item.icon
                   size={13}
@@ -128,7 +128,7 @@ const EmptyChat = () => {
 
             <Link
               href="/finance"
-              className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark bg-light-secondary/70 dark:bg-[#202222]/90 border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 hover:text-pplx-ink dark:hover:text-pplx-offwhite transition-all duration-150"
+              className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark bg-light-secondary/70 dark:bg-[#303030]/90 border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 hover:text-pplx-ink dark:hover:text-pplx-offwhite transition-all duration-150"
             >
               <LineChart
                 size={13}

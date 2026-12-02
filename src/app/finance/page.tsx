@@ -1,5 +1,6 @@
 'use client';
 
+import { accountStorage } from '@/lib/account/browser';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -124,9 +125,9 @@ const FinancePage = () => {
   useEffect(() => {
     document.title = 'Finance — Qknow';
     try {
-      const savedWl = localStorage.getItem('qknow_finance_watchlist');
+      const savedWl = accountStorage.getItem('qknow_finance_watchlist');
       if (savedWl) setWatchlistSymbols(JSON.parse(savedWl));
-      const savedAlerts = localStorage.getItem('qknow_finance_alerts');
+      const savedAlerts = accountStorage.getItem('qknow_finance_alerts');
       if (savedAlerts) setAlerts(JSON.parse(savedAlerts));
     } catch {
       // ignore
@@ -205,7 +206,7 @@ const FinancePage = () => {
       height: 290,
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: isDark ? '#9A9E9E' : '#64645F',
+        textColor: isDark ? '#b4b4b4' : '#64645F',
       },
       grid: {
         vertLines: {
@@ -216,20 +217,20 @@ const FinancePage = () => {
         },
       },
       rightPriceScale: {
-        borderColor: isDark ? '#2E3131' : '#E5E5DF',
+        borderColor: isDark ? '#424242' : '#dedede',
       },
       timeScale: {
-        borderColor: isDark ? '#2E3131' : '#E5E5DF',
+        borderColor: isDark ? '#424242' : '#dedede',
         timeVisible: timeframe === '1D' || timeframe === '5D',
       },
     });
 
     const baselineSeries = chart.addSeries(BaselineSeries, {
       baseValue: { type: 'price', price: firstPrice },
-      topLineColor: isUp ? '#10B981' : '#20B8CD',
+      topLineColor: isUp ? '#10B981' : '#e8e8e8',
       topFillColor1: isUp
         ? 'rgba(16, 185, 129, 0.25)'
-        : 'rgba(32, 184, 205, 0.22)',
+        : 'rgba(238, 168, 128, 0.22)',
       topFillColor2: 'rgba(16, 185, 129, 0.0)',
       bottomLineColor: '#EF4444',
       bottomFillColor1: 'rgba(239, 68, 68, 0.0)',
@@ -274,7 +275,7 @@ const FinancePage = () => {
     setWatchlistSymbols((prev) => {
       const exists = prev.includes(sym);
       const next = exists ? prev.filter((x) => x !== sym) : [sym, ...prev];
-      localStorage.setItem('qknow_finance_watchlist', JSON.stringify(next));
+      accountStorage.setItem('qknow_finance_watchlist', JSON.stringify(next));
       toast.success(
         exists ? `Removed ${sym} from watchlist` : `Added ${sym} to watchlist`,
       );
@@ -295,7 +296,7 @@ const FinancePage = () => {
       ...alerts.filter((a) => a.symbol !== detail.quote.symbol),
     ];
     setAlerts(next);
-    localStorage.setItem('qknow_finance_alerts', JSON.stringify(next));
+    accountStorage.setItem('qknow_finance_alerts', JSON.stringify(next));
     setAlertTargetInput('');
     toast.success(
       `Alert set for ${detail.quote.symbol} ${direction} $${fmtPrice(val)}`,
@@ -305,7 +306,7 @@ const FinancePage = () => {
   const removeAlert = (sym: string) => {
     const next = alerts.filter((a) => a.symbol !== sym);
     setAlerts(next);
-    localStorage.setItem('qknow_finance_alerts', JSON.stringify(next));
+    accountStorage.setItem('qknow_finance_alerts', JSON.stringify(next));
   };
 
   const activeQuote = detail?.quote;
@@ -344,7 +345,7 @@ const FinancePage = () => {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search ticker (e.g. AAPL, TSLA)..."
-                className="pl-9 pr-3 py-2 w-56 sm:w-64 rounded-xl bg-white dark:bg-[#202222] border border-light-200 dark:border-dark-200 text-[13px] text-pplx-ink dark:text-pplx-offwhite placeholder:text-pplx-muted-light/70 focus:outline-none focus:border-pplx-teal dark:focus:border-pplx-cyan"
+                className="pl-9 pr-3 py-2 w-56 sm:w-64 rounded-xl bg-white dark:bg-[#303030] border border-light-200 dark:border-dark-200 text-[13px] text-pplx-ink dark:text-pplx-offwhite placeholder:text-pplx-muted-light/70 focus:outline-none focus:border-pplx-teal dark:focus:border-pplx-cyan"
               />
             </form>
             <button
@@ -354,7 +355,7 @@ const FinancePage = () => {
                 loadSymbol(selectedSymbol);
               }}
               title="Refresh live quotes"
-              className="p-2 rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-teal dark:hover:text-pplx-cyan transition-colors"
+              className="p-2 rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-teal dark:hover:text-pplx-cyan transition-colors"
             >
               <RefreshCw
                 size={16}
@@ -371,7 +372,7 @@ const FinancePage = () => {
           ? [1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="h-24 rounded-2xl bg-light-secondary dark:bg-[#202222] animate-pulse"
+                className="h-24 rounded-2xl bg-light-secondary dark:bg-[#303030] animate-pulse"
               />
             ))
           : indices.map((idx) => {
@@ -381,7 +382,7 @@ const FinancePage = () => {
                   key={idx.symbol}
                   type="button"
                   onClick={() => loadSymbol(idx.symbol)}
-                  className="text-left rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 p-4 transition-all"
+                  className="text-left rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 p-4 transition-all"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[12px] font-semibold text-pplx-muted-light dark:text-pplx-muted-dark">
@@ -420,7 +421,7 @@ const FinancePage = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
         {/* Interactive Chart & Fundamentals Card */}
         <div className="lg:col-span-8 space-y-6">
-          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-5">
+          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-5">
             {activeQuote ? (
               <>
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-light-200/70 dark:border-dark-200/70">
@@ -429,7 +430,7 @@ const FinancePage = () => {
                       <h2 className="text-[22px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
                         {activeQuote.shortName}
                       </h2>
-                      <span className="px-2 py-0.5 rounded-md bg-light-secondary dark:bg-[#2A2C2C] text-[12px] font-mono font-semibold text-pplx-ink dark:text-pplx-offwhite">
+                      <span className="px-2 py-0.5 rounded-md bg-light-secondary dark:bg-[#383838] text-[12px] font-mono font-semibold text-pplx-ink dark:text-pplx-offwhite">
                         {activeQuote.symbol}
                       </span>
                       {activeQuote.exchange && (
@@ -466,7 +467,7 @@ const FinancePage = () => {
                         'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium border transition-colors',
                         isWatched
                           ? 'bg-pplx-teal/12 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan border-pplx-teal/35'
-                          : 'bg-light-secondary dark:bg-[#2A2C2C] text-pplx-ink dark:text-pplx-offwhite border-light-200 dark:border-[#363939]',
+                          : 'bg-light-secondary dark:bg-[#383838] text-pplx-ink dark:text-pplx-offwhite border-light-200 dark:border-[#424242]',
                       )}
                     >
                       {isWatched ? (
@@ -481,7 +482,7 @@ const FinancePage = () => {
                       href={`/?q=${encodeURIComponent(
                         `${activeQuote.symbol} (${activeQuote.shortName}) stock earnings, valuation, bull and bear thesis analysis`,
                       )}`}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover text-[12.5px] font-medium transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover text-[12.5px] font-medium transition-colors"
                     >
                       <Sparkles size={13.5} />
                       <span>Ask Qknow AI Analysis</span>
@@ -492,7 +493,7 @@ const FinancePage = () => {
 
                 {/* Timeframe Switcher */}
                 <div className="flex items-center justify-between mt-4 mb-2">
-                  <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-light-secondary dark:bg-[#191A1A] border border-light-200 dark:border-[#2C2F2F]">
+                  <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-light-secondary dark:bg-[#212121] border border-light-200 dark:border-[#383838]">
                     {(['1D', '5D', '1M', '3M', '1Y'] as const).map((tf) => (
                       <button
                         key={tf}
@@ -501,7 +502,7 @@ const FinancePage = () => {
                         className={cn(
                           'px-2.5 py-1 rounded-md text-[12px] font-medium transition-colors',
                           timeframe === tf
-                            ? 'bg-white dark:bg-[#282B2B] text-pplx-teal dark:text-pplx-cyan shadow-sm'
+                            ? 'bg-white dark:bg-[#383838] text-pplx-teal dark:text-pplx-cyan shadow-sm'
                             : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite',
                         )}
                       >
@@ -519,7 +520,7 @@ const FinancePage = () => {
                 {/* Chart Mount */}
                 <div className="relative w-full min-h-[290px]">
                   {loadingDetail && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-white/50 dark:bg-[#202222]/50 z-10 rounded-xl">
+                    <div className="absolute inset-0 flex items-center justify-center bg-white/50 dark:bg-[#303030]/50 z-10 rounded-xl">
                       <RefreshCw
                         size={20}
                         className="animate-spin text-pplx-teal dark:text-pplx-cyan"
@@ -579,7 +580,7 @@ const FinancePage = () => {
                   ].map((m) => (
                     <div
                       key={m.label}
-                      className="rounded-xl bg-light-secondary/60 dark:bg-[#191A1A] border border-light-200/70 dark:border-dark-200/70 p-2.5"
+                      className="rounded-xl bg-light-secondary/60 dark:bg-[#212121] border border-light-200/70 dark:border-dark-200/70 p-2.5"
                     >
                       <p className="text-[11px] text-pplx-muted-light dark:text-pplx-muted-dark">
                         {m.label}
@@ -599,7 +600,7 @@ const FinancePage = () => {
           </div>
 
           {/* Live Market Heatmap */}
-          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-5">
+          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-5">
             <div className="flex items-center justify-between mb-3.5">
               <h3 className="text-[15.5px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
                 Live Market Heatmap
@@ -667,7 +668,7 @@ const FinancePage = () => {
         {/* Right Sidebar: Watchlist & Price Alerts */}
         <div className="lg:col-span-4 space-y-5">
           {/* Personal Watchlist */}
-          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-4">
+          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-4">
             <h3 className="text-[15px] font-semibold text-pplx-ink dark:text-pplx-offwhite mb-3">
               Personal Watchlist ({watchlistSymbols.length})
             </h3>
@@ -682,7 +683,7 @@ const FinancePage = () => {
                       'cursor-pointer flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-colors',
                       selectedSymbol === q.symbol
                         ? 'bg-pplx-teal/8 dark:bg-pplx-cyan/12 border-pplx-teal/40'
-                        : 'bg-light-secondary/50 dark:bg-[#191A1A] border-light-200/70 dark:border-dark-200 hover:border-pplx-teal/40',
+                        : 'bg-light-secondary/50 dark:bg-[#212121] border-light-200/70 dark:border-dark-200 hover:border-pplx-teal/40',
                     )}
                   >
                     <div className="min-w-0">
@@ -729,7 +730,7 @@ const FinancePage = () => {
           </div>
 
           {/* Target Price Alerts */}
-          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-4 space-y-3">
+          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Bell size={16} className="text-pplx-teal dark:text-pplx-cyan" />
               <h3 className="text-[15px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
@@ -745,12 +746,12 @@ const FinancePage = () => {
                   value={alertTargetInput}
                   onChange={(e) => setAlertTargetInput(e.target.value)}
                   placeholder={`Target for ${activeQuote.symbol}...`}
-                  className="flex-1 min-w-0 rounded-lg bg-light-secondary/60 dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3 py-1.5 text-[13px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                  className="flex-1 min-w-0 rounded-lg bg-light-secondary/60 dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3 py-1.5 text-[13px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
                 />
                 <button
                   type="button"
                   onClick={addAlert}
-                  className="px-3 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] text-[12.5px] font-medium shrink-0"
+                  className="px-3 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] text-[12.5px] font-medium shrink-0"
                 >
                   Set Alert
                 </button>
@@ -777,7 +778,7 @@ const FinancePage = () => {
                   return (
                     <div
                       key={al.symbol}
-                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-light-secondary/50 dark:bg-[#191A1A] border border-light-200/70 dark:border-dark-200"
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-light-secondary/50 dark:bg-[#212121] border border-light-200/70 dark:border-dark-200"
                     >
                       <div>
                         <div className="flex items-center gap-1.5">
@@ -810,7 +811,7 @@ const FinancePage = () => {
 
           {/* Live Ticker Financial News */}
           {detail?.news && detail.news.length > 0 && (
-            <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-4 space-y-3">
+            <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-[15px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
                   {activeQuote?.symbol} Live News
@@ -826,7 +827,7 @@ const FinancePage = () => {
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group block p-2.5 rounded-xl bg-light-secondary/50 dark:bg-[#191A1A] border border-light-200/70 dark:border-dark-200 hover:border-pplx-teal/50 transition-colors"
+                    className="group block p-2.5 rounded-xl bg-light-secondary/50 dark:bg-[#212121] border border-light-200/70 dark:border-dark-200 hover:border-pplx-teal/50 transition-colors"
                   >
                     <p className="text-[12.5px] font-medium text-pplx-ink dark:text-pplx-offwhite group-hover:text-pplx-teal dark:group-hover:text-pplx-cyan line-clamp-2 leading-snug">
                       {item.title}

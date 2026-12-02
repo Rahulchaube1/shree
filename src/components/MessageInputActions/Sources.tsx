@@ -86,7 +86,7 @@ const Sources = () => {
               'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[12px] font-medium focus:outline-none transition-colors duration-150',
               open || activeCount > 1 || (activeCount === 1 && sources[0] !== 'web')
                 ? 'bg-pplx-teal/10 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan'
-                : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#2A2C2C] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
+                : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#383838] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
             )}
           >
             <Globe className="h-[15px] w-[15px]" />
@@ -109,7 +109,7 @@ const Sources = () => {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.97 }}
                   transition={{ duration: 0.12, ease: 'easeOut' }}
-                  className="origin-top-right flex flex-col bg-white dark:bg-[#202222] border rounded-xl border-light-200 dark:border-dark-200 w-full p-1.5 shadow-xl shadow-black/10 dark:shadow-black/40"
+                  className="origin-top-right flex flex-col bg-white dark:bg-[#303030] border rounded-xl border-light-200 dark:border-dark-200 w-full p-1.5 shadow-xl shadow-black/10 dark:shadow-black/40"
                 >
                   <div className="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-pplx-muted-light dark:text-pplx-muted-dark">
                     Qknow Focus Sources
@@ -119,7 +119,7 @@ const Sources = () => {
                     return (
                       <div
                         key={i}
-                        className="flex flex-row items-center justify-between hover:bg-light-secondary dark:hover:bg-[#2A2C2C] rounded-lg py-2 px-2.5 cursor-pointer transition-colors"
+                        className="flex flex-row items-center justify-between hover:bg-light-secondary dark:hover:bg-[#383838] rounded-lg py-2 px-2.5 cursor-pointer transition-colors"
                         onClick={() => toggleSource(source.key, enabled)}
                       >
                         <div className="flex flex-row items-start gap-2.5 pr-3">
@@ -144,7 +144,7 @@ const Sources = () => {
                         </div>
                         <Switch
                           checked={enabled}
-                          className="group relative flex h-4 w-7 shrink-0 cursor-pointer rounded-full bg-light-200 dark:bg-[#343737] p-0.5 duration-200 ease-in-out focus:outline-none transition-colors data-[checked]:bg-pplx-teal dark:data-[checked]:bg-pplx-cyan"
+                          className="group relative flex h-4 w-7 shrink-0 cursor-pointer rounded-full bg-light-200 dark:bg-[#424242] p-0.5 duration-200 ease-in-out focus:outline-none transition-colors data-[checked]:bg-pplx-teal dark:data-[checked]:bg-pplx-cyan"
                         >
                           <span
                             aria-hidden="true"

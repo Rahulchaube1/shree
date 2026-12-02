@@ -1,221 +1,419 @@
 'use client';
-
-import { Check, Cpu, Loader2, Search } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
-import { useEffect, useMemo, useState } from 'react';
-import { MinimalProvider } from '@/lib/models/types';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, ChevronDown, KeyRound, Search, X } from 'lucide-react';
+import { accountStorage } from '@/lib/account/browser';
 import { useChat } from '@/lib/hooks/useChat';
-import { AnimatePresence, motion } from 'motion/react';
+import type { MinimalProvider } from '@/lib/models/types';
+import type { CatalogPage, Offer } from '@/lib/models/catalog/types';
 
-const ModelSelector = () => {
-  const [providers, setProviders] = useState<MinimalProvider[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const { setChatModelProvider, chatModelProvider } = useChat();
-
+const usd = (n: number) =>
+  '$' +
+  Number(n.toPrecision(4)).toLocaleString('en-US', {
+    maximumFractionDigits: 5,
+  });
+export default function ModelSelector() {
+  const { chatModelProvider: selected, setChatModelProvider } = useChat();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false),
+    [query, setQuery] = useState(''),
+    [price, setPrice] = useState(''),
+    [show, setShow] = useState('chat');
+  const [page, setPage] = useState<CatalogPage | null>(null),
+    [offset, setOffset] = useState(0),
+    [refresh, setRefresh] = useState(0);
+  const [busy, setBusy] = useState(false),
+    [problem, setProblem] = useState(''),
+    [providers, setProviders] = useState<MinimalProvider[]>([]);
+  const [connection, setConnection] = useState<Offer | null>(null),
+    [origin, setOrigin] = useState(''),
+    [key, setKey] = useState(''),
+    [saving, setSaving] = useState(false);
   useEffect(() => {
-    const loadProviders = async () => {
+    if (!open) return;
+    dialog.current?.showModal();
+    const c = new AbortController();
+    fetch('/api/providers', { signal: c.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v) => v && setProviders(v.providers))
+      .catch(() => {});
+    return () => c.abort();
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const c = new AbortController();
+    setBusy(true);
+    setProblem('');
+    const t = setTimeout(async () => {
       try {
-        setIsLoading(true);
-        const res = await fetch('/api/providers');
-        if (!res.ok) throw new Error('Failed to fetch providers');
-        const data: { providers: MinimalProvider[] } = await res.json();
-        setProviders(data.providers);
-      } catch (error) {
-        console.error('Error loading providers:', error);
+        const params = new URLSearchParams({
+          q: query,
+          price,
+          show,
+          offset: String(offset),
+        });
+        const r = await fetch('/api/model-catalog?' + params, {
+          signal: c.signal,
+        });
+        if (!r.ok) throw new Error('Could not load the live catalogs.');
+        setPage(await r.json());
+      } catch (e) {
+        if (!c.signal.aborted) {
+          setPage(null);
+          setProblem('Could not load the live catalogs.');
+        }
       } finally {
-        setIsLoading(false);
+        if (!c.signal.aborted) setBusy(false);
       }
+    }, 120);
+    return () => {
+      clearTimeout(t);
+      c.abort();
     };
-
-    loadProviders();
-  }, []);
-
-  const orderedProviders = useMemo(() => {
-    if (!chatModelProvider?.providerId) return providers;
-    const currentProviderIndex = providers.findIndex(
-      (p) => p.id === chatModelProvider.providerId,
-    );
-    if (currentProviderIndex === -1) return providers;
-
-    const selectedProvider = providers[currentProviderIndex];
-    const remainingProviders = providers.filter(
-      (_, index) => index !== currentProviderIndex,
-    );
-    return [selectedProvider, ...remainingProviders];
-  }, [providers, chatModelProvider]);
-
-  const activeModelName = useMemo(() => {
-    for (const p of providers) {
-      if (p.id === chatModelProvider?.providerId) {
-        const m = p.chatModels.find((cm) => cm.key === chatModelProvider.key);
-        if (m) return m.name;
-      }
+  }, [query, price, show, offset, refresh, open]);
+  useEffect(() => {
+    if (!connection) return;
+    const c = new AbortController();
+    setOrigin('');
+    setKey('');
+    fetch(
+      '/api/model-catalog?provider=' + encodeURIComponent(connection.provider),
+      { signal: c.signal },
+    )
+      .then((r) => r.json())
+      .then((v) => {
+        if (!c.signal.aborted) setOrigin(v.origin || '');
+      })
+      .catch(() => {});
+    return () => c.abort();
+  }, [connection]);
+  function select(id: string, model: string, name: string) {
+    setChatModelProvider({ providerId: id, key: model });
+    accountStorage.setItem('chatModelKey', model);
+    accountStorage.setItem('chatModelProviderId', id);
+    accountStorage.setItem('chatModelName', name);
+    dialog.current?.close();
+  }
+  async function connect(remove = false) {
+    if (!connection) return;
+    setSaving(true);
+    setProblem('');
+    try {
+      const r = await fetch('/api/model-catalog', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: connection.provider,
+          key: remove ? null : key,
+          origin,
+        }),
+      });
+      if (!r.ok) throw new Error((await r.json()).message);
+      setConnection(null);
+      setKey('');
+      setRefresh((n) => n + 1);
+      if (!remove)
+        select(
+          'catalog:' + connection.provider,
+          connection.key,
+          connection.name,
+        );
+      else if (selected.providerId === 'catalog:' + connection.provider)
+        select('everestq', 'sonar-pro', 'EverestQ Qknow');
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : 'Connection failed.');
+    } finally {
+      setSaving(false);
     }
-    return 'Sonar Pro';
-  }, [providers, chatModelProvider]);
-
-  const handleModelSelect = (providerId: string, modelKey: string) => {
-    setChatModelProvider({ providerId, key: modelKey });
-    localStorage.setItem('chatModelProviderId', providerId);
-    localStorage.setItem('chatModelKey', modelKey);
-  };
-
-  const filteredProviders = orderedProviders
-    .map((provider) => ({
-      ...provider,
-      chatModels: provider.chatModels.filter(
-        (model) =>
-          model.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          provider.name.toLowerCase().includes(searchQuery.toLowerCase()),
-      ),
-    }))
-    .filter((provider) => provider.chatModels.length > 0);
-
+  }
+  const label =
+    (typeof window !== 'undefined' &&
+      accountStorage.getItem('chatModelKey') === selected.key &&
+      accountStorage.getItem('chatModelName')) ||
+    (selected.providerId === 'everestq' ? 'EverestQ Qknow' : selected.key) ||
+    'EverestQ Qknow';
+  const own = providers
+    .flatMap((p) =>
+      p.chatModels.map((m) => ({ ...m, service: p.name, id: p.id })),
+    )
+    .filter((m) =>
+      (m.name + ' ' + m.service).toLowerCase().includes(query.toLowerCase()),
+    );
   return (
-    <Popover className="relative">
-      {({ open, close }) => (
-        <>
-          <PopoverButton
-            type="button"
-            title={`Model: ${activeModelName}`}
-            className={cn(
-              'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[12px] font-medium focus:outline-none transition-colors duration-150',
-              open
-                ? 'bg-pplx-teal/10 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan'
-                : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#2A2C2C] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
-            )}
+    <>
+      <button
+        type="button"
+        className="q-model-trigger"
+        aria-label={'Choose model, ' + label}
+        title={label}
+        onClick={() => {
+          setOpen(true);
+          setConnection(null);
+          setOffset(0);
+        }}
+      >
+        <span>{label}</span>
+        <ChevronDown size={14} />
+      </button>
+      {open &&
+        createPortal(
+          <dialog
+            ref={dialog}
+            className="q-model-dialog"
+            aria-labelledby="q-model-heading"
+            onClose={() => {
+              setOpen(false);
+              setKey('');
+              setConnection(null);
+            }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) dialog.current?.close();
+            }}
           >
-            <Cpu size={14.5} className="text-pplx-teal dark:text-pplx-cyan shrink-0" />
-            <span className="hidden md:inline max-w-[110px] truncate">
-              {activeModelName}
-            </span>
-          </PopoverButton>
-
-          <AnimatePresence>
-            {open && (
-              <PopoverPanel
-                className="absolute z-30 mt-2 w-[260px] sm:w-[295px] right-0"
-                static
-              >
-                <motion.div
-                  initial={{ opacity: 0, y: -4, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.97 }}
-                  transition={{ duration: 0.12, ease: 'easeOut' }}
-                  className="origin-top-right bg-white dark:bg-[#202222] max-h-[340px] border rounded-xl border-light-200 dark:border-dark-200 w-full flex flex-col shadow-xl shadow-black/10 dark:shadow-black/40 overflow-hidden"
+            <div className="q-model-sheet">
+              <header>
+                <h2 id="q-model-heading">
+                  {connection ? 'Connect ' + connection.service : 'Models'}
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Close models"
+                  onClick={() => dialog.current?.close()}
                 >
-                  <div className="p-2 border-b border-light-200 dark:border-dark-200">
-                    <div className="relative">
-                      <Search
-                        size={14}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-pplx-muted-light dark:text-pplx-muted-dark"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Search models..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 bg-light-secondary dark:bg-[#191A1A] rounded-lg text-xs text-pplx-ink dark:text-pplx-offwhite placeholder:text-pplx-muted-light dark:placeholder:text-pplx-muted-dark focus:outline-none border border-transparent focus:border-pplx-teal/40 dark:focus:border-pplx-cyan/40 transition-colors"
-                      />
-                    </div>
+                  <X size={20} />
+                </button>
+              </header>
+              {connection ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    connect();
+                  }}
+                  className="q-key-form"
+                >
+                  <p>
+                    Your key will be sent to{' '}
+                    <strong>{origin || connection.service}</strong> when you use
+                    this provider. Its pricing and access limits apply.
+                  </p>
+                  <label>
+                    Provider API key
+                    <input
+                      type="password"
+                      autoComplete="off"
+                      value={key}
+                      onChange={(e) => setKey(e.target.value)}
+                      required
+                      minLength={8}
+                    />
+                  </label>
+                  <div className="q-model-buttons">
+                    <button type="button" onClick={() => setConnection(null)}>
+                      Back
+                    </button>
+                    {connection.access === 'ready' && (
+                      <button
+                        type="button"
+                        onClick={() => connect(true)}
+                        disabled={saving}
+                      >
+                        Remove key
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={saving || !origin || key.trim().length < 8}
+                    >
+                      Save and use model
+                    </button>
                   </div>
-
-                  <div className="max-h-[270px] overflow-y-auto">
-                    {isLoading ? (
-                      <div className="flex items-center justify-center py-12">
-                        <Loader2
-                          className="animate-spin text-pplx-teal dark:text-pplx-cyan"
-                          size={20}
-                        />
-                      </div>
-                    ) : filteredProviders.length === 0 ? (
-                      <div className="text-center py-10 px-4 text-pplx-muted-light dark:text-pplx-muted-dark text-xs">
-                        {searchQuery
-                          ? 'No matching models'
-                          : 'No chat models configured'}
-                      </div>
+                </form>
+              ) : (
+                <>
+                  <label className="q-model-search">
+                    <Search size={17} />
+                    <input
+                      autoFocus
+                      type="search"
+                      placeholder="Search models or providers"
+                      aria-label="Search models or providers"
+                      value={query}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        setOffset(0);
+                      }}
+                    />
+                  </label>
+                  <div className="q-model-filters">
+                    <select
+                      aria-label="Model access"
+                      value={show}
+                      onChange={(e) => {
+                        setShow(e.target.value);
+                        setOffset(0);
+                      }}
+                    >
+                      <option value="chat">Chat models</option>
+                      <option value="ready">Ready to use</option>
+                      <option value="all">All model types</option>
+                    </select>
+                    <select
+                      aria-label="Pricing"
+                      value={price}
+                      onChange={(e) => {
+                        setPrice(e.target.value);
+                        setOffset(0);
+                      }}
+                    >
+                      <option value="">All prices</option>
+                      <option>Free</option>
+                      <option>Paid</option>
+                      <option>Variable</option>
+                    </select>
+                  </div>
+                  <div className="q-model-list" aria-busy={busy}>
+                    {offset === 0 &&
+                      !price &&
+                      own.map((m) => (
+                        <button
+                          type="button"
+                          className="q-model-row"
+                          key={m.id + '/' + m.key}
+                          onClick={() => select(m.id, m.key, m.name)}
+                        >
+                          <span>
+                            <strong>{m.name}</strong>
+                            <small>{m.service}</small>
+                          </span>
+                          {selected.providerId === m.id &&
+                          selected.key === m.key ? (
+                            <Check size={16} />
+                          ) : (
+                            <small>Use</small>
+                          )}
+                        </button>
+                      ))}
+                    {busy ? (
+                      <p role="status">Loading models…</p>
                     ) : (
-                      <div className="flex flex-col py-1">
-                        {filteredProviders.map((provider, providerIndex) => (
-                          <div key={provider.id}>
-                            <div className="px-3 py-1.5 sticky top-0 bg-white/95 dark:bg-[#202222]/95 backdrop-blur-sm">
-                              <p className="text-[10.5px] font-semibold text-pplx-muted-light dark:text-pplx-muted-dark uppercase tracking-wider">
-                                {provider.name}
-                              </p>
-                            </div>
-
-                            <div className="flex flex-col px-1.5 pb-1.5 space-y-0.5">
-                              {provider.chatModels.map((model) => {
-                                const isSelected =
-                                  chatModelProvider?.providerId ===
-                                    provider.id &&
-                                  chatModelProvider?.key === model.key;
-                                return (
-                                  <button
-                                    key={model.key}
-                                    onClick={() => {
-                                      handleModelSelect(provider.id, model.key);
-                                      close();
-                                    }}
-                                    type="button"
-                                    className={cn(
-                                      'px-2.5 py-2 flex items-center justify-between text-start duration-150 cursor-pointer transition rounded-lg group',
-                                      isSelected
-                                        ? 'bg-pplx-teal/10 dark:bg-pplx-cyan/15'
-                                        : 'hover:bg-light-secondary dark:hover:bg-[#2A2C2C]',
-                                    )}
-                                  >
-                                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                                      <Cpu
-                                        size={14}
-                                        className={cn(
-                                          'shrink-0',
-                                          isSelected
-                                            ? 'text-pplx-teal dark:text-pplx-cyan'
-                                            : 'text-pplx-muted-light dark:text-pplx-muted-dark',
-                                        )}
-                                      />
-                                      <p
-                                        className={cn(
-                                          'text-[12.5px] truncate',
-                                          isSelected
-                                            ? 'text-pplx-teal dark:text-pplx-cyan font-medium'
-                                            : 'text-pplx-ink dark:text-pplx-offwhite',
-                                        )}
-                                      >
-                                        {model.name}
-                                      </p>
-                                    </div>
-                                    {isSelected && (
-                                      <Check
-                                        size={14}
-                                        className="text-pplx-teal dark:text-pplx-cyan shrink-0 ml-2"
-                                      />
-                                    )}
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            {providerIndex < filteredProviders.length - 1 && (
-                              <div className="h-px bg-light-200 dark:bg-dark-200 mx-2 my-1" />
-                            )}
-                          </div>
-                        ))}
-                      </div>
+                      page?.items.map((m) => (
+                        <div className="q-offer" key={m.provider + '/' + m.key}>
+                          {m.access === 'external' ? (
+                            <a
+                              className="q-model-row"
+                              href={m.site}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <span>
+                                <strong>{m.name}</strong>
+                                <small>
+                                  {m.service} · {m.kind} · {m.price}
+                                </small>
+                              </span>
+                              <small>Provider site ↗</small>
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              className="q-model-row"
+                              onClick={() =>
+                                m.access === 'ready'
+                                  ? select(
+                                      'catalog:' + m.provider,
+                                      m.key,
+                                      m.name,
+                                    )
+                                  : setConnection(m)
+                              }
+                            >
+                              <span>
+                                <strong>{m.name}</strong>
+                                <small>
+                                  {m.service} · {m.price}
+                                  {m.input != null &&
+                                  m.output != null &&
+                                  m.price === 'Paid'
+                                    ? ' · ' +
+                                      usd(m.input) +
+                                      ' in / ' +
+                                      usd(m.output) +
+                                      ' out per 1M tokens'
+                                    : ''}
+                                </small>
+                              </span>
+                              {selected.providerId ===
+                                'catalog:' + m.provider &&
+                              selected.key === m.key ? (
+                                <Check size={16} />
+                              ) : (
+                                <small>
+                                  {m.access === 'ready' ? 'Use' : 'Connect key'}
+                                </small>
+                              )}
+                            </button>
+                          )}
+                          {m.access === 'ready' && m.provider !== 'gateway' && (
+                            <button
+                              type="button"
+                              aria-label={'Manage ' + m.service + ' key'}
+                              onClick={() => setConnection(m)}
+                            >
+                              <KeyRound size={15} />
+                            </button>
+                          )}
+                        </div>
+                      ))
+                    )}
+                    {!busy && page?.total === 0 && (!own.length || price) && (
+                      <p>No models match these filters.</p>
                     )}
                   </div>
-                </motion.div>
-              </PopoverPanel>
-            )}
-          </AnimatePresence>
-        </>
-      )}
-    </Popover>
+                  {page && (
+                    <footer>
+                      <span>
+                        {page.total.toLocaleString()} provider listings
+                      </span>
+                      <div>
+                        <button
+                          type="button"
+                          disabled={offset === 0 || busy}
+                          onClick={() => setOffset((n) => Math.max(0, n - 60))}
+                        >
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          disabled={offset + 60 >= page.total || busy}
+                          onClick={() => setOffset((n) => n + 60)}
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </footer>
+                  )}
+                  {!!page?.offline.length && (
+                    <p className="q-model-status">
+                      Catalog refresh unavailable for {page.offline.join(', ')}.
+                    </p>
+                  )}
+                </>
+              )}
+              {problem && (
+                <p role="alert" className="q-model-status">
+                  {problem}{' '}
+                  <button
+                    type="button"
+                    onClick={() => setRefresh((n) => n + 1)}
+                  >
+                    Retry
+                  </button>
+                </p>
+              )}
+            </div>
+          </dialog>,
+          document.body,
+        )}
+    </>
   );
-};
-
-export default ModelSelector;
+}

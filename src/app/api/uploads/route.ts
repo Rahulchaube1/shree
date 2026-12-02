@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import ModelRegistry from '@/lib/models/registry';
-import UploadManager from '@/lib/uploads/manager';
+import UploadManager, {InvalidUpload} from '@/lib/uploads/manager';
 
 export async function POST(req: Request) {
   try {
     const formData = await req.formData();
 
     const files = formData.getAll('files') as File[];
+    if(!files.length || files.some(f=>typeof f === "string")) return NextResponse.json({message:"Choose a document."},{status:400});
     const embeddingModel = formData.get('embedding_model_key') as string;
     const embeddingModelProvider = formData.get('embedding_model_provider_id') as string;
 
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const registry = new ModelRegistry();
+    const registry = await ModelRegistry.load();
 
     const model = await registry.loadEmbeddingModel(embeddingModelProvider, embeddingModel);
     
@@ -31,7 +32,8 @@ export async function POST(req: Request) {
       files: processedFiles,
     });
   } catch (error) {
-    console.error('Error uploading file:', error);
+    if(error instanceof InvalidUpload) return NextResponse.json({message:error.message},{status:400});
+    console.error('Error uploading file:', error instanceof Error?error.name:'upload failed');
     return NextResponse.json(
       { message: 'An error has occurred.' },
       { status: 500 },

@@ -172,7 +172,7 @@ const TasksPage = () => {
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover text-[13px] font-medium transition-colors self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover text-[13px] font-medium transition-colors self-start sm:self-auto"
           >
             <Plus size={16} />
             <span>New Task Monitor</span>
@@ -186,7 +186,7 @@ const TasksPage = () => {
           [1, 2].map((i) => (
             <div
               key={i}
-              className="h-44 rounded-2xl bg-light-secondary dark:bg-[#202222] animate-pulse"
+              className="h-44 rounded-2xl bg-light-secondary dark:bg-[#303030] animate-pulse"
             />
           ))
         ) : tasks.length === 0 ? (
@@ -201,7 +201,7 @@ const TasksPage = () => {
             return (
               <div
                 key={task.id}
-                className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-5 space-y-4"
+                className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-5 space-y-4"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="space-y-1 min-w-0">
@@ -209,7 +209,7 @@ const TasksPage = () => {
                       <h2 className="text-[17px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
                         {task.title}
                       </h2>
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-medium uppercase tracking-wider bg-light-secondary dark:bg-[#2B2D2D] text-pplx-muted-light dark:text-pplx-muted-dark">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-medium uppercase tracking-wider bg-light-secondary dark:bg-[#383838] text-pplx-muted-light dark:text-pplx-muted-dark">
                         {task.frequency}
                       </span>
                       <span
@@ -238,7 +238,7 @@ const TasksPage = () => {
                       type="button"
                       disabled={isRunning}
                       onClick={() => handleRunNow(task)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover text-[12.5px] font-medium transition-colors disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover text-[12.5px] font-medium transition-colors disabled:opacity-50"
                     >
                       {isRunning ? (
                         <Loader2 size={14} className="animate-spin" />
@@ -269,7 +269,7 @@ const TasksPage = () => {
 
                 {/* Live Briefing Output */}
                 {task.lastResult ? (
-                  <div className="rounded-xl bg-light-secondary/65 dark:bg-[#191A1A] border border-light-200/80 dark:border-dark-200/80 p-4 space-y-3">
+                  <div className="rounded-xl bg-light-secondary/65 dark:bg-[#212121] border border-light-200/80 dark:border-dark-200/80 p-4 space-y-3">
                     <Markdown className="pplx-prose text-[13.5px] max-w-none">
                       {task.lastResult}
                     </Markdown>
@@ -281,7 +281,7 @@ const TasksPage = () => {
                             href={src.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#202222] border border-light-200 dark:border-dark-200 text-[11.5px] text-pplx-teal dark:text-pplx-cyan hover:underline max-w-[240px] truncate"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#303030] border border-light-200 dark:border-dark-200 text-[11.5px] text-pplx-teal dark:text-pplx-cyan hover:underline max-w-[240px] truncate"
                           >
                             <span className="font-semibold">[{i + 1}]</span>
                             <span className="truncate">{src.title}</span>
@@ -292,7 +292,7 @@ const TasksPage = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="rounded-xl bg-light-secondary/40 dark:bg-[#191A1A]/60 border border-dashed border-light-200 dark:border-dark-200 px-4 py-3 text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark">
+                  <div className="rounded-xl bg-light-secondary/40 dark:bg-[#212121]/60 border border-dashed border-light-200 dark:border-dark-200 px-4 py-3 text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark">
                     Click <strong>Run Now</strong> to pull a fresh live briefing
                     from verified web sources.
                   </div>
@@ -308,7 +308,7 @@ const TasksPage = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4">
           <form
             onSubmit={handleCreate}
-            className="w-full max-w-lg rounded-2xl bg-light-primary dark:bg-[#202222] border border-light-200 dark:border-dark-200 p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-lg rounded-2xl bg-light-primary dark:bg-[#303030] border border-light-200 dark:border-dark-200 p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-[18px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
@@ -317,7 +317,7 @@ const TasksPage = () => {
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="p-1.5 rounded-lg text-pplx-muted-light hover:bg-light-secondary dark:hover:bg-[#2B2D2D]"
+                className="p-1.5 rounded-lg text-pplx-muted-light hover:bg-light-secondary dark:hover:bg-[#383838]"
               >
                 <X size={16} />
               </button>
@@ -333,7 +333,7 @@ const TasksPage = () => {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Daily AI Hardware & GPU Brief"
-                className="w-full rounded-xl bg-white dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3 py-2 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                className="w-full rounded-xl bg-white dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3 py-2 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
               />
             </div>
 
@@ -347,7 +347,7 @@ const TasksPage = () => {
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="Latest breakthroughs in AI inference chips, Nvidia Blackwell supply, and open weights models"
-                className="w-full rounded-xl bg-white dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3 py-2 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                className="w-full rounded-xl bg-white dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3 py-2 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
               />
             </div>
 
@@ -359,7 +359,7 @@ const TasksPage = () => {
                 <select
                   value={frequency}
                   onChange={(e) => setFrequency(e.target.value)}
-                  className="w-full rounded-xl bg-white dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3 py-2 text-[13px] text-pplx-ink dark:text-pplx-offwhite"
+                  className="w-full rounded-xl bg-white dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3 py-2 text-[13px] text-pplx-ink dark:text-pplx-offwhite"
                 >
                   <option value="hourly">Hourly</option>
                   <option value="daily">Daily</option>
@@ -375,7 +375,7 @@ const TasksPage = () => {
                   onChange={(e) =>
                     setSourceFocus(e.target.value as 'web' | 'academic')
                   }
-                  className="w-full rounded-xl bg-white dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3 py-2 text-[13px] text-pplx-ink dark:text-pplx-offwhite"
+                  className="w-full rounded-xl bg-white dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3 py-2 text-[13px] text-pplx-ink dark:text-pplx-offwhite"
                 >
                   <option value="web">Live Web &amp; News</option>
                   <option value="academic">Academic &amp; arXiv</option>
@@ -394,7 +394,7 @@ const TasksPage = () => {
               <button
                 type="submit"
                 disabled={creating || !title.trim() || !prompt.trim()}
-                className="px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] text-[13px] font-medium disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] text-[13px] font-medium disabled:opacity-50"
               >
                 {creating ? 'Creating...' : 'Create Task'}
               </button>

@@ -29,7 +29,7 @@ const SmallNewsCard = ({ item }: { item: Discover }) => {
   return (
     <Link
       href={`/?q=${encodeURIComponent(`Summary: ${item.url}`)}`}
-      className="rounded-2xl overflow-hidden bg-white dark:bg-[#202222] border border-light-200 dark:border-dark-200 hover:border-light-300 dark:hover:border-dark-300 transition-all duration-200 group flex flex-col"
+      className="rounded-2xl overflow-hidden bg-white dark:bg-[#303030] border border-light-200 dark:border-dark-200 hover:border-light-300 dark:hover:border-dark-300 transition-all duration-200 group flex flex-col"
     >
       <div className="relative aspect-[16/10] overflow-hidden bg-light-secondary dark:bg-dark-200">
         <img

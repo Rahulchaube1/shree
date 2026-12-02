@@ -2,17 +2,17 @@ import type { Config } from 'tailwindcss';
 import type { DefaultColors } from 'tailwindcss/types/generated/colors';
 
 const themeDark = (_colors: DefaultColors) => ({
-  50: '#191A1A',
-  100: '#202222',
-  200: '#2D2F2F',
-  300: '#3D4040',
+  50: '#212121',
+  100: '#303030',
+  200: '#424242',
+  300: '#626262',
 });
 
 const themeLight = (_colors: DefaultColors) => ({
-  50: '#FCFCF9',
-  100: '#F3F3EE',
-  200: '#E5E5DD',
-  300: '#D1D1C7',
+  50: '#ffffff',
+  100: '#f5f5f5',
+  200: '#dedede',
+  300: '#bdbdbd',
 });
 
 const config: Config = {
@@ -25,19 +25,7 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
-        serif: [
-          'PP Editorial',
-          'var(--font-instrument-serif)',
-          'Georgia',
-          'serif',
-        ],
-        mono: [
-          'var(--font-jetbrains-mono)',
-          'ui-monospace',
-          'SFMono-Regular',
-          'monospace',
-        ],
+        sans: ['var(--eq-sans)'], serif: ['var(--eq-serif)'], mono: ['var(--eq-mono)'],
       },
       borderColor: ({ colors }) => ({
         light: themeLight(colors),
@@ -59,14 +47,14 @@ const config: Config = {
             ...colorsLight,
           },
           pplx: {
-            teal: '#20808D',
-            'teal-hover': '#196C77',
-            cyan: '#20B8CD',
-            'cyan-hover': '#1AA3B7',
-            ink: '#13343B',
-            offwhite: '#ECECE9',
-            'muted-dark': '#8D9191',
-            'muted-light': '#646868',
+            teal: '#242424',
+            'teal-hover': '#111111',
+            cyan: '#e8e8e8',
+            'cyan-hover': '#ececec',
+            ink: '#171717',
+            offwhite: '#f4f4f4',
+            'muted-dark': '#b4b4b4',
+            'muted-light': '#676767',
           },
         };
       },

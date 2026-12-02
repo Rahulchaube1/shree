@@ -36,7 +36,7 @@ const Optimization = () => {
 
   return (
     <div
-      className="inline-flex items-center p-0.5 rounded-xl bg-light-secondary dark:bg-[#191A1A] border border-light-200/80 dark:border-[#2C2F2F]"
+      className="inline-flex items-center p-0.5 rounded-xl bg-light-secondary dark:bg-[#212121] border border-light-200/80 dark:border-[#383838]"
       role="tablist"
       aria-label="Search mode"
     >
@@ -54,7 +54,7 @@ const Optimization = () => {
             className={cn(
               'inline-flex items-center gap-1 px-2 py-1.5 rounded-[10px] text-[12px] font-medium transition-all duration-150',
               active
-                ? 'bg-white dark:bg-[#282B2B] text-pplx-teal dark:text-pplx-cyan shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-pplx-teal/25 dark:border-pplx-cyan/25'
+                ? 'bg-white dark:bg-[#383838] text-pplx-teal dark:text-pplx-cyan shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-pplx-teal/25 dark:border-pplx-cyan/25'
                 : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite border border-transparent',
             )}
           >

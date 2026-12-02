@@ -5,15 +5,15 @@ const MessageBoxLoading = () => {
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className="h-[74px] rounded-xl bg-light-secondary dark:bg-[#202222] border border-light-200 dark:border-dark-200"
+            className="h-[74px] rounded-xl bg-light-secondary dark:bg-[#303030] border border-light-200 dark:border-dark-200"
           />
         ))}
       </div>
       <div className="space-y-2.5 pt-2">
-        <div className="h-3 rounded-full w-full bg-light-secondary dark:bg-[#252727]" />
-        <div className="h-3 rounded-full w-11/12 bg-light-secondary dark:bg-[#252727]" />
-        <div className="h-3 rounded-full w-9/12 bg-light-secondary dark:bg-[#252727]" />
-        <div className="h-3 rounded-full w-10/12 bg-light-secondary dark:bg-[#252727]" />
+        <div className="h-3 rounded-full w-full bg-light-secondary dark:bg-[#383838]" />
+        <div className="h-3 rounded-full w-11/12 bg-light-secondary dark:bg-[#383838]" />
+        <div className="h-3 rounded-full w-9/12 bg-light-secondary dark:bg-[#383838]" />
+        <div className="h-3 rounded-full w-10/12 bg-light-secondary dark:bg-[#383838]" />
       </div>
     </div>
   );

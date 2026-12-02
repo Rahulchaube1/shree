@@ -1,5 +1,6 @@
 'use client';
 
+import { accountStorage } from '@/lib/account/browser';
 import {
   SelectUIConfigField,
   StringUIConfigField,
@@ -39,7 +40,7 @@ const SettingsSelect = ({
     setValue(newValue);
     try {
       if (field.scope === 'client') {
-        localStorage.setItem(field.key, newValue);
+        accountStorage.setItem(field.key, newValue);
         if (field.key === 'theme') {
           setTheme(newValue);
         }
@@ -64,7 +65,7 @@ const SettingsSelect = ({
   };
 
   return (
-    <section className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-4 lg:p-5 transition-colors">
+    <section className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-4 lg:p-5 transition-colors">
       <div className="space-y-3">
         <div>
           <h4 className="text-[13.5px] font-medium text-pplx-ink dark:text-pplx-offwhite">
@@ -108,7 +109,7 @@ const SettingsInput = ({
     setValue(newValue);
     try {
       if (field.scope === 'client') {
-        localStorage.setItem(field.key, newValue);
+        accountStorage.setItem(field.key, newValue);
         emitClientConfigChanged();
       } else {
         const res = await fetch('/api/config', {
@@ -130,7 +131,7 @@ const SettingsInput = ({
   };
 
   return (
-    <section className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-4 lg:p-5 transition-colors">
+    <section className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-4 lg:p-5 transition-colors">
       <div className="space-y-3">
         <div>
           <h4 className="text-[13.5px] font-medium text-pplx-ink dark:text-pplx-offwhite">
@@ -145,7 +146,7 @@ const SettingsInput = ({
             value={value ?? field.default ?? ''}
             onChange={(event) => setValue(event.target.value)}
             onBlur={(event) => handleSave(event.target.value)}
-            className="w-full rounded-lg border border-light-200 dark:border-dark-200 bg-light-primary dark:bg-[#191A1A] px-3.5 py-2.5 pr-10 text-[13px] text-pplx-ink dark:text-pplx-offwhite placeholder:text-pplx-muted-light/70 dark:placeholder:text-pplx-muted-dark/70 focus-visible:outline-none focus-visible:border-pplx-teal dark:focus-visible:border-pplx-cyan transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg border border-light-200 dark:border-dark-200 bg-light-primary dark:bg-[#212121] px-3.5 py-2.5 pr-10 text-[13px] text-pplx-ink dark:text-pplx-offwhite placeholder:text-pplx-muted-light/70 dark:placeholder:text-pplx-muted-dark/70 focus-visible:outline-none focus-visible:border-pplx-teal dark:focus-visible:border-pplx-cyan transition-colors disabled:cursor-not-allowed disabled:opacity-60"
             placeholder={field.placeholder}
             type="text"
             disabled={loading}
@@ -179,7 +180,7 @@ const SettingsTextarea = ({
     setValue(newValue);
     try {
       if (field.scope === 'client') {
-        localStorage.setItem(field.key, newValue);
+        accountStorage.setItem(field.key, newValue);
         emitClientConfigChanged();
       } else {
         const res = await fetch('/api/config', {
@@ -201,7 +202,7 @@ const SettingsTextarea = ({
   };
 
   return (
-    <section className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-4 lg:p-5 transition-colors">
+    <section className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-4 lg:p-5 transition-colors">
       <div className="space-y-3">
         <div>
           <h4 className="text-[13.5px] font-medium text-pplx-ink dark:text-pplx-offwhite">
@@ -216,7 +217,7 @@ const SettingsTextarea = ({
             value={value ?? field.default ?? ''}
             onChange={(event) => setValue(event.target.value)}
             onBlur={(event) => handleSave(event.target.value)}
-            className="w-full rounded-lg border border-light-200 dark:border-dark-200 bg-light-primary dark:bg-[#191A1A] px-3.5 py-2.5 pr-10 text-[13px] text-pplx-ink dark:text-pplx-offwhite placeholder:text-pplx-muted-light/70 dark:placeholder:text-pplx-muted-dark/70 focus-visible:outline-none focus-visible:border-pplx-teal dark:focus-visible:border-pplx-cyan transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg border border-light-200 dark:border-dark-200 bg-light-primary dark:bg-[#212121] px-3.5 py-2.5 pr-10 text-[13px] text-pplx-ink dark:text-pplx-offwhite placeholder:text-pplx-muted-light/70 dark:placeholder:text-pplx-muted-dark/70 focus-visible:outline-none focus-visible:border-pplx-teal dark:focus-visible:border-pplx-cyan transition-colors disabled:cursor-not-allowed disabled:opacity-60"
             placeholder={field.placeholder}
             rows={4}
             disabled={loading}
@@ -250,7 +251,7 @@ const SettingsSwitch = ({
     setValue(newValue);
     try {
       if (field.scope === 'client') {
-        localStorage.setItem(field.key, String(newValue));
+        accountStorage.setItem(field.key, String(newValue));
         emitClientConfigChanged();
       } else {
         const res = await fetch('/api/config', {
@@ -274,7 +275,7 @@ const SettingsSwitch = ({
   const isChecked = value === true || value === 'true';
 
   return (
-    <section className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-4 lg:p-5 transition-colors">
+    <section className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-4 lg:p-5 transition-colors">
       <div className="flex flex-row items-center gap-4 w-full justify-between">
         <div>
           <h4 className="text-[13.5px] font-medium text-pplx-ink dark:text-pplx-offwhite">
@@ -288,7 +289,7 @@ const SettingsSwitch = ({
           checked={isChecked}
           onChange={handleSave}
           disabled={loading}
-          className="group relative flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-light-200 dark:bg-[#343737] p-1 duration-200 ease-in-out focus:outline-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed data-[checked]:bg-pplx-teal dark:data-[checked]:bg-pplx-cyan"
+          className="group relative flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-light-200 dark:bg-[#424242] p-1 duration-200 ease-in-out focus:outline-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed data-[checked]:bg-pplx-teal dark:data-[checked]:bg-pplx-cyan"
         >
           <span
             aria-hidden="true"

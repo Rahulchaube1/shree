@@ -193,7 +193,7 @@ const StudyModePanel = ({
   return (
     <div className="space-y-4">
       {/* Header & Sub-tab switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-3.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-3.5">
         <div className="flex items-center gap-2.5">
           <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-pplx-teal/10 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan shrink-0">
             <GraduationCap size={19} />
@@ -209,14 +209,14 @@ const StudyModePanel = ({
           </div>
         </div>
 
-        <div className="inline-flex items-center p-0.5 rounded-lg bg-light-secondary dark:bg-[#191A1A] border border-light-200 dark:border-[#2C2F2F] self-start sm:self-auto">
+        <div className="inline-flex items-center p-0.5 rounded-lg bg-light-secondary dark:bg-[#212121] border border-light-200 dark:border-[#383838] self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setSubMode('flashcards')}
             className={cn(
               'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[12px] font-medium transition-colors',
               subMode === 'flashcards'
-                ? 'bg-white dark:bg-[#282B2B] text-pplx-teal dark:text-pplx-cyan shadow-sm'
+                ? 'bg-white dark:bg-[#383838] text-pplx-teal dark:text-pplx-cyan shadow-sm'
                 : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite',
             )}
           >
@@ -229,7 +229,7 @@ const StudyModePanel = ({
             className={cn(
               'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[12px] font-medium transition-colors',
               subMode === 'quiz'
-                ? 'bg-white dark:bg-[#282B2B] text-pplx-teal dark:text-pplx-cyan shadow-sm'
+                ? 'bg-white dark:bg-[#383838] text-pplx-teal dark:text-pplx-cyan shadow-sm'
                 : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite',
             )}
           >
@@ -254,7 +254,7 @@ const StudyModePanel = ({
           <button
             type="button"
             onClick={() => setFlipped((f) => !f)}
-            className="w-full min-h-[190px] rounded-2xl border border-light-200 dark:border-[#303333] bg-white dark:bg-[#202222] hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 p-6 text-left flex flex-col justify-between transition-all shadow-sm"
+            className="w-full min-h-[190px] rounded-2xl border border-light-200 dark:border-[#424242] bg-white dark:bg-[#303030] hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 p-6 text-left flex flex-col justify-between transition-all shadow-sm"
           >
             <div className="flex items-center justify-between gap-2">
               <span
@@ -304,14 +304,14 @@ const StudyModePanel = ({
               <button
                 type="button"
                 onClick={handlePrevCard}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] text-[12.5px] font-medium text-pplx-ink dark:text-pplx-offwhite hover:border-pplx-teal/50 transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] text-[12.5px] font-medium text-pplx-ink dark:text-pplx-offwhite hover:border-pplx-teal/50 transition-colors"
               >
                 <ChevronLeft size={14} /> Prev
               </button>
               <button
                 type="button"
                 onClick={handleNextCard}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] text-[12.5px] font-medium text-pplx-ink dark:text-pplx-offwhite hover:border-pplx-teal/50 transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] text-[12.5px] font-medium text-pplx-ink dark:text-pplx-offwhite hover:border-pplx-teal/50 transition-colors"
               >
                 Next <ChevronRight size={14} />
               </button>
@@ -324,7 +324,7 @@ const StudyModePanel = ({
                 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium border transition-colors',
                 mastered.has(cardIndex)
                   ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                  : 'bg-light-secondary dark:bg-[#2A2C2C] text-pplx-ink dark:text-pplx-offwhite border-light-200 dark:border-[#363939]',
+                  : 'bg-light-secondary dark:bg-[#383838] text-pplx-ink dark:text-pplx-offwhite border-light-200 dark:border-[#424242]',
               )}
             >
               <CheckCircle2 size={14} />
@@ -340,7 +340,7 @@ const StudyModePanel = ({
       {subMode === 'quiz' && (
         <div className="space-y-3">
           {quiz.length === 0 ? (
-            <div className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-5 text-center text-[13px] text-pplx-muted-light dark:text-pplx-muted-dark">
+            <div className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-5 text-center text-[13px] text-pplx-muted-light dark:text-pplx-muted-dark">
               Need more structured source findings to generate quiz questions.
             </div>
           ) : (
@@ -354,7 +354,7 @@ const StudyModePanel = ({
                   <button
                     type="button"
                     onClick={() => setSelectedAnswers({})}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white dark:bg-[#202222] text-[12px] font-medium text-pplx-teal dark:text-pplx-cyan border border-pplx-teal/30"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white dark:bg-[#303030] text-[12px] font-medium text-pplx-teal dark:text-pplx-cyan border border-pplx-teal/30"
                   >
                     <RotateCcw size={12} /> Retry Quiz
                   </button>
@@ -367,7 +367,7 @@ const StudyModePanel = ({
                 return (
                   <div
                     key={qIdx}
-                    className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-4 space-y-2.5"
+                    className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-4 space-y-2.5"
                   >
                     <p className="text-[13.5px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
                       {qIdx + 1}. {q.question}
@@ -390,12 +390,12 @@ const StudyModePanel = ({
                             className={cn(
                               'w-full flex items-start justify-between gap-2 text-left px-3 py-2 rounded-lg border text-[12.5px] transition-colors',
                               !hasAnswered
-                                ? 'bg-light-secondary/40 dark:bg-[#191A1A] border-light-200 dark:border-[#2F3232] hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 text-pplx-ink dark:text-pplx-offwhite'
+                                ? 'bg-light-secondary/40 dark:bg-[#212121] border-light-200 dark:border-[#424242] hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 text-pplx-ink dark:text-pplx-offwhite'
                                 : isRight
                                   ? 'bg-emerald-500/12 border-emerald-500/40 text-emerald-800 dark:text-emerald-200 font-medium'
                                   : isSelected
                                     ? 'bg-rose-500/12 border-rose-500/40 text-rose-800 dark:text-rose-200'
-                                    : 'bg-light-secondary/30 dark:bg-[#191A1A]/50 border-light-200/60 dark:border-dark-200/60 text-pplx-muted-light dark:text-pplx-muted-dark opacity-70',
+                                    : 'bg-light-secondary/30 dark:bg-[#212121]/50 border-light-200/60 dark:border-dark-200/60 text-pplx-muted-light dark:text-pplx-muted-dark opacity-70',
                             )}
                           >
                             <span>{opt}</span>

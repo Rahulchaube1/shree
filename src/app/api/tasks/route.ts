@@ -1,5 +1,4 @@
-import db from '@/lib/db';
-import { tasks } from '@/lib/db/schema';
+import { workspaceStore } from '@/lib/account/service';
 import {
   searchBingNews,
   searchCrossref,
@@ -7,18 +6,13 @@ import {
   searchSearxng,
 } from '@/lib/searxng';
 import { callQknowAi } from '@/lib/qknowAi';
-import { desc, eq } from 'drizzle-orm';
 import crypto from 'node:crypto';
 
 export const dynamic = 'force-dynamic';
 
 export const GET = async () => {
   try {
-    const list = await db
-      .select()
-      .from(tasks)
-      .orderBy(desc(tasks.createdAt))
-      .all();
+    const list = await (await workspaceStore()).list('tasks');
     return Response.json({ tasks: list }, { status: 200 });
   } catch (err) {
     console.error('Error fetching tasks:', err);
@@ -51,7 +45,7 @@ export const POST = async (req: Request) => {
       createdAt: new Date().toISOString(),
     };
 
-    await db.insert(tasks).values(item).execute();
+    await (await workspaceStore()).create('tasks',item.id,item);
     return Response.json({ task: item }, { status: 201 });
   } catch (err) {
     console.error('Error creating task:', err);
@@ -67,11 +61,7 @@ export const PATCH = async (req: Request) => {
       return Response.json({ message: 'Task id is required' }, { status: 400 });
     }
 
-    const existing = await db
-      .select()
-      .from(tasks)
-      .where(eq(tasks.id, id))
-      .get();
+    const existing = await (await workspaceStore()).get('tasks',id);
     if (!existing) {
       return Response.json({ message: 'Task not found' }, { status: 404 });
     }
@@ -156,28 +146,17 @@ export const PATCH = async (req: Request) => {
         url: r.url,
       }));
 
-      await db
-        .update(tasks)
-        .set({
+      const updated = await (await workspaceStore()).patch('tasks',id,{
           lastRunAt: now,
           lastResult: summary,
           lastSources: savedSources,
-        })
-        .where(eq(tasks.id, id))
-        .execute();
-
-      const updated = await db
-        .select()
-        .from(tasks)
-        .where(eq(tasks.id, id))
-        .get();
+        });
+    if (!updated) return Response.json({message:'Item not found.'},{status:404});
 
       return Response.json({ task: updated }, { status: 200 });
     }
 
-    await db
-      .update(tasks)
-      .set({
+    const updated = await (await workspaceStore()).patch('tasks',id,{
         ...(body.enabled !== undefined
           ? { enabled: body.enabled ? 1 : 0 }
           : {}),
@@ -190,15 +169,8 @@ export const PATCH = async (req: Request) => {
         ...(body.prompt !== undefined
           ? { prompt: String(body.prompt).trim() }
           : {}),
-      })
-      .where(eq(tasks.id, id))
-      .execute();
-
-    const updated = await db
-      .select()
-      .from(tasks)
-      .where(eq(tasks.id, id))
-      .get();
+      });
+    if (!updated) return Response.json({message:'Item not found.'},{status:404});
 
     return Response.json({ task: updated }, { status: 200 });
   } catch (err) {
@@ -216,7 +188,7 @@ export const DELETE = async (req: Request) => {
     if (!id) {
       return Response.json({ message: 'Task id is required' }, { status: 400 });
     }
-    await db.delete(tasks).where(eq(tasks.id, id)).execute();
+    await (await workspaceStore()).remove('tasks',id);
     return Response.json({ ok: true }, { status: 200 });
   } catch (err) {
     console.error('Error deleting task:', err);

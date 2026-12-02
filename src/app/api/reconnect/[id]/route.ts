@@ -1,93 +1,56 @@
-import SessionManager from '@/lib/session';
-
-export const POST = async (
+import { workspaceStore } from '@/lib/account/service';
+export const maxDuration = 120;
+export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
-) => {
-  try {
-    const { id } = await params;
-
-    const session = SessionManager.getSession(id);
-
-    if (!session) {
-      return Response.json({ message: 'Session not found' }, { status: 404 });
-    }
-
-    const responseStream = new TransformStream();
-    const writer = responseStream.writable.getWriter();
-    const encoder = new TextEncoder();
-
-    const disconnect = session.subscribe((event, data) => {
-      if (event === 'data') {
-        if (data.type === 'block') {
-          writer.write(
-            encoder.encode(
-              JSON.stringify({
-                type: 'block',
-                block: data.block,
-              }) + '\n',
-            ),
-          );
-        } else if (data.type === 'updateBlock') {
-          writer.write(
-            encoder.encode(
-              JSON.stringify({
-                type: 'updateBlock',
-                blockId: data.blockId,
-                patch: data.patch,
-              }) + '\n',
-            ),
-          );
-        } else if (data.type === 'researchComplete') {
-          writer.write(
-            encoder.encode(
-              JSON.stringify({
-                type: 'researchComplete',
-              }) + '\n',
-            ),
-          );
+) {
+  const { id } = await params,
+    store = await workspaceStore();
+  let turn = await store.stream(id);
+  if (!turn)
+    return Response.json({ message: 'Session not found.' }, { status: 404 });
+  const encoder = new TextEncoder();
+  let cancelled = false;
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (event: object) => {
+        if (!cancelled)
+          controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'));
+      };
+      const deadline = Date.now() + 105000;
+      try {
+        while (
+          turn?.status === 'answering' &&
+          Date.now() < deadline &&
+          !req.signal.aborted &&
+          !cancelled
+        ) {
+          await new Promise((r) => setTimeout(r, 1200));
+          turn = await store.stream(id);
         }
-      } else if (event === 'end') {
-        writer.write(
-          encoder.encode(
-            JSON.stringify({
-              type: 'messageEnd',
-            }) + '\n',
-          ),
-        );
-        writer.close();
-        disconnect();
-      } else if (event === 'error') {
-        writer.write(
-          encoder.encode(
-            JSON.stringify({
-              type: 'error',
-              data: data.data,
-            }) + '\n',
-          ),
-        );
-        writer.close();
-        disconnect();
+        if (turn?.status === 'completed') {
+          for (const block of turn.responseBlocks || [])
+            send({ type: 'block', block });
+          send({ type: 'messageEnd' });
+        } else
+          send({
+            type: 'error',
+            data: 'This answer was interrupted. Please retry it.',
+          });
+      } catch {
+        send({ type: 'error', data: 'Could not reconnect to this answer.' });
+      } finally {
+        if (!cancelled) controller.close();
       }
-    });
-
-    req.signal.addEventListener('abort', () => {
-      disconnect();
-      writer.close();
-    });
-
-    return new Response(responseStream.readable, {
-      headers: {
-        'Content-Type': 'text/event-stream',
-        Connection: 'keep-alive',
-        'Cache-Control': 'no-cache, no-transform',
-      },
-    });
-  } catch (err) {
-    console.error('Error in reconnecting to session stream: ', err);
-    return Response.json(
-      { message: 'An error has occurred.' },
-      { status: 500 },
-    );
-  }
-};
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}

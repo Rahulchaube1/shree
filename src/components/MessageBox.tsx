@@ -64,13 +64,8 @@ const MessageBox = ({
   dividerRef?: MutableRefObject<HTMLDivElement | null>;
   isLast: boolean;
 }) => {
-  const {
-    loading,
-    sendMessage,
-    rewrite,
-    researchEnded,
-    chatHistory,
-  } = useChat();
+  const { loading, sendMessage, rewrite, researchEnded, chatHistory } =
+    useChat();
 
   const [activeTab, setActiveTab] = useState<
     'answer' | 'sources' | 'steps' | 'verify' | 'study'
@@ -293,12 +288,28 @@ const MessageBox = ({
                 />
               ))}
 
+              {section.message.status === 'error' && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-dark-200 p-3 text-sm"
+                >
+                  {section.message.error ||
+                    'Qknow could not finish this reply.'}{' '}
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => rewrite(section.message.messageId)}
+                  >
+                    Retry answer
+                  </button>
+                </div>
+              )}
               {/* Searching Indicator before steps stream */}
               {isLast &&
                 loading &&
                 !researchEnded &&
                 researchBlocks.length === 0 && (
-                  <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-light-secondary/70 dark:bg-[#202222] border border-light-200 dark:border-dark-200">
+                  <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-light-secondary/70 dark:bg-[#303030] border border-light-200 dark:border-dark-200">
                     <QknowMark size={18} className="animate-pulse" />
                     <span className="text-[13px] text-pplx-muted-light dark:text-pplx-muted-dark">
                       Qknow is searching and verifying live sources...
@@ -347,7 +358,7 @@ const MessageBox = ({
                               ? 'Stop reading'
                               : 'Listen to answer'
                           }
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-pplx-muted-light dark:text-pplx-muted-dark rounded-lg hover:bg-light-secondary dark:hover:bg-[#252727] hover:text-pplx-ink dark:hover:text-pplx-offwhite transition-colors text-xs font-medium"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-pplx-muted-light dark:text-pplx-muted-dark rounded-lg hover:bg-light-secondary dark:hover:bg-[#383838] hover:text-pplx-ink dark:hover:text-pplx-offwhite transition-colors text-xs font-medium"
                         >
                           {speechStatus === 'started' ? (
                             <>
@@ -449,11 +460,11 @@ const MessageBox = ({
                     href={isFile ? undefined : source.metadata.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group block rounded-xl p-3.5 bg-white dark:bg-[#202222] border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 transition-all"
+                    className="group block rounded-xl p-3.5 bg-white dark:bg-[#303030] border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 transition-all"
                   >
                     <div className="flex items-center justify-between gap-2 mb-1.5">
                       <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-light-secondary dark:bg-[#2B2D2D] text-[11px] font-semibold text-pplx-muted-light dark:text-pplx-muted-dark shrink-0">
+                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-light-secondary dark:bg-[#383838] text-[11px] font-semibold text-pplx-muted-light dark:text-pplx-muted-dark shrink-0">
                           {i + 1}
                         </span>
                         {isFile ? (

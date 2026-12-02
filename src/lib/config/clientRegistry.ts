@@ -1,7 +1,8 @@
 'use client';
 
+import { accountStorage } from '@/lib/account/browser';
 const getClientConfig = (key: string, defaultVal?: any) => {
-  return localStorage.getItem(key) ?? defaultVal ?? undefined;
+  return accountStorage.getItem(key) ?? defaultVal ?? undefined;
 };
 
 export const getTheme = () => getClientConfig('theme', 'dark');

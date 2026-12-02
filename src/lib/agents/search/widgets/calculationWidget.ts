@@ -1,7 +1,7 @@
 import z from 'zod';
 import { Widget } from '../types';
 import formatChatHistoryAsString from '@/lib/utils/formatHistory';
-import { exp, evaluate as mathEval } from 'mathjs';
+import { evaluate as mathEval } from 'mathjs';
 
 const schema = z.object({
   expression: z
@@ -55,7 +55,11 @@ const calculationWidget: Widget = {
       return;
     }
 
-    const result = mathEval(output.expression);
+    const expression = output.expression.trim();
+    const numericExpression=expression.replace(/\b(?:sqrt|sin|cos|tan|abs|log|ln|round|floor|ceil|exp|pi|e)\b/gi,'');
+    if (expression.length>160 || !/^[\d\s.,()+*/^%-]+$/.test(numericExpression)) return;
+    const result = mathEval(expression);
+    if(typeof result!=='number' || !Number.isFinite(result)) return;
 
     return {
       type: 'calculation_result',

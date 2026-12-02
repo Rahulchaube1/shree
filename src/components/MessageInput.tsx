@@ -5,6 +5,7 @@ import { ArrowUp, Sparkles, Mic, MicOff, Scale } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
 import AttachSmall from './MessageInputActions/AttachSmall';
+import ModelSelector from './MessageInputActions/ChatModelSelector';
 import { useChat } from '@/lib/hooks/useChat';
 import { toast } from 'sonner';
 
@@ -110,26 +111,27 @@ const MessageInput = () => {
   };
 
   return (
-    <div className="relative p-1 rounded-[28px] bg-light-secondary/80 dark:bg-[#202222]/90 border border-light-200 dark:border-[#2E3131] shadow-[0_6px_28px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md">
+    <div className="relative p-1 rounded-[28px] bg-light-secondary/80 dark:bg-[#303030]/90 border border-light-200 dark:border-[#424242] shadow-[0_6px_28px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md">
       <form
         onSubmit={(e) => {
           e.preventDefault();
           handleSend();
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && !loading) {
+          if (e.target instanceof HTMLTextAreaElement && !e.nativeEvent.isComposing && e.key === 'Enter' && !e.shiftKey && !loading) {
             e.preventDefault();
             handleSend();
           }
         }}
         className={cn(
-          'relative bg-white dark:bg-[#191A1A] px-3.5 py-2.5 flex items-center overflow-visible border border-light-200/80 dark:border-[#303333] transition-all duration-200 focus-within:border-pplx-teal/60 dark:focus-within:border-pplx-cyan/55',
+          'relative bg-white dark:bg-[#212121] px-3.5 py-2.5 flex items-center overflow-visible border border-light-200/80 dark:border-[#424242] transition-all duration-200 focus-within:border-pplx-teal/60 dark:focus-within:border-pplx-cyan/55',
           mode === 'multi' ? 'flex-col rounded-[22px]' : 'flex-row rounded-full',
         )}
       >
         {mode === 'single' && (
           <div className="mr-1 shrink-0">
             <AttachSmall />
+              <ModelSelector />
           </div>
         )}
 
@@ -155,7 +157,7 @@ const MessageInput = () => {
                 'inline-flex items-center justify-center h-8 w-8 rounded-full transition-colors',
                 listening
                   ? 'bg-rose-500/15 text-rose-500 animate-pulse'
-                  : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#2A2C2C] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
+                  : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#383838] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
               )}
             >
               {listening ? <MicOff size={14.5} /> : <Mic size={14.5} />}
@@ -168,7 +170,7 @@ const MessageInput = () => {
                 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-medium border transition-colors',
                 isPro || isCouncil
                   ? 'bg-pplx-teal/10 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan border-pplx-teal/30 dark:border-pplx-cyan/30'
-                  : 'text-pplx-muted-light dark:text-pplx-muted-dark border-light-200 dark:border-[#2F3232] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
+                  : 'text-pplx-muted-light dark:text-pplx-muted-dark border-light-200 dark:border-[#424242] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
               )}
             >
               {isCouncil ? <Scale size={11.5} /> : <Sparkles size={11.5} />}
@@ -178,7 +180,7 @@ const MessageInput = () => {
               type="submit"
               aria-label="Send follow-up"
               disabled={message.trim().length === 0 || loading}
-              className="flex items-center justify-center h-8 w-8 rounded-full bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover disabled:bg-light-200 dark:disabled:bg-[#2D2F2F] disabled:text-pplx-muted-light/60 dark:disabled:text-pplx-muted-dark/60 transition-all duration-150 active:scale-95"
+              className="flex items-center justify-center h-8 w-8 rounded-full bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover disabled:bg-light-200 dark:disabled:bg-[#424242] disabled:text-pplx-muted-light/60 dark:disabled:text-pplx-muted-dark/60 transition-all duration-150 active:scale-95"
             >
               <ArrowUp size={16} strokeWidth={2.25} />
             </button>
@@ -189,6 +191,7 @@ const MessageInput = () => {
           <div className="flex flex-row items-center justify-between w-full pt-2 mt-1 border-t border-light-200/60 dark:border-dark-200/60">
             <div className="flex items-center gap-1.5">
               <AttachSmall />
+              <ModelSelector />
               <button
                 type="button"
                 onClick={handleToggleVoice}
@@ -196,7 +199,7 @@ const MessageInput = () => {
                   'inline-flex items-center justify-center h-7 w-7 rounded-full transition-colors',
                   listening
                     ? 'bg-rose-500/15 text-rose-500 animate-pulse'
-                    : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#2A2C2C]',
+                    : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#383838]',
                 )}
               >
                 {listening ? <MicOff size={14} /> : <Mic size={14} />}
@@ -208,7 +211,7 @@ const MessageInput = () => {
                   'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-medium border transition-colors',
                   isPro || isCouncil
                     ? 'bg-pplx-teal/10 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan border-pplx-teal/30 dark:border-pplx-cyan/30'
-                    : 'text-pplx-muted-light dark:text-pplx-muted-dark border-light-200 dark:border-[#2F3232]',
+                    : 'text-pplx-muted-light dark:text-pplx-muted-dark border-light-200 dark:border-[#424242]',
                 )}
               >
                 {isCouncil ? <Scale size={11.5} /> : <Sparkles size={11.5} />}
@@ -219,7 +222,7 @@ const MessageInput = () => {
               type="submit"
               aria-label="Send follow-up"
               disabled={message.trim().length === 0 || loading}
-              className="flex items-center justify-center h-8 w-8 rounded-full bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover disabled:bg-light-200 dark:disabled:bg-[#2D2F2F] disabled:text-pplx-muted-light/60 dark:disabled:text-pplx-muted-dark/60 transition-all duration-150 active:scale-95"
+              className="flex items-center justify-center h-8 w-8 rounded-full bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover disabled:bg-light-200 dark:disabled:bg-[#424242] disabled:text-pplx-muted-light/60 dark:disabled:text-pplx-muted-dark/60 transition-all duration-150 active:scale-95"
             >
               <ArrowUp size={16} strokeWidth={2.25} />
             </button>

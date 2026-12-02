@@ -1,6 +1,7 @@
+import { accountStorage } from '@/lib/account/browser';
 export const getSuggestions = async (chatHistory: [string, string][]) => {
-  const chatModel = localStorage.getItem('chatModelKey');
-  const chatModelProvider = localStorage.getItem('chatModelProviderId');
+  const chatModel = accountStorage.getItem('chatModelKey');
+  const chatModelProvider = accountStorage.getItem('chatModelProviderId');
 
   const res = await fetch(`/api/suggestions`, {
     method: 'POST',

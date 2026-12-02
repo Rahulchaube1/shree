@@ -301,7 +301,7 @@ const Navbar = () => {
               disabled={publishing}
               onClick={handlePublishPage}
               title="Convert this thread into an editable Qknow Page"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#323535] bg-white dark:bg-[#202222] text-pplx-ink dark:text-pplx-offwhite hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 hover:text-pplx-teal dark:hover:text-pplx-cyan text-[12.5px] font-medium transition-colors disabled:opacity-50"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#424242] bg-white dark:bg-[#303030] text-pplx-ink dark:text-pplx-offwhite hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 hover:text-pplx-teal dark:hover:text-pplx-cyan text-[12.5px] font-medium transition-colors disabled:opacity-50"
             >
               {publishing ? (
                 <Loader2 size={13.5} className="animate-spin" />
@@ -313,7 +313,7 @@ const Navbar = () => {
           )}
 
           <Popover className="relative">
-            <PopoverButton className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover text-[12.5px] font-medium transition-colors active:scale-95 focus:outline-none">
+            <PopoverButton className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover text-[12.5px] font-medium transition-colors active:scale-95 focus:outline-none">
               <Share2 size={13.5} />
               <span>Share</span>
             </PopoverButton>
@@ -326,7 +326,7 @@ const Navbar = () => {
               leaveFrom="opacity-100 translate-y-0 scale-100"
               leaveTo="opacity-0 translate-y-1 scale-95"
             >
-              <PopoverPanel className="absolute right-0 mt-2 w-60 origin-top-right rounded-xl bg-white dark:bg-[#202222] border border-light-200 dark:border-dark-200 shadow-xl shadow-black/10 dark:shadow-black/40 z-50 p-1.5">
+              <PopoverPanel className="absolute right-0 mt-2 w-60 origin-top-right rounded-xl bg-white dark:bg-[#303030] border border-light-200 dark:border-dark-200 shadow-xl shadow-black/10 dark:shadow-black/40 z-50 p-1.5">
                 <div className="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-pplx-muted-light dark:text-pplx-muted-dark">
                   Share &amp; Export
                 </div>
@@ -334,7 +334,7 @@ const Navbar = () => {
                   <button
                     type="button"
                     onClick={handlePublishPage}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left rounded-lg hover:bg-light-secondary dark:hover:bg-[#2A2C2C] transition-colors"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left rounded-lg hover:bg-light-secondary dark:hover:bg-[#383838] transition-colors"
                   >
                     <BookOpenCheck
                       size={15}
@@ -352,7 +352,7 @@ const Navbar = () => {
                   <button
                     type="button"
                     onClick={handleCopyLink}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left rounded-lg hover:bg-light-secondary dark:hover:bg-[#2A2C2C] transition-colors"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left rounded-lg hover:bg-light-secondary dark:hover:bg-[#383838] transition-colors"
                   >
                     {copiedLink ? (
                       <Check
@@ -376,7 +376,7 @@ const Navbar = () => {
                   </button>
                   <button
                     type="button"
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left rounded-lg hover:bg-light-secondary dark:hover:bg-[#2A2C2C] transition-colors"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left rounded-lg hover:bg-light-secondary dark:hover:bg-[#383838] transition-colors"
                     onClick={() => exportAsMarkdown(sections, title || '')}
                   >
                     <FileText
@@ -394,7 +394,7 @@ const Navbar = () => {
                   </button>
                   <button
                     type="button"
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left rounded-lg hover:bg-light-secondary dark:hover:bg-[#2A2C2C] transition-colors"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left rounded-lg hover:bg-light-secondary dark:hover:bg-[#383838] transition-colors"
                     onClick={() => exportAsPDF(sections, title || '')}
                   >
                     <FileDown

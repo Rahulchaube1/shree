@@ -48,7 +48,7 @@ const MessageSources = ({ sources }: { sources: Chunk[] }) => {
             href={isFile ? undefined : source.metadata.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="group bg-white dark:bg-[#202222] hover:bg-light-secondary dark:hover:bg-[#272929] border border-light-200 dark:border-dark-200 hover:border-light-300 dark:hover:border-dark-300 transition-all duration-150 rounded-xl p-2.5 flex flex-col justify-between gap-2 min-h-[82px]"
+            className="group bg-white dark:bg-[#303030] hover:bg-light-secondary dark:hover:bg-[#383838] border border-light-200 dark:border-dark-200 hover:border-light-300 dark:hover:border-dark-300 transition-all duration-150 rounded-xl p-2.5 flex flex-col justify-between gap-2 min-h-[82px]"
           >
             <p className="text-pplx-ink dark:text-pplx-offwhite text-[12px] font-medium leading-snug line-clamp-2 group-hover:text-pplx-teal dark:group-hover:text-pplx-cyan transition-colors">
               {source.metadata.title}
@@ -73,7 +73,7 @@ const MessageSources = ({ sources }: { sources: Chunk[] }) => {
                     {getDomainName(source.metadata.url)}
                   </p>
                 </div>
-                <span className="inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-light-secondary dark:bg-[#2B2D2D] text-[10px] font-medium text-pplx-muted-light dark:text-pplx-muted-dark shrink-0">
+                <span className="inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-light-secondary dark:bg-[#383838] text-[10px] font-medium text-pplx-muted-light dark:text-pplx-muted-dark shrink-0">
                   {i + 1}
                 </span>
               </div>
@@ -89,7 +89,7 @@ const MessageSources = ({ sources }: { sources: Chunk[] }) => {
         <button
           type="button"
           onClick={openModal}
-          className="group bg-white dark:bg-[#202222] hover:bg-light-secondary dark:hover:bg-[#272929] border border-light-200 dark:border-dark-200 hover:border-light-300 dark:hover:border-dark-300 transition-all duration-150 rounded-xl p-2.5 flex flex-col justify-between gap-2 text-left min-h-[82px]"
+          className="group bg-white dark:bg-[#303030] hover:bg-light-secondary dark:hover:bg-[#383838] border border-light-200 dark:border-dark-200 hover:border-light-300 dark:hover:border-dark-300 transition-all duration-150 rounded-xl p-2.5 flex flex-col justify-between gap-2 text-left min-h-[82px]"
         >
           <div className="flex flex-row items-center -space-x-1">
             {sources.slice(3, 7).map((source, i) => {
@@ -99,7 +99,7 @@ const MessageSources = ({ sources }: { sources: Chunk[] }) => {
               return isFile ? (
                 <div
                   key={i}
-                  className="bg-light-secondary dark:bg-dark-200 border border-white dark:border-[#202222] flex items-center justify-center w-5 h-5 rounded-full"
+                  className="bg-light-secondary dark:bg-dark-200 border border-white dark:border-[#303030] flex items-center justify-center w-5 h-5 rounded-full"
                 >
                   <File size={10} className="text-pplx-teal dark:text-pplx-cyan" />
                 </div>
@@ -110,7 +110,7 @@ const MessageSources = ({ sources }: { sources: Chunk[] }) => {
                   width={18}
                   height={18}
                   alt=""
-                  className="rounded-full h-4 w-4 border border-white dark:border-[#202222] bg-white"
+                  className="rounded-full h-4 w-4 border border-white dark:border-[#303030] bg-white"
                 />
               );
             })}
@@ -135,7 +135,7 @@ const MessageSources = ({ sources }: { sources: Chunk[] }) => {
                 leaveFrom="opacity-100 scale-100"
                 leaveTo="opacity-0 scale-95"
               >
-                <DialogPanel className="w-full max-w-lg transform rounded-2xl bg-light-primary dark:bg-[#202222] border border-light-200 dark:border-dark-200 p-5 text-left shadow-2xl transition-all">
+                <DialogPanel className="w-full max-w-lg transform rounded-2xl bg-light-primary dark:bg-[#303030] border border-light-200 dark:border-dark-200 p-5 text-left shadow-2xl transition-all">
                   <div className="flex items-center justify-between pb-3 border-b border-light-200 dark:border-dark-200">
                     <DialogTitle className="text-[16px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
                       Sources ({sources.length})
@@ -143,7 +143,7 @@ const MessageSources = ({ sources }: { sources: Chunk[] }) => {
                     <button
                       type="button"
                       onClick={closeModal}
-                      className="p-1.5 rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#2B2D2D] transition-colors"
+                      className="p-1.5 rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:bg-light-secondary dark:hover:bg-[#383838] transition-colors"
                     >
                       <X size={16} />
                     </button>
@@ -159,11 +159,11 @@ const MessageSources = ({ sources }: { sources: Chunk[] }) => {
                           href={isFile ? undefined : source.metadata.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group flex flex-col gap-1.5 p-3 rounded-xl bg-white dark:bg-[#191A1A] hover:bg-light-secondary dark:hover:bg-[#262828] border border-light-200 dark:border-dark-200 transition-colors"
+                          className="group flex flex-col gap-1.5 p-3 rounded-xl bg-white dark:bg-[#212121] hover:bg-light-secondary dark:hover:bg-[#383838] border border-light-200 dark:border-dark-200 transition-colors"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
-                              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-light-secondary dark:bg-[#2B2D2D] text-[10.5px] font-semibold text-pplx-muted-light dark:text-pplx-muted-dark shrink-0">
+                              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-light-secondary dark:bg-[#383838] text-[10.5px] font-semibold text-pplx-muted-light dark:text-pplx-muted-dark shrink-0">
                                 {i + 1}
                               </span>
                               {isFile ? (

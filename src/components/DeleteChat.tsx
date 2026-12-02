@@ -66,7 +66,7 @@ const DeleteChat = ({
         type="button"
         title="Delete thread"
         onClick={() => setConfirmationDialogOpen(true)}
-        className="p-1.5 rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:text-red-500 dark:hover:text-red-400 hover:bg-light-secondary dark:hover:bg-[#2B2D2D] transition-colors"
+        className="p-1.5 rounded-lg text-pplx-muted-light dark:text-pplx-muted-dark hover:text-red-500 dark:hover:text-red-400 hover:bg-light-secondary dark:hover:bg-[#383838] transition-colors"
       >
         <Trash2 size={15.5} />
       </button>
@@ -90,7 +90,7 @@ const DeleteChat = ({
                 leaveFrom="opacity-100 scale-100"
                 leaveTo="opacity-0 scale-95"
               >
-                <DialogPanel className="w-full max-w-md transform rounded-2xl bg-light-primary dark:bg-[#202222] border border-light-200 dark:border-dark-200 p-6 text-left align-middle shadow-2xl transition-all">
+                <DialogPanel className="w-full max-w-md transform rounded-2xl bg-light-primary dark:bg-[#303030] border border-light-200 dark:border-dark-200 p-6 text-left align-middle shadow-2xl transition-all">
                   <DialogTitle className="text-[16px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
                     Delete thread
                   </DialogTitle>
@@ -104,7 +104,7 @@ const DeleteChat = ({
                       onClick={() => {
                         if (!loading) setConfirmationDialogOpen(false);
                       }}
-                      className="px-3.5 py-2 rounded-lg text-[13px] font-medium border border-light-200 dark:border-dark-200 text-pplx-ink dark:text-pplx-offwhite hover:bg-light-secondary dark:hover:bg-[#2A2C2C] transition-colors"
+                      className="px-3.5 py-2 rounded-lg text-[13px] font-medium border border-light-200 dark:border-dark-200 text-pplx-ink dark:text-pplx-offwhite hover:bg-light-secondary dark:hover:bg-[#383838] transition-colors"
                     >
                       Cancel
                     </button>

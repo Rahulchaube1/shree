@@ -1,5 +1,4 @@
 import { UIConfigField } from '@/lib/config/types';
-import { getConfiguredModelProviderById } from '@/lib/config/serverRegistry';
 import { Model, ModelList, ProviderMetadata } from '../../types';
 import BaseModelProvider from '../../base/provider';
 import BaseLLM from '../../base/llm';
@@ -39,7 +38,7 @@ class TransformersProvider extends BaseModelProvider<TransformersConfig> {
 
   async getModelList(): Promise<ModelList> {
     const defaultModels = await this.getDefaultModels();
-    const configProvider = getConfiguredModelProviderById(this.id)!;
+    const configProvider = { chatModels:this.extraModels.chat, embeddingModels:this.extraModels.embedding };
 
     return {
       embedding: [

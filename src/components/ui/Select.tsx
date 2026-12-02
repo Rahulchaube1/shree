@@ -21,7 +21,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ref={ref}
           disabled={disabled || loading}
           className={cn(
-            'bg-light-primary dark:bg-[#191A1A] px-3.5 py-2.5 flex items-center overflow-hidden border border-light-200 dark:border-dark-200 text-pplx-ink dark:text-pplx-offwhite rounded-lg appearance-none w-full pr-10 text-[13px] focus:outline-none focus:border-pplx-teal dark:focus:border-pplx-cyan transition-colors',
+            'bg-light-primary dark:bg-[#212121] px-3.5 py-2.5 flex items-center overflow-hidden border border-light-200 dark:border-dark-200 text-pplx-ink dark:text-pplx-offwhite rounded-lg appearance-none w-full pr-10 text-[13px] focus:outline-none focus:border-pplx-teal dark:focus:border-pplx-cyan transition-colors',
             className,
           )}
         >
@@ -30,7 +30,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
               key={value}
               value={value}
               disabled={optionDisabled}
-              className="bg-white dark:bg-[#202222] text-pplx-ink dark:text-pplx-offwhite"
+              className="bg-white dark:bg-[#303030] text-pplx-ink dark:text-pplx-offwhite"
             >
               {label}
             </option>

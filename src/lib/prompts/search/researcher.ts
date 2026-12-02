@@ -317,7 +317,7 @@ const getQualityPrompt = (
   `;
 };
 
-export const getResearcherPrompt = (
+export const getResearcherPrompt = async (
   actionDesc: string,
   mode: 'speed' | 'balanced' | 'quality',
   i: number,
@@ -326,7 +326,7 @@ export const getResearcherPrompt = (
 ) => {
   let prompt = '';
 
-  const filesData = UploadStore.getFileData(fileIds);
+  const filesData = await UploadStore.getFileData(fileIds);
 
   const fileDesc = filesData
     .map(

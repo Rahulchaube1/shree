@@ -9,8 +9,8 @@ type CalculationWidgetProps = {
 
 const Calculation = ({ expression, result }: CalculationWidgetProps) => {
   return (
-    <div className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-light-200 dark:border-dark-200 flex items-center gap-2 bg-light-secondary/60 dark:bg-[#1C1E1E]">
+    <div className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-light-200 dark:border-dark-200 flex items-center gap-2 bg-light-secondary/60 dark:bg-[#100e0c]">
         <Calculator className="w-4 h-4 text-pplx-teal dark:text-pplx-cyan" />
         <span className="text-[12px] font-medium text-pplx-muted-light dark:text-pplx-muted-dark uppercase tracking-wider">
           Calculation

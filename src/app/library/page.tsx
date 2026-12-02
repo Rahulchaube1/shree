@@ -81,7 +81,7 @@ const LibraryPage = () => {
             </span>
             <a
               href="/"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover text-[13px] font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover text-[13px] font-medium transition-colors"
             >
               <Plus size={15} />
               <span>New Thread</span>
@@ -100,7 +100,7 @@ const LibraryPage = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search your threads..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#202222] border border-light-200 dark:border-dark-200 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite placeholder:text-pplx-muted-light dark:placeholder:text-pplx-muted-dark focus:outline-none focus:border-pplx-teal/60 dark:focus:border-pplx-cyan/60 transition-colors"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#303030] border border-light-200 dark:border-dark-200 text-[13.5px] text-pplx-ink dark:text-pplx-offwhite placeholder:text-pplx-muted-light dark:placeholder:text-pplx-muted-dark focus:outline-none focus:border-pplx-teal/60 dark:focus:border-pplx-cyan/60 transition-colors"
           />
         </div>
       </div>
@@ -111,13 +111,13 @@ const LibraryPage = () => {
           {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-20 rounded-xl bg-light-secondary dark:bg-[#202222] border border-light-200 dark:border-dark-200"
+              className="h-20 rounded-xl bg-light-secondary dark:bg-[#303030] border border-light-200 dark:border-dark-200"
             />
           ))}
         </div>
       ) : filteredChats.length === 0 ? (
         <div className="flex flex-col items-center justify-center min-h-[52vh] text-center px-4">
-          <div className="flex items-center justify-center w-12 h-12 rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] mb-3">
+          <div className="flex items-center justify-center w-12 h-12 rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] mb-3">
             <Library
               size={22}
               className="text-pplx-teal dark:text-pplx-cyan"
@@ -144,7 +144,7 @@ const LibraryPage = () => {
         </div>
       ) : (
         <div className="pt-5">
-          <div className="rounded-2xl border border-light-200 dark:border-dark-200 overflow-hidden bg-white dark:bg-[#202222] divide-y divide-light-200/80 dark:divide-dark-200/80">
+          <div className="rounded-2xl border border-light-200 dark:border-dark-200 overflow-hidden bg-white dark:bg-[#303030] divide-y divide-light-200/80 dark:divide-dark-200/80">
             {filteredChats.map((chat) => {
               const sourcesLabel =
                 chat.sources.length === 0
@@ -161,7 +161,7 @@ const LibraryPage = () => {
               return (
                 <div
                   key={chat.id}
-                  className="group flex flex-col gap-2 px-5 py-4 hover:bg-light-secondary/60 dark:hover:bg-[#262828] transition-colors duration-150"
+                  className="group flex flex-col gap-2 px-5 py-4 hover:bg-light-secondary/60 dark:hover:bg-[#383838] transition-colors duration-150"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <Link
@@ -187,13 +187,13 @@ const LibraryPage = () => {
                     </span>
 
                     {sourcesLabel && (
-                      <span className="inline-flex items-center gap-1 text-[11.5px] bg-light-secondary dark:bg-[#191A1A] border border-light-200 dark:border-dark-200 rounded-full px-2.5 py-0.5">
+                      <span className="inline-flex items-center gap-1 text-[11.5px] bg-light-secondary dark:bg-[#212121] border border-light-200 dark:border-dark-200 rounded-full px-2.5 py-0.5">
                         <Globe2Icon size={11.5} className="text-pplx-teal dark:text-pplx-cyan" />
                         {sourcesLabel}
                       </span>
                     )}
                     {chat.files.length > 0 && (
-                      <span className="inline-flex items-center gap-1 text-[11.5px] bg-light-secondary dark:bg-[#191A1A] border border-light-200 dark:border-dark-200 rounded-full px-2.5 py-0.5">
+                      <span className="inline-flex items-center gap-1 text-[11.5px] bg-light-secondary dark:bg-[#212121] border border-light-200 dark:border-dark-200 rounded-full px-2.5 py-0.5">
                         <FileText size={11.5} className="text-pplx-teal dark:text-pplx-cyan" />
                         {chat.files.length}{' '}
                         {chat.files.length === 1 ? 'file' : 'files'}

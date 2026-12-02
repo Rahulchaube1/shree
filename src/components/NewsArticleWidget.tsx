@@ -47,7 +47,7 @@ const NewsArticleWidget = () => {
   if (!loading && !error && !article) return null;
 
   return (
-    <div className="bg-white dark:bg-[#202222] rounded-xl border border-light-200 dark:border-dark-200 hover:border-light-300 dark:hover:border-dark-300 transition-all duration-150 flex flex-row items-stretch w-full h-[88px] overflow-hidden">
+    <div className="bg-white dark:bg-[#303030] rounded-xl border border-light-200 dark:border-dark-200 hover:border-light-300 dark:hover:border-dark-300 transition-all duration-150 flex flex-row items-stretch w-full h-[88px] overflow-hidden">
       {loading ? (
         <div className="animate-pulse flex flex-row items-stretch w-full h-full">
           <div className="w-[88px] shrink-0 h-full bg-light-200 dark:bg-dark-200" />

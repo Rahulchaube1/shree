@@ -9,6 +9,7 @@ abstract class BaseModelProvider<CONFIG> {
     protected name: string,
     protected config: CONFIG,
   ) {}
+  extraModels: ModelList = {chat:[],embedding:[]};
   abstract getDefaultModels(): Promise<ModelList>;
   abstract getModelList(): Promise<ModelList>;
   abstract loadChatModel(modelName: string): Promise<BaseLLM<any>>;

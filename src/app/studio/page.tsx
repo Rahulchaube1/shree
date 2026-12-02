@@ -243,7 +243,7 @@ const StudioPage = () => {
           </div>
 
           {/* 3-Mode Studio Switcher */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-light-secondary dark:bg-[#202222] border border-light-200 dark:border-dark-200 self-start sm:self-auto">
+          <div className="inline-flex items-center p-1 rounded-xl bg-light-secondary dark:bg-[#303030] border border-light-200 dark:border-dark-200 self-start sm:self-auto">
             {[
               { key: 'image' as const, label: 'Image Gen', icon: ImageIcon },
               { key: 'video' as const, label: 'Video Gen', icon: Film },
@@ -275,7 +275,7 @@ const StudioPage = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
         {/* Left: Creation Controls */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] p-5 space-y-4">
+          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-[15px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
                 {mode === 'image'
@@ -304,7 +304,7 @@ const StudioPage = () => {
                     ? 'Describe the cinematic motion sequence you want rendered as MP4...'
                     : 'Describe an interactive dashboard, competitive matrix, or data explorer to generate...'
               }
-              className="w-full rounded-xl bg-light-secondary/60 dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] p-3 text-[14px] text-pplx-ink dark:text-pplx-offwhite placeholder:text-pplx-muted-light/70 focus:outline-none focus:border-pplx-teal dark:focus:border-pplx-cyan resize-none"
+              className="w-full rounded-xl bg-light-secondary/60 dark:bg-[#212121] border border-light-200 dark:border-[#424242] p-3 text-[14px] text-pplx-ink dark:text-pplx-offwhite placeholder:text-pplx-muted-light/70 focus:outline-none focus:border-pplx-teal dark:focus:border-pplx-cyan resize-none"
             />
 
             {/* Style Pills (Image & Video) */}
@@ -323,7 +323,7 @@ const StudioPage = () => {
                         'px-2.5 py-1 rounded-lg text-[12px] font-medium border transition-colors',
                         style === s.key
                           ? 'bg-pplx-teal/12 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan border-pplx-teal/40 dark:border-pplx-cyan/40'
-                          : 'bg-light-secondary/50 dark:bg-[#191A1A] text-pplx-muted-light dark:text-pplx-muted-dark border-light-200 dark:border-[#2E3131] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
+                          : 'bg-light-secondary/50 dark:bg-[#212121] text-pplx-muted-light dark:text-pplx-muted-dark border-light-200 dark:border-[#424242] hover:text-pplx-ink dark:hover:text-pplx-offwhite',
                       )}
                     >
                       {s.label}
@@ -343,7 +343,7 @@ const StudioPage = () => {
                   <select
                     value={aspectRatio}
                     onChange={(e) => setAspectRatio(e.target.value)}
-                    className="w-full rounded-lg bg-light-secondary/60 dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3 py-2 text-[13px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                    className="w-full rounded-lg bg-light-secondary/60 dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3 py-2 text-[13px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
                   >
                     {ASPECT_RATIOS.map((r) => (
                       <option key={r.key} value={r.key}>
@@ -361,7 +361,7 @@ const StudioPage = () => {
                     <select
                       value={duration}
                       onChange={(e) => setDuration(Number(e.target.value))}
-                      className="w-full rounded-lg bg-light-secondary/60 dark:bg-[#191A1A] border border-light-200 dark:border-[#303333] px-3 py-2 text-[13px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
+                      className="w-full rounded-lg bg-light-secondary/60 dark:bg-[#212121] border border-light-200 dark:border-[#424242] px-3 py-2 text-[13px] text-pplx-ink dark:text-pplx-offwhite focus:outline-none focus:border-pplx-teal"
                     >
                       {DURATIONS.map((d) => (
                         <option key={d.value} value={d.value}>
@@ -379,7 +379,7 @@ const StudioPage = () => {
               type="button"
               disabled={generating || !prompt.trim()}
               onClick={() => handleGenerate()}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover font-medium text-[14px] transition-all disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] hover:bg-pplx-teal-hover dark:hover:bg-pplx-cyan-hover font-medium text-[14px] transition-all disabled:opacity-50"
             >
               {generating ? (
                 <>
@@ -428,7 +428,7 @@ const StudioPage = () => {
                           setPrompt(tpl.prompt);
                           handleGenerate(tpl.prompt, tpl.style);
                         }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-[12.5px] bg-light-secondary/60 dark:bg-[#191A1A] hover:bg-light-200/70 dark:hover:bg-[#272929] border border-light-200/70 dark:border-dark-200 text-pplx-ink dark:text-pplx-offwhite transition-colors flex items-center justify-between"
+                        className="w-full text-left px-3 py-2 rounded-lg text-[12.5px] bg-light-secondary/60 dark:bg-[#212121] hover:bg-light-200/70 dark:hover:bg-[#383838] border border-light-200/70 dark:border-dark-200 text-pplx-ink dark:text-pplx-offwhite transition-colors flex items-center justify-between"
                       >
                         <span className="font-medium">{tpl.label}</span>
                         <span className="text-[11px] text-pplx-teal dark:text-pplx-cyan">
@@ -442,7 +442,7 @@ const StudioPage = () => {
                           key={idx}
                           type="button"
                           onClick={() => setPrompt(sample)}
-                          className="w-full text-left px-3 py-2 rounded-lg text-[12px] text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite bg-light-secondary/50 dark:bg-[#191A1A] hover:bg-light-200/60 dark:hover:bg-[#262828] border border-light-200/60 dark:border-dark-200 transition-colors line-clamp-2"
+                          className="w-full text-left px-3 py-2 rounded-lg text-[12px] text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite bg-light-secondary/50 dark:bg-[#212121] hover:bg-light-200/60 dark:hover:bg-[#383838] border border-light-200/60 dark:border-dark-200 transition-colors line-clamp-2"
                         >
                           {sample}
                         </button>
@@ -455,7 +455,7 @@ const StudioPage = () => {
 
         {/* Right: Active Stage Preview */}
         <div className="lg:col-span-7">
-          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] overflow-hidden min-h-[420px] flex flex-col">
+          <div className="rounded-2xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] overflow-hidden min-h-[420px] flex flex-col">
             {activeAsset ? (
               <>
                 <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-light-200 dark:border-dark-200">
@@ -487,7 +487,7 @@ const StudioPage = () => {
                         <button
                           type="button"
                           onClick={() => handleDownloadHtml(activeAsset)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] text-[12px] font-medium"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] text-[12px] font-medium"
                         >
                           <Download size={13} />
                           <span>Export</span>
@@ -497,7 +497,7 @@ const StudioPage = () => {
                       <a
                         href={activeAsset.assetUrl}
                         download={`${activeAsset.id}.${activeAsset.type === 'video' ? 'mp4' : 'jpg'}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#13343B] text-[12px] font-medium"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-pplx-teal dark:bg-pplx-cyan text-white dark:text-[#171717] text-[12px] font-medium"
                       >
                         <Download size={13} />
                         <span>
@@ -542,7 +542,7 @@ const StudioPage = () => {
                       {activeAsset.metadata?.storyboard &&
                         activeAsset.metadata.storyboard.length > 0 && (
                           <div className="pt-1">
-                            <p className="text-[11px] font-medium uppercase tracking-wider text-[#9A9E9E] mb-2 flex items-center gap-1.5">
+                            <p className="text-[11px] font-medium uppercase tracking-wider text-[#b4b4b4] mb-2 flex items-center gap-1.5">
                               <Layers size={12} /> Storyboard Keyframes (Ken
                               Burns + XFade)
                             </p>
@@ -551,7 +551,7 @@ const StudioPage = () => {
                                 (frameUrl, idx) => (
                                   <div
                                     key={idx}
-                                    className="relative rounded-lg overflow-hidden border border-[#2C2F2F] aspect-video bg-black"
+                                    className="relative rounded-lg overflow-hidden border border-[#383838] aspect-video bg-black"
                                   >
                                     <img
                                       src={frameUrl}
@@ -575,8 +575,8 @@ const StudioPage = () => {
                       key={activeAsset.id}
                       title={activeAsset.prompt}
                       srcDoc={activeAsset.code}
-                      sandbox="allow-scripts allow-same-origin"
-                      className="w-full h-[460px] rounded-xl border border-[#2E3131] bg-[#191A1A]"
+                      sandbox="allow-scripts"
+                      className="w-full h-[460px] rounded-xl border border-[#424242] bg-[#212121]"
                     />
                   )}
                 </div>
@@ -612,7 +612,7 @@ const StudioPage = () => {
           <h2 className="text-[18px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
             Creations Gallery ({filteredAssets.length})
           </h2>
-          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-light-secondary dark:bg-[#202222] border border-light-200 dark:border-dark-200 self-start">
+          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-light-secondary dark:bg-[#303030] border border-light-200 dark:border-dark-200 self-start">
             {(['all', 'image', 'video', 'lab'] as const).map((f) => (
               <button
                 key={f}
@@ -636,7 +636,7 @@ const StudioPage = () => {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-52 rounded-2xl bg-light-secondary dark:bg-[#202222] animate-pulse"
+                className="h-52 rounded-2xl bg-light-secondary dark:bg-[#303030] animate-pulse"
               />
             ))}
           </div>
@@ -654,7 +654,7 @@ const StudioPage = () => {
                   key={asset.id}
                   onClick={() => setActiveAsset(asset)}
                   className={cn(
-                    'group cursor-pointer rounded-2xl overflow-hidden border bg-white dark:bg-[#202222] transition-all flex flex-col',
+                    'group cursor-pointer rounded-2xl overflow-hidden border bg-white dark:bg-[#303030] transition-all flex flex-col',
                     selected
                       ? 'border-pplx-teal dark:border-pplx-cyan ring-2 ring-pplx-teal/15 dark:ring-pplx-cyan/15'
                       : 'border-light-200 dark:border-dark-200 hover:border-pplx-teal/50',

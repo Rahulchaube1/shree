@@ -1,9 +1,7 @@
-import db from '@/lib/db';
-
+import { workspaceStore } from '@/lib/account/service';
 export const GET = async (req: Request) => {
   try {
-    let chats = await db.query.chats.findMany();
-    chats = chats.reverse();
+    const chats = await (await workspaceStore()).list('chats');
     return Response.json({ chats: chats }, { status: 200 });
   } catch (err) {
     console.error('Error in getting chats: ', err);

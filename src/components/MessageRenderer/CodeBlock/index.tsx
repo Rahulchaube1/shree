@@ -32,7 +32,7 @@ const CodeBlock = ({
 
   return (
     <div className="my-4 rounded-xl overflow-hidden border border-light-200 dark:border-dark-200 bg-light-secondary dark:bg-[#141515]">
-      <div className="flex items-center justify-between px-3.5 py-2 bg-light-200/50 dark:bg-[#202222] border-b border-light-200 dark:border-dark-200">
+      <div className="flex items-center justify-between px-3.5 py-2 bg-light-200/50 dark:bg-[#303030] border-b border-light-200 dark:border-dark-200">
         <span className="text-[11.5px] font-mono text-pplx-muted-light dark:text-pplx-muted-dark lowercase">
           {language || 'code'}
         </span>

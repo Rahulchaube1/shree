@@ -1,4 +1,4 @@
-import configManager from '@/lib/config';
+import {ConfigManager} from '@/lib/config';
 import ModelRegistry from '@/lib/models/registry';
 import { NextRequest, NextResponse } from 'next/server';
 import { ConfigModelProvider } from '@/lib/config/types';
@@ -10,10 +10,11 @@ type SaveConfigBody = {
 
 export const GET = async (req: NextRequest) => {
   try {
+    const modelRegistry = await ModelRegistry.load();
+    const configManager = modelRegistry.configManager;
     const values = configManager.getCurrentConfig();
     const fields = configManager.getUIConfigSections();
 
-    const modelRegistry = new ModelRegistry();
     const modelProviders = await modelRegistry.getActiveProviders();
 
     values.modelProviders = values.modelProviders.map(
@@ -46,7 +47,7 @@ export const POST = async (req: NextRequest) => {
   try {
     const body: SaveConfigBody = await req.json();
 
-    if (!body.key || !body.value) {
+    if (!body.key || typeof body.value !== 'string') {
       return Response.json(
         {
           message: 'Key and value are required.',
@@ -57,7 +58,7 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    configManager.updateConfig(body.key, body.value);
+    await (await ConfigManager.load()).updateConfig(body.key,body.value);
 
     return Response.json(
       {

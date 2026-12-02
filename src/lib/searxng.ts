@@ -1,3 +1,4 @@
+import {readPublicURL} from './publicWeb';
 import { getSearxngURL } from './config/serverRegistry';
 
 export interface SearxngSearchOptions {
@@ -156,7 +157,7 @@ export const searchCrossref = async (
       cleanQuery,
     )}&rows=${limit}&sort=relevance`;
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'Qknow/1.0 (mailto:research@qknow.ai)' },
+      headers: { 'User-Agent': 'Qknow/1.0 (https://www.everestqai.com)' },
       signal: AbortSignal.timeout(7000),
     });
     if (!res.ok) return [];
@@ -526,7 +527,7 @@ export const searchSearxng = async (
   query: string,
   opts?: SearxngSearchOptions,
 ) => {
-  const searxngURL = getSearxngURL()?.trim();
+  const searxngURL = (await getSearxngURL())?.trim();
 
   if (!searxngURL) {
     return fallbackSearch(query, opts);
@@ -552,9 +553,9 @@ export const searchSearxng = async (
     const timeoutId = setTimeout(() => controller.abort(), 8000);
 
     try {
-      const res = await fetch(url, {
-        signal: controller.signal,
-      });
+      const res = searxngURL === process.env.SEARXNG_API_URL
+        ? await fetch(url,{signal:controller.signal,redirect:'error'})
+        : await readPublicURL(url);
 
       if (!res.ok) {
         throw new Error(`SearXNG error: ${res.statusText}`);
