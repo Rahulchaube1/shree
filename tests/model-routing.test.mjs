@@ -63,3 +63,8 @@ test('automatic chat recovers before output and never splices together two parti
   assert.deepEqual(chunks, ['Hel']);
   assert.deepEqual(attempts, ['first']);
 });
+
+test('batch model IDs remain in the directory and cannot be selected for live chat', () => {
+  assert.equal(canChat('gateway', 'openai/gpt-5-nano-batch', 'chat'), false);
+  assert.match(routeNotice('gateway', 'openai/gpt-5-nano-batch'), /Batch/);
+});

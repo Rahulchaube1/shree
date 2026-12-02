@@ -1,4 +1,5 @@
 import 'server-only';
+import { gatewayTierModels } from './gatewayTier';
 import { workspaceStore } from '@/lib/account/service';
 import { gatewayToken, ModelResponseError } from '@/lib/qknowAi';
 import { canChat, freeAutoOrder, isHostedFree, routeNotice } from './routing';
@@ -274,9 +275,10 @@ async function hubCards(params: URLSearchParams): Promise<CatalogPage> {
 }
 export async function browse(params: URLSearchParams): Promise<CatalogPage> {
   if (params.get('show') === 'hub') return hubCards(params);
-  const [{ services, offline }, store] = await Promise.all([
+  const [{ services, offline }, store, gatewayTier] = await Promise.all([
     catalog(),
     workspaceStore(),
+    gatewayTierModels(),
   ]);
   const connections = await store.list<Key>('settings');
   const connected = new Map(
@@ -315,8 +317,11 @@ export async function browse(params: URLSearchParams): Promise<CatalogPage> {
       if ((show !== 'all' && m.kind !== 'chat') || (price && price !== m.price))
         continue;
       const supported = canChat(p.id, m.key, m.kind);
-      const hosted =
-        ready.has(p.id) && isHostedFree(p.id, m.key, m.price, m.kind);
+      const bundled =
+        ready.has(p.id) &&
+        (p.id !== 'gateway' || gatewayEligible(gatewayTier, m.key));
+      const personal = !!p.endpoint && connected.get(p.id) === p.endpoint;
+      const hosted = bundled && isHostedFree(p.id, m.key, m.price, m.kind);
       const access =
         !supported || !p.endpoint
           ? 'external'
@@ -324,7 +329,7 @@ export async function browse(params: URLSearchParams): Promise<CatalogPage> {
             ? hosted
               ? 'ready'
               : 'external'
-            : active(p)
+            : bundled || personal
               ? 'ready'
               : 'connect';
       if (show === 'ready' && access !== 'ready') continue;
@@ -347,7 +352,11 @@ export async function browse(params: URLSearchParams): Promise<CatalogPage> {
         ...m,
         access,
         site: p.site || (p.endpoint && new URL(p.endpoint).origin),
-        notice: routeNotice(p.id, m.key),
+        notice:
+          routeNotice(p.id, m.key) ||
+          (p.id === 'gateway' && !bundled && supported
+            ? 'Requires funded Gateway access'
+            : undefined),
       });
     }
   }
@@ -418,15 +427,23 @@ export async function compatibleServices() {
     );
 }
 
+function gatewayEligible(tier: Set<string>, model: string) {
+  return process.env.QKNOW_GATEWAY_TIER === 'paid' || tier.has(model);
+}
+
 export async function freeAutoEndpoint() {
-  const [source, token] = await Promise.all([
+  const [source, token, tier] = await Promise.all([
     readSource('gateway'),
     builtInKey('gateway'),
+    gatewayTierModels(),
   ]);
   const service = source.data[0];
   const models = freeAutoOrder.filter((id) =>
     service?.items.some(
-      (m) => m.key === id && isHostedFree('gateway', id, m.price, m.kind),
+      (m) =>
+        m.key === id &&
+        gatewayEligible(tier, id) &&
+        isHostedFree('gateway', id, m.price, m.kind),
     ),
   );
   if (!token || !service?.endpoint || !models.length)
@@ -462,6 +479,7 @@ export async function resolveOffer(id: string, model: string, custom = false) {
   if (!custom && offer?.price === 'Free') {
     const token =
       isHostedFree(id, model, offer.price, offer.kind) &&
+      (id !== 'gateway' || gatewayEligible(await gatewayTierModels(), model)) &&
       (await builtInKey(id));
     if (!token)
       throw new ModelResponseError(
@@ -479,6 +497,15 @@ export async function resolveOffer(id: string, model: string, custom = false) {
       token: key.token,
       hosted: false,
     };
+  if (
+    !custom &&
+    id === 'gateway' &&
+    !gatewayEligible(await gatewayTierModels(), model)
+  ) {
+    throw new ModelResponseError(
+      'This model requires funded Gateway access. Choose a ready model or connect a funded provider account.',
+    );
+  }
   const token = !custom && (await builtInKey(id));
   if (!token)
     throw new ModelResponseError(

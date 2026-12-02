@@ -407,7 +407,7 @@ export default function ModelSelector() {
                               <strong>{m.name}</strong>
                               <small>
                                 {m.key === 'free-auto'
-                                  ? 'Automatic selection · Free · No API key'
+                                  ? 'Free · No API key · Uses Nemotron or Flint. Providers may retain prompts and answers.'
                                   : m.service}
                               </small>
                             </span>

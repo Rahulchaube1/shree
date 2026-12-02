@@ -8,13 +8,17 @@ const freeGateway = new Set([...freeAutoOrder, 'reflection/beam-contributor']);
 
 export function routeNotice(provider: string, model: string) {
   if (provider !== 'gateway' && provider !== 'vercel') return;
+  if (model.endsWith('-batch')) return 'Batch processing only';
+  if (
+    model.endsWith('-contributor') ||
+    model === 'nvidia/nemotron-3.5-lightning-free'
+  )
+    return 'The provider may use your prompts and answers to improve its models.';
   switch (model) {
     case 'scaledown/toolcall':
       return 'Tool calls only';
     case 'stealth/glyph-cluster':
       return 'Requires a different Gateway plan';
-    case 'reflection/beam-contributor':
-      return 'The provider may use your prompts and answers to improve its models.';
   }
 }
 
@@ -34,7 +38,8 @@ export function canChat(provider: string, model: string, kind: string) {
     kind === 'chat' &&
     !(
       ['vercel', 'gateway'].includes(provider) &&
-      ['scaledown/toolcall', 'stealth/glyph-cluster'].includes(model)
+      (model.endsWith('-batch') ||
+        ['scaledown/toolcall', 'stealth/glyph-cluster'].includes(model))
     )
   );
 }
