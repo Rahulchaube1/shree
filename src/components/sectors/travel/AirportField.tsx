@@ -4,9 +4,11 @@ export default function AirportField({
   name,
   value,
   change,
+  required = true,
 }: {
   name: string;
   value: string;
+  required?: boolean;
   change?: (v: string) => void;
 }) {
   const id = useId(),
@@ -42,7 +44,7 @@ export default function AirportField({
         type="text"
         list={id}
         maxLength={64}
-        required
+        required={required}
         autoComplete="off"
         spellCheck={false}
         placeholder="City or airport code"

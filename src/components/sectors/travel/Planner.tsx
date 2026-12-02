@@ -12,6 +12,12 @@ const tools = {
     to: 'Brno',
     button: 'Find tickets',
   },
+  'trip-essentials': {
+    label: 'Trip essentials',
+    from: 'Tokyo',
+    to: '',
+    button: 'Check destination',
+  },
   'place-map': {
     label: 'Places',
     from: 'Jaipur',
@@ -65,7 +71,8 @@ export default function Planner() {
         onSubmit={(e) => {
           e.preventDefault();
           const p = new URLSearchParams({ tool });
-          if (tool === 'place-map') p.set('place', from.trim());
+          if (tool === 'place-map' || tool === 'trip-essentials')
+            p.set('place', from.trim());
           else {
             p.set('from', from.trim());
             p.set('to', to.trim());
@@ -75,7 +82,9 @@ export default function Planner() {
         }}
       >
         <label>
-          {tool === 'place-map' ? 'Destination' : 'From'}
+          {tool === 'place-map' || tool === 'trip-essentials'
+            ? 'Destination'
+            : 'From'}
           {tool === 'flights' ? (
             <AirportField name="from" value={from} change={origin} />
           ) : (
@@ -88,7 +97,7 @@ export default function Planner() {
             />
           )}
         </label>
-        {tool !== 'place-map' && (
+        {tool !== 'place-map' && tool !== 'trip-essentials' && (
           <>
             <button
               className="qt-swap"
@@ -134,6 +143,7 @@ export default function Planner() {
       </form>
       <div className="qt-shortcuts">
         {[
+          ['explore', 'Explore flights on a map'],
           ['fare-calendar', 'Compare dates'],
           ['flight-status', 'Track a flight'],
           ['station-board', 'Track a train or bus'],

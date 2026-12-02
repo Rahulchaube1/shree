@@ -28,6 +28,11 @@ export async function GET(request: Request) {
       {
         items: entries.map((p) => ({
           code: p.iata,
+          name: p.city || p.name,
+          airport: p.name,
+          country: p.country,
+          lat: p.lat,
+          lon: p.lon,
           label: [p.name, p.city, p.country].filter(Boolean).join(' · '),
         })),
       },

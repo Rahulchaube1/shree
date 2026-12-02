@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RefreshCw, Share2, Search } from '@/components/brand/Icons';
 import {
   fieldValues,
@@ -20,6 +20,10 @@ import Chart from './Chart';
 import dynamic from 'next/dynamic';
 import AirportField from './travel/AirportField';
 import Fares from './travel/Fares';
+import DestinationTime from './travel/DestinationTime';
+import FlightResults from './travel/FlightResults';
+import ExploreFlights from './travel/ExploreFlights';
+import { fareKeys } from '@/lib/sectors/travel/compare';
 const TravelMap = dynamic(() => import('./travel/TravelMap'), { ssr: false });
 
 function Form({
@@ -36,6 +40,7 @@ function Form({
   return (
     <form
       className="qs-query"
+      data-tool={mode.id}
       aria-label={mode.label + ' search'}
       onSubmit={(e) => {
         e.preventDefault();
@@ -123,6 +128,17 @@ export default function Workspace({ sector: s }: { sector: Sector }) {
   const router = useRouter(),
     params = useSearchParams(),
     base = '/sectors/' + s.slug;
+  const tabs = useRef<HTMLElement>(null);
+  const tool = params.get('tool');
+  useEffect(() => {
+    const nav = tabs.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !active) return;
+    const edge = active.getBoundingClientRect(),
+      frame = nav.getBoundingClientRect();
+    if (edge.left < frame.left || edge.right > frame.right)
+      nav.scrollLeft += edge.left - frame.left - 8;
+  }, [tool, s.slug]);
   const mode = s.modes.find((m) => m.id === params.get('tool')) || s.modes[0];
   return (
     <div className="qs-page qs-workspace">
@@ -179,7 +195,7 @@ export default function Workspace({ sector: s }: { sector: Sector }) {
           alt=""
         />
       </header>
-      <nav className="qs-modes" aria-label={s.name + ' tools'}>
+      <nav ref={tabs} className="qs-modes" aria-label={s.name + ' tools'}>
         <Link
           href={base}
           scroll={false}
@@ -205,7 +221,11 @@ export default function Workspace({ sector: s }: { sector: Sector }) {
       </nav>
       {params.get('tool') &&
       s.modes.some((m) => m.id === params.get('tool')) ? (
-        <Tool key={s.slug + mode.id} s={s} base={base} mode={mode} />
+        mode.id === 'explore' ? (
+          <ExploreFlights />
+        ) : (
+          <Tool key={s.slug + mode.id} s={s} base={base} mode={mode} />
+        )
       ) : (
         <Overview key={s.slug} sector={s} />
       )}
@@ -216,8 +236,14 @@ function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
   const params = useSearchParams();
   const values = fieldValues(mode, new URLSearchParams(params.toString()));
   const canon = new URLSearchParams({ tool: mode.id, ...values }).toString(),
-    href = base + '?' + canon,
-    endpoint = '/api' + href;
+    endpoint = '/api' + base + '?' + canon;
+  const shareParams = new URLSearchParams(canon);
+  if (mode.id === 'flights')
+    for (const key of fareKeys) {
+      const value = params.get(key);
+      if (value) shareParams.set(key, value);
+    }
+  const href = base + '?' + shareParams;
   const { state, refresh } = useRecords(endpoint, mode.refresh);
   const [shared, setShared] = useState('');
   useEffect(() => setShared(''), [href]);
@@ -234,6 +260,12 @@ function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
   const change = (p: URLSearchParams) => {
     if (p.toString() === canon) refresh();
     else window.history.pushState(null, '', base + '?' + p.toString());
+    if (mode.id === 'flights')
+      requestAnimationFrame(() =>
+        document
+          .getElementById('tool-results')
+          ?.scrollIntoView({ block: 'start' }),
+      );
   };
   return (
     <>
@@ -243,6 +275,29 @@ function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
         {mode.id === 'airtraffic' && (
           <Link className="qs-open" href={base + '?tool=airport-board'}>
             Open airport arrivals and departures ↗
+          </Link>
+        )}
+        {mode.id === 'flights' && (
+          <Link
+            className="qs-open qx-entry"
+            href={
+              base +
+              '?' +
+              new URLSearchParams({
+                tool: 'explore',
+                from: values.from,
+                to: values.to,
+                timing: 'specific',
+                kind: values.return ? 'return' : 'oneway',
+                depart: values.depart,
+                return: values.return || '',
+                adults: values.adults || '1',
+                ages: values.ages || '',
+                cabin: values.cabin || 'economy',
+              })
+            }
+          >
+            Explore destinations on the map ↗
           </Link>
         )}
         <Form key={canon} mode={mode} values={values} submit={change} />
@@ -275,7 +330,11 @@ function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
           <input readOnly value={shared} onFocus={(e) => e.target.select()} />
         </label>
       )}
-      <section className="qs-results" aria-label={mode.label + ' results'}>
+      <section
+        id="tool-results"
+        className="qs-results"
+        aria-label={mode.label + ' results'}
+      >
         <div className="qs-line qs-source-line">
           <div>
             <strong>{mode.source}</strong>
@@ -334,14 +393,28 @@ function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
         )}
         {s.slug === 'travel' && data && (
           <>
-            <Fares
-              items={data.items}
-              mode={mode.id}
-              values={values}
-              endpoint={endpoint}
-              allowCheck={!state.error && !data.stale}
-            />
+            {mode.id === 'flights' ? (
+              <FlightResults
+                key={endpoint}
+                data={data}
+                values={values}
+                endpoint={endpoint}
+                allowCheck={!state.error && !data.stale}
+              />
+            ) : (
+              <Fares
+                items={data.items}
+                mode={mode.id}
+                values={values}
+                endpoint={endpoint}
+                allowCheck={!state.error && !data.stale}
+              />
+            )}
+            {data.localZone && <DestinationTime zone={data.localZone} />}
             {data.map && <TravelMap key={'map:' + endpoint} data={data.map} />}
+            {mode.id === 'flights' && !!data.resources?.length && (
+              <h3>Search booking sites directly</h3>
+            )}
             {!!data.resources?.length && (
               <nav className="qt-resources" aria-label="Travel providers">
                 {data.resources.map((l) => (
@@ -366,11 +439,18 @@ function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
             benchmark={data?.series?.points.at(-1)?.value}
           />
         )}
+        {mode.id === 'flights' && data?.items.some((p) => !p.fare) && (
+          <h3>Airport details and route schedules</h3>
+        )}
         {data &&
           (data.items.length ? (
             <Records
               key={'records:' + endpoint}
-              items={data.items}
+              items={
+                mode.id === 'flights'
+                  ? data.items.filter((p) => !p.fare)
+                  : data.items
+              }
               endpoint={endpoint}
               allowCheck={!state.error && !data.stale}
               recordId={params.get('record')}

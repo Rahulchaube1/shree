@@ -6,7 +6,7 @@ Qknow is an account-based research workspace with cited answers, Discover, Finan
 
 The Sectors directory is available at `/sectors`. Each workspace identifies the publisher, reporting period and original record. Scoreboards, forecasts and other time-sensitive views refresh while the tab is visible. Each overview brings together its featured source, two related tools and the publisher’s guidance. The source check compares the displayed fields with a fresh publisher response and records the check time. Saved searches and individual records are scoped to the signed-in account on the current device.
 
-The public catalogues work without an end-user API key. For in-app flight offers, set the server-side production `AMADEUS_CLIENT_ID` and `AMADEUS_CLIENT_SECRET` for an Amadeus account with Flight Offers Search access. Airport directory records, dated route-board listings and provider booking links also work independently. A server-side `QKNOWS_GITHUB_TOKEN` is optional for higher GitHub repository-search quotas.
+The public catalogues work without an end-user API key. Travel compares exact-date public fares from booking sites and airlines without traveller credentials. An approved server-side `SKYSCANNER_API_KEY` enables Skyscanner live agent offers. Production `AMADEUS_CLIENT_ID` and `AMADEUS_CLIENT_SECRET` enable Amadeus Flight Offers Search. Published fares and inventory quotes identify their source and currency. Airport directory records, dated route-board listings and provider booking links also work independently. A server-side `QKNOWS_GITHUB_TOKEN` is optional for higher GitHub repository-search quotas.
 
 ## Sign-in and storage
 

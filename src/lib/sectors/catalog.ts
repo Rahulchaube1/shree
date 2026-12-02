@@ -500,6 +500,47 @@ export const sectors: Sector[] = [
         'Community travel guides linked to their original Wikivoyage pages.',
       ),
       mode(
+        'trip-essentials',
+        'Trip essentials',
+        'GeoNames · MET Norway · Frankfurter · OurAirports',
+        [
+          field('place', 'Destination city', 'Tokyo', true),
+          field('region', 'Country code (optional)', ''),
+          select('base', 'Home currency', {
+            USD: 'US dollar',
+            INR: 'Indian rupee',
+            EUR: 'Euro',
+            GBP: 'British pound',
+            JPY: 'Japanese yen',
+            CAD: 'Canadian dollar',
+            AUD: 'Australian dollar',
+            CHF: 'Swiss franc',
+            BRL: 'Brazilian real',
+            CNY: 'Chinese yuan',
+            SGD: 'Singapore dollar',
+            ZAR: 'South African rand',
+          }),
+        ],
+        'Check arrival airports, local time, languages, money and the next three days of weather.',
+        300,
+      ),
+      mode(
+        'explore',
+        'Explore flights',
+        'FlightsFrom · Skyscanner · Ryanair',
+        [
+          {
+            key: 'from',
+            label: 'Origin airport',
+            kind: 'airport',
+            initial: 'DEL',
+            required: true,
+          },
+        ],
+        'Explore destinations and compare dates and prices on the map.',
+        180,
+      ),
+      mode(
         'flights',
         'Flights',
         'Airline and booking-site fares · Airportia',
@@ -520,14 +561,31 @@ export const sectors: Sector[] = [
           },
           date('depart', 'Departure', '@tomorrow'),
           date('return', 'Return (optional)'),
+          select(
+            'adults',
+            'Adults',
+            Object.fromEntries(
+              Array.from({ length: 9 }, (_, i) => [
+                String(i + 1),
+                String(i + 1),
+              ]),
+            ),
+          ),
+          field('ages', 'Children’s ages (optional, comma-separated)'),
+          select('cabin', 'Cabin', {
+            economy: 'Economy',
+            premiumeconomy: 'Premium economy',
+            business: 'Business',
+            first: 'First',
+          }),
         ],
-        'Compare one-adult fares for your travel dates. Check the airline or booking site for baggage and the final price.',
+        'Find offers for exact dates, then compare prices, booking sites, stops and departure times.',
         120,
       ),
       mode(
         'fare-calendar',
         'Fare calendar',
-        'Ryanair · MakeMyTrip · ixigo · Cleartrip · Trip.com',
+        'Airline and booking-site calendars',
         [
           {
             key: 'from',
@@ -710,6 +768,13 @@ export const sectors: Sector[] = [
         'OpenStreetMap · Photon',
         [
           field('place', 'City or destination', 'Paris', true),
+          select('stay', 'Accommodation', {
+            hotel: 'Hotels',
+            apartment: 'Vacation apartments',
+            guest_house: 'Guesthouses',
+            hostel: 'Hostels',
+            chalet: 'Chalets',
+          }),
           date('arrival', 'Check-in', '@tomorrow'),
           date('leave', 'Check-out', '@aftertomorrow'),
         ],
@@ -1300,6 +1365,17 @@ export function readFields(m: Mode, p: URLSearchParams, now = Date.now()) {
     )
       throw Error('Enter a valid ' + f.label.toLowerCase() + '.');
     values[f.key] = v;
+  }
+  if (m.id === 'flights' && values.ages) {
+    if (!/^(?:[0-9]|1[0-7])(?:,\s*(?:[0-9]|1[0-7]))*$/.test(values.ages))
+      throw Error('Enter each child’s age from 0 to 17, separated by commas.');
+    const ages = values.ages.split(',').map(Number);
+    if (
+      Number(values.adults) + ages.length > 9 ||
+      ages.filter((a) => a < 2).length > Number(values.adults)
+    )
+      throw Error('Choose at most nine travellers and one infant per adult.');
+    values.ages = ages.join(',');
   }
   if (
     ['flights', 'fare-calendar'].includes(m.id) &&

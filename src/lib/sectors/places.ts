@@ -1,3 +1,4 @@
+import { childrenAges, partyText, singleEconomy } from './travel/explore-types';
 import { airports, carrier, publicAirfares } from './travel/flights';
 import {
   address,
@@ -5,7 +6,6 @@ import {
   doc,
   iso,
   json,
-  longCache,
   num,
   number,
   record,
@@ -14,68 +14,25 @@ import {
   rows,
 } from './source';
 import type { Row } from './source';
-import type { Lookup, Values } from './types';
+import type { FareSource, FlightLeg, Lookup, Values } from './types';
+import { locate, distance } from './travel/location';
+export { locate } from './travel/location';
+import { nearby } from './travel/arrival';
+import { partnerFares } from './travel/partner-fares';
+import { minutesFor } from './travel/flight-sources';
 
-type Place = { name: string; lat: number; lon: number };
-const distance = (a: number, b: number, c: number, d: number) => {
-  const rad = Math.PI / 180;
-  return (
-    12742 *
-    Math.asin(
-      Math.min(
-        1,
-        Math.sqrt(
-          Math.sin(((c - a) * rad) / 2) ** 2 +
-            Math.cos(a * rad) *
-              Math.cos(c * rad) *
-              Math.sin(((d - b) * rad) / 2) ** 2,
-        ),
-      ),
-    )
-  );
-};
-export async function locate(
-  place: string,
-  region = '',
-): Promise<Place | undefined> {
-  const geo = await longCache(
-    'geocode:' + place.toLowerCase() + ':' + region,
-    async () => {
-      const d = await json(
-        address('https://geocoding-api.open-meteo.com/v1/search', {
-          name: place,
-          countryCode: region,
-          count: 8,
-        }),
-      );
-      const p = (d.results || []).find(
-        (x: Row) => !region || x.country_code === region,
-      );
-      return p
-        ? {
-            name: [p.name, p.admin1, p.country]
-              .filter((x, i, a) => x && a.indexOf(x) === i)
-              .join(', '),
-            lat: p.latitude,
-            lon: p.longitude,
-          }
-        : null;
-    },
-  );
-  return geo.value || undefined;
-}
 const unmatched = () =>
   result([], 'No matching location. Try a nearby city or its local spelling.');
 function venues(hotel: boolean): Lookup {
   return async (v) => {
     const g = await locate(v.place);
     if (!g) return unmatched();
-    const type = hotel ? 'hotel' : 'restaurant',
+    const type = hotel ? v.stay || 'hotel' : 'restaurant',
       u = address('https://photon.komoot.io/api/', {
         q: (v.q || type) + ' ' + v.place,
         lat: g.lat,
         lon: g.lon,
-        osm_tag: hotel ? 'tourism:hotel' : 'amenity:restaurant',
+        osm_tag: hotel ? 'tourism:' + type : 'amenity:restaurant',
         limit: 30,
       });
     const d = await json(u);
@@ -138,7 +95,7 @@ function venues(hotel: boolean): Lookup {
     return {
       ...records,
       map: {
-        title: 'Mapped hotels near ' + g.name,
+        title: 'Mapped accommodation near ' + g.name,
         pins: pins.length ? pins : [{ lat: g.lat, lon: g.lon, label: g.name }],
       },
     };
@@ -155,22 +112,50 @@ function bookingLinks(v: Values) {
   const compact = (s: string) => s.replaceAll('-', '').slice(2);
   return [
     {
+      name: 'Search KAYAK',
+      url:
+        'https://www.kayak.co.in/flights/' +
+        v.from +
+        '-' +
+        v.to +
+        '/' +
+        v.depart +
+        (v.return ? '/' + v.return : '') +
+        (Number(v.adults) > 1 ? '/' + v.adults + 'adults' : '') +
+        (v.ages ? '/children-' + v.ages.split(',').join('-') : '') +
+        '?sort=price_a&fs=cabin=' +
+        ({ economy: 'e', premiumeconomy: 'p', business: 'b', first: 'f' }[
+          v.cabin as 'economy'
+        ] || 'e'),
+    },
+    {
       name: 'Check Google Flights',
       url: address('https://www.google.com/travel/flights', {
-        q: 'Flights from ' + route,
+        q:
+          'Flights from ' +
+          route +
+          ' for ' +
+          partyText(v) +
+          (v.ages ? ' ages ' + v.ages : ''),
       }),
     },
     {
       name: 'Check Skyscanner',
       url:
-        'https://www.skyscanner.net/transport/flights/' +
+        'https://www.skyscanner.co.in/transport/flights/' +
         v.from.toLowerCase() +
         '/' +
         v.to.toLowerCase() +
         '/' +
         compact(v.depart) +
         '/' +
-        (v.return ? compact(v.return) + '/' : ''),
+        (v.return ? compact(v.return) + '/' : '') +
+        '?' +
+        new URLSearchParams({
+          adultsv2: v.adults || '1',
+          cabinclass: v.cabin || 'economy',
+          ...(v.ages ? { childrenv2: v.ages } : {}),
+        }),
     },
   ];
 }
@@ -194,11 +179,52 @@ async function offers(v: Values) {
       destinationLocationCode: v.to,
       departureDate: v.depart,
       returnDate: v.return,
-      adults: 1,
-      max: 12,
+      adults:
+        Number(v.adults || 1) +
+        childrenAges(v.ages).filter((a) => a >= 12).length,
+      children:
+        childrenAges(v.ages).filter((a) => a >= 2 && a < 12).length ||
+        undefined,
+      infants: childrenAges(v.ages).filter((a) => a < 2).length || undefined,
+      travelClass: (
+        {
+          economy: 'ECONOMY',
+          premiumeconomy: 'PREMIUM_ECONOMY',
+          business: 'BUSINESS',
+          first: 'FIRST',
+        } as Record<string, string>
+      )[v.cabin || 'economy'],
+      max: 250,
     }),
     { headers: { Authorization: 'Bearer ' + auth.access_token } },
   );
+  const readLeg = (it: Row, from: string, to: string): FlightLeg => {
+    const segments = rows(it.segments).map((s) => ({
+      from: s.departure?.iataCode,
+      to: s.arrival?.iataCode,
+      number: s.carrierCode + ' ' + s.number,
+      departs: s.departure?.at,
+      arrives: s.arrival?.at,
+      operatedBy:
+        data.dictionaries?.carriers?.[s.operating?.carrierCode] ||
+        s.operating?.carrierCode,
+    }));
+    return {
+      from: segments[0].from || from,
+      to: segments.at(-1)!.to || to,
+      departs: segments[0].departs,
+      arrives: segments.at(-1)!.arrives,
+      minutes: minutesFor(it.duration),
+      stops:
+        segments.length -
+        1 +
+        it.segments.reduce(
+          (sum: number, s: Row) => sum + (Number(s.numberOfStops) || 0),
+          0,
+        ),
+      segments,
+    };
+  };
   return rows(data.data)
     .filter((f) => {
       const legs = f.itineraries?.[0]?.segments || [];
@@ -236,14 +262,34 @@ async function offers(v: Values) {
           Departure: legs[0]?.departure?.at,
         },
         {
-          id: f.id,
+          id: [
+            v.depart,
+            v.return,
+            ...f.itineraries.flatMap((x: Row) =>
+              x.segments.map((s: Row) =>
+                [s.carrierCode, s.number, s.departure.at].join('/'),
+              ),
+            ),
+            ...(f.travelerPricings?.flatMap(
+              (t: Row) =>
+                t.fareDetailsBySegment?.map((d: Row) => d.fareBasis) || [],
+            ) || []),
+          ].join('|'),
+          flight: {
+            outbound: readLeg(it, v.from, v.to),
+            inbound: f.itineraries[1]
+              ? readLeg(f.itineraries[1], v.to, v.from)
+              : undefined,
+            cabin: f.travelerPricings?.[0]?.fareDetailsBySegment?.[0]?.cabin,
+          },
           links: bookingLinks(v),
           carrier: carrier(
             legs[0]?.carrierCode,
             carriers[legs[0]?.carrierCode],
           ),
           fare:
-            num(f.price?.grandTotal) && /^[A-Z]{3}$/.test(f.price?.currency)
+            (num(f.price?.grandTotal) ?? 0) > 0 &&
+            /^[A-Z]{3}$/.test(f.price?.currency)
               ? {
                   amount: Number(f.price.grandTotal),
                   currency: f.price.currency,
@@ -277,43 +323,38 @@ async function routeFlights(v: Values, origin: Row, destination: Row) {
   const d = await doc(url),
     table = d.querySelector('table.numbers');
   if (!table) return [];
-  return Array.from(table.querySelectorAll('tr'))
-    .flatMap((tr) => {
-      const cells = Array.from(tr.querySelectorAll('td')).map(
-          (c) => c.textContent?.trim() || '',
-        ),
-        a = tr.querySelector('a.num'),
-        day = Date.parse(cells[2] + ' UTC');
-      if (
-        !a ||
-        !Number.isFinite(day) ||
-        new Date(day).toISOString().slice(0, 10) !== v.depart
-      )
-        return [];
-      return [
-        record(
-          'Airportia',
-          cells[0] + ' · ' + cells[1],
-          new URL(a.getAttribute('href')!, url).href,
-          {
-            Route: v.from + ' → ' + v.to,
-            Carrier: cells[1],
-            'Departure (origin local)': cells[3],
-            'Arrival (destination local)': cells[4],
-          },
-          {
-            date: v.depart,
-            dateLabel: 'Route listing for',
-            carrier: carrier(
-              cells[0]?.replace(/\s/g, '').slice(0, 2),
-              cells[1],
-            ),
-            links: [{ name: 'Route board', url }, ...bookingLinks(v)],
-          },
-        ),
-      ];
-    })
-    .slice(0, 16);
+  return Array.from(table.querySelectorAll('tr')).flatMap((tr) => {
+    const cells = Array.from(tr.querySelectorAll('td')).map(
+        (c) => c.textContent?.trim() || '',
+      ),
+      a = tr.querySelector('a.num'),
+      day = Date.parse(cells[2] + ' UTC');
+    if (
+      !a ||
+      !Number.isFinite(day) ||
+      new Date(day).toISOString().slice(0, 10) !== v.depart
+    )
+      return [];
+    return [
+      record(
+        'Airportia',
+        cells[0] + ' · ' + cells[1],
+        new URL(a.getAttribute('href')!, url).href,
+        {
+          Route: v.from + ' → ' + v.to,
+          Carrier: cells[1],
+          'Departure (origin local)': cells[3],
+          'Arrival (destination local)': cells[4],
+        },
+        {
+          date: v.depart,
+          dateLabel: 'Route listing for',
+          carrier: carrier(cells[0]?.replace(/\s/g, '').slice(0, 2), cells[1]),
+          links: [{ name: 'Route board', url }, ...bookingLinks(v)],
+        },
+      ),
+    ];
+  });
 }
 export const places: Record<string, Lookup> = {
   hotels: venues(true),
@@ -475,42 +516,76 @@ export const places: Record<string, Lookup> = {
         },
         { links, verifiable: false },
       );
-    const [offerCheck, board, listed] = await Promise.allSettled([
+    const [
+      offerCheck,
+      board,
+      listed,
+      partner,
+      originAirports,
+      arrivalAirports,
+    ] = await Promise.allSettled([
       offers(v),
       routeFlights(v, a, b),
-      publicAirfares(v, a, b),
+      singleEconomy(v)
+        ? publicAirfares(v, a, b)
+        : Promise.resolve({
+            items: [],
+            sources: [],
+            otherDates: [],
+            failed: false,
+          }),
+      partnerFares(v),
+      a.iata ? nearby(a.country, a.lat, a.lon, a.iata) : [],
+      b.iata ? nearby(b.country, b.lat, b.lon, b.iata) : [],
     ]);
     const fares = offerCheck.status === 'fulfilled' ? offerCheck.value : null,
       activity = board.status === 'fulfilled' ? board.value : [];
     const published = listed.status === 'fulfilled' ? listed.value.items : [];
     const live = fares || [];
-    // Keep at least one result per seller before filling the remaining record slots.
-    const bySeller = new Map<string, typeof published>();
-    for (const p of [...live, ...published].sort(
-      (x, y) => (x.fare?.amount || 0) - (y.fare?.amount || 0),
-    )) {
-      const group = bySeller.get(p.source) || [];
-      group.push(p);
-      bySeller.set(p.source, group);
-    }
-    const ranked = [
-      ...Array.from(bySeller.values(), (g) => g[0]),
-      ...Array.from(bySeller.values()).flatMap((g) => g.slice(1)),
+    const partnerReply = partner.status === 'fulfilled' ? partner.value : null;
+    const items = [
+      item,
+      ...live,
+      ...published,
+      ...(partnerReply?.items || []),
+      ...activity,
     ];
-    const note = ranked.length
-      ? 'Prices below cover one adult. Published starting fares and inventory quotes are shown separately. Confirm taxes, baggage, seats and the final price with the seller.'
-      : 'No comparable fare was returned for these dates. Check the booking sites for availability.';
+    const sources: FareSource[] =
+      listed.status === 'fulfilled' ? listed.value.sources : [];
+    if (partnerReply) sources.push(partnerReply.source);
+    else if (partner.status === 'rejected')
+      sources.push({
+        name: 'Skyscanner partner inventory',
+        count: 0,
+        status: 'unavailable',
+      });
+    if (offerCheck.status === 'rejected' || fares !== null)
+      sources.push({
+        name: 'Amadeus inventory',
+        count: live.filter((p) => p.fare).length,
+        status:
+          offerCheck.status === 'rejected'
+            ? 'unavailable'
+            : live.some((p) => p.fare)
+              ? 'returned'
+              : 'empty',
+      });
     return {
       ...result(
-        [item, ...ranked.slice(0, 28), ...activity],
-        note +
-          (listed.status === 'rejected' || listed.value.failed
-            ? ' A fare source could not be reached.'
-            : '') +
+        items,
+        partyText(v) +
+          '. Exact airports and travel dates. Published starting prices and inventory quotes can change. Confirm baggage, taxes and the final total at checkout.' +
           (board.status === 'rejected'
             ? ' The dated route board is unavailable.'
             : ''),
+        items.length,
       ),
+      fareSources: sources,
+      otherDates: listed.status === 'fulfilled' ? listed.value.otherDates : [],
+      alternatives: {
+        from: originAirports.status === 'fulfilled' ? originAirports.value : [],
+        to: arrivalAirports.status === 'fulfilled' ? arrivalAirports.value : [],
+      },
       map: {
         title: 'Route airports',
         route: true,

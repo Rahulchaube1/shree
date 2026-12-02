@@ -1,4 +1,35 @@
 export type Fact = { label: string; value: string };
+export type FlightSegment = {
+  from: string;
+  to: string;
+  number?: string;
+  departs?: string;
+  arrives?: string;
+  operatedBy?: string;
+};
+export type FlightLeg = {
+  from: string;
+  to: string;
+  departs?: string;
+  arrives?: string;
+  minutes?: number;
+  stops?: number;
+  segments?: FlightSegment[];
+};
+export type FlightDetails = {
+  outbound: FlightLeg;
+  inbound?: FlightLeg;
+  cabin?: string;
+  cabinBag?: string;
+  checkedBag?: string;
+  conditions?: string;
+  aircraft?: string;
+};
+export type FareSource = {
+  name: string;
+  count: number;
+  status: 'returned' | 'empty' | 'unavailable' | 'partial';
+};
 export type Fare = {
   amount: number;
   currency: string;
@@ -7,6 +38,15 @@ export type Fare = {
   route: string;
   departure: string;
   returnDate?: string;
+};
+export type AirportChoice = {
+  iata: string;
+  name: string;
+  city: string;
+  ident: string;
+  lat: number;
+  lon: number;
+  km: number;
 };
 export type MapPin = {
   lat: number;
@@ -22,6 +62,7 @@ export type TravelMapData = {
 };
 export type RecordItem = {
   fare?: Fare;
+  flight?: FlightDetails;
   carrier?: { code: string; name: string };
   verifiable?: false;
 
@@ -54,6 +95,10 @@ export type Series = {
 };
 export type Results = {
   items: RecordItem[];
+  fareSources?: FareSource[];
+  otherDates?: Pick<Fare, 'departure' | 'seller' | 'amount' | 'currency'>[];
+  alternatives?: { from: AirportChoice[]; to: AirportChoice[] };
+  localZone?: string;
   series?: Series;
   map?: TravelMapData;
   resources?: { name: string; url: string }[];

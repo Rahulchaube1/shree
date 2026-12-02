@@ -183,6 +183,39 @@ export function Details({
           onError={(e) => (e.currentTarget.hidden = true)}
         />
       )}
+      {p.flight && (
+        <section className="qf-itinerary" aria-label="Flight itinerary">
+          {[p.flight.outbound, p.flight.inbound].map((leg, i) =>
+            leg?.segments?.length ? (
+              <div key={i}>
+                <h4>{i ? 'Return' : 'Outbound'} itinerary</h4>
+                <ol>
+                  {leg.segments.map((segment, j) => (
+                    <li key={j}>
+                      <b>
+                        {segment.from} → {segment.to}
+                      </b>{' '}
+                      {segment.number}
+                      {segment.departs && (
+                        <span>
+                          {segment.departs.replace('T', ' ')}
+                          {segment.arrives &&
+                            ' → ' + segment.arrives.replace('T', ' ')}{' '}
+                          · local airport times
+                        </span>
+                      )}
+                      {segment.operatedBy && (
+                        <span>Operated by {segment.operatedBy}</span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null,
+          )}
+          {p.flight.cabin && <p>Cabin · {p.flight.cabin}</p>}
+        </section>
+      )}
       {p.description && <p className="qs-description">{p.description}</p>}
       <dl className="qs-facts">
         {p.facts.map((f) => (

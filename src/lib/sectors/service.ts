@@ -14,6 +14,8 @@ import { publicRecords } from './public-records';
 import { indicators } from './indicators';
 import { fingerprint, checkRecord } from './provenance';
 import { airportBoard, fareCalendar, flightStatus } from './travel/flights';
+import { exploreRecords } from './travel/explore';
+import { essentials } from './travel/arrival';
 import { groundTickets, railJourneys } from './travel/ground';
 import { stationBoard } from './travel/boards';
 import { placeMap, roadTraffic } from './travel/maps';
@@ -22,6 +24,7 @@ const newSources = {
   ...publisherFeeds,
   ...publicRecords,
   ...indicators,
+  'trip-essentials': essentials,
   'fare-calendar': fareCalendar,
   'airport-board': airportBoard,
   'ground-tickets': groundTickets,
@@ -83,6 +86,7 @@ export async function verify(
   return checkRecord(await lookups[m.id](values), id, snapshot);
 }
 const lookups: Record<string, Lookup> = {
+  explore: exploreRecords,
   ...newSources,
   ...research,
   ...civic,

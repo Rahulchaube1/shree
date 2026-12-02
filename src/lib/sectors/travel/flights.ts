@@ -1,3 +1,11 @@
+import { carrierCodes, carrier, priceRecord } from './fare-record';
+export { carrier } from './fare-record';
+import {
+  minutesFor,
+  indexedFares,
+  easyFares,
+  makeFares,
+} from './flight-sources';
 import {
   address,
   body,
@@ -5,13 +13,12 @@ import {
   doc,
   json,
   longCache,
-  num,
   record,
   result,
   rows,
   type Row,
 } from '../source';
-import type { Lookup, RecordItem, Values } from '../types';
+import type { FareSource, Lookup, RecordItem, Results, Values } from '../types';
 
 export async function airports(): Promise<Record<string, Row>> {
   const directory = await longCache('airports-iata', async () => {
@@ -62,28 +69,6 @@ const indianCities: Record<string, string> = {
   VTZ: 'visakhapatnam',
   MOP: 'mopa',
 };
-const carrierCodes: Record<string, string> = {
-  indigo: '6E',
-  'air india': 'AI',
-  'air india express': 'IX',
-  'akasa air': 'QP',
-  spicejet: 'SG',
-  'alliance air': '9I',
-  'star air': 'S5',
-  fly91: 'IC',
-  ryanair: 'FR',
-};
-export function carrier(code?: string, name?: string) {
-  const iata = (
-    code ||
-    carrierCodes[name?.toLowerCase() || ''] ||
-    ''
-  ).toUpperCase();
-  return /^[A-Z0-9]{2}$/.test(iata)
-    ? { code: iata, name: name || iata }
-    : undefined;
-}
-const route = (v: Values) => v.from + ' → ' + v.to;
 function ryanairBooking(v: Values, day: string) {
   return address('https://www.ryanair.com/gb/en/trip/flights/select', {
     adults: 1,
@@ -96,52 +81,6 @@ function ryanairBooking(v: Values, day: string) {
     originIata: v.from,
     destinationIata: v.to,
   });
-}
-function priceRecord(
-  v: Values,
-  day: string,
-  seller: string,
-  url: string,
-  price: Row,
-  name: string,
-  airline: RecordItem['carrier'],
-  detail: Row,
-  links: RecordItem['links'],
-  kind: 'quote' | 'published' = 'published',
-) {
-  const amount = num(price.value),
-    currency = price.currencyCode;
-  if (amount === null || amount <= 0 || !/^[A-Z]{3}$/.test(currency)) return [];
-  return [
-    record(
-      seller,
-      name,
-      url,
-      {
-        Route: route(v),
-        [v.return ? 'Round-trip fare from' : 'One-way fare from']:
-          currency + ' ' + amount.toFixed(2),
-        Airline: airline?.name,
-        ...detail,
-      },
-      {
-        id: [day, route(v), name].join('/'),
-        date: day,
-        dateLabel: 'Travel date',
-        carrier: airline,
-        links,
-        fare: {
-          amount,
-          currency,
-          seller,
-          kind,
-          route: route(v),
-          departure: day,
-          returnDate: v.return || undefined,
-        },
-      },
-    ),
-  ];
 }
 async function ryanair(v: Values, month: boolean) {
   const base = 'https://www.ryanair.com/api/farfnd/v4/oneWayFares';
@@ -175,6 +114,14 @@ async function ryanair(v: Values, month: boolean) {
             'Arrives (local)': p.arrivalDate,
           },
           [{ name: 'Check with Ryanair', url: ryanairBooking(v, p.day) }],
+          {
+            outbound: {
+              from: v.from,
+              to: v.to,
+              departs: p.departureDate,
+              arrives: p.arrivalDate,
+            },
+          },
         ),
       );
   }
@@ -213,6 +160,15 @@ async function ryanair(v: Values, month: boolean) {
             : undefined,
         },
         [{ name: 'Check with Ryanair', url: ryanairBooking(v, v.depart) }],
+        {
+          outbound: {
+            from: v.from,
+            to: v.to,
+            departs: p.departureDate,
+            arrives: p.arrivalDate,
+            stops: p.isConnectedFlight === false ? 0 : undefined,
+          },
+        },
       ),
     );
 }
@@ -405,6 +361,25 @@ export function structuredFlights(
               Duration: f.estimatedFlightDuration,
             },
             [{ name: 'Check ' + seller, url: booking }],
+            {
+              outbound: {
+                from: v.from,
+                to: v.to,
+                departs: seller === 'Trip.com' ? undefined : f.departureTime,
+                arrives: seller === 'Trip.com' ? undefined : f.arrivalTime,
+                minutes: minutesFor(f.estimatedFlightDuration),
+                stops:
+                  f.isNonstop === true || f.isNonStop === true ? 0 : undefined,
+              },
+              inbound: inbound
+                ? {
+                    from: v.to,
+                    to: v.from,
+                    minutes: minutesFor(inbound.estimatedFlightDuration),
+                    stops: inbound.isNonstop === true ? 0 : undefined,
+                  }
+                : undefined,
+            },
           ),
         );
       }
@@ -490,16 +465,68 @@ export async function publicAirfares(
   a: Row,
   b: Row,
   month = false,
-): Promise<{ items: RecordItem[]; failed: boolean }> {
+): Promise<{
+  items: RecordItem[];
+  failed: boolean;
+  sources: FareSource[];
+  otherDates: NonNullable<Results['otherDates']>;
+}> {
   const from = citySlug(a),
     to = citySlug(b),
+    sources: string[] = [],
     reads: Promise<RecordItem[]>[] = [];
+  const publishedMonth = month || !v.return;
+  function read(name: string, fn: Promise<RecordItem[]>) {
+    sources.push(name);
+    reads.push(fn);
+  }
+  if (a.iata && b.iata) {
+    const url =
+      'https://www.skyscanner.co.in/routes/' +
+      v.from.toLowerCase() +
+      '/' +
+      v.to.toLowerCase() +
+      '/';
+    read(
+      'Skyscanner',
+      Promise.allSettled(
+        [
+          url,
+          'https://www.skyscanner.co.in/flights-from/' +
+            v.from.toLowerCase() +
+            '/',
+        ].map((page) =>
+          doc(page).then((d) => indexedFares(d, v, page, publishedMonth)),
+        ),
+      ).then((replies) => {
+        if (replies.every((r) => r.status === 'rejected'))
+          throw Error('Comparison source unavailable');
+        const distinct = new Map<string, RecordItem>();
+        for (const r of replies)
+          if (r.status === 'fulfilled')
+            for (const p of r.value)
+              distinct.set(
+                [
+                  p.title,
+                  p.fare?.departure,
+                  p.fare?.returnDate,
+                  p.fare?.currency,
+                  p.fare?.amount,
+                  p.flight?.outbound.stops,
+                  p.flight?.inbound?.stops,
+                ].join('|'),
+                p,
+              );
+        return [...distinct.values()];
+      }),
+    );
+  }
   if (
     !v.return &&
     europeanNetwork.has(a.country) &&
     europeanNetwork.has(b.country)
   )
-    reads.push(ryanair(v, month));
+    read('Ryanair', ryanair(v, month));
   if (from.length > 1 && to.length > 1) {
     const ixigo =
       'https://www.ixigo.com/cheap-flights/' +
@@ -535,7 +562,31 @@ export async function publicAirfares(
         '-' +
         indianCities[v.to] +
         '-cheap-airtickets.html';
-      reads.push(doc(url).then((d) => indiaCalendar(d, v, url, month)));
+      read(
+        'MakeMyTrip',
+        doc(url).then((d) => [
+          ...makeFares(d, v, url, publishedMonth),
+          ...indiaCalendar(d, v, url, publishedMonth),
+        ]),
+      );
+      const slug = (code: string) =>
+        (({ DEL: 'delhi', BLR: 'bangalore' }) as Record<string, string>)[
+          code
+        ] || indianCities[code].replaceAll('_', '-');
+      const easy =
+        'https://www.easemytrip.com/flights/' +
+        slug(v.from) +
+        '-' +
+        v.from.toLowerCase() +
+        '-to-' +
+        slug(v.to) +
+        '-' +
+        v.to.toLowerCase() +
+        '/';
+      read(
+        'EaseMyTrip',
+        doc(easy).then((d) => easyFares(d, v, easy, publishedMonth)),
+      );
       vendors.push([
         'Cleartrip',
         'https://www.cleartrip.com/flight-schedule/' +
@@ -546,13 +597,50 @@ export async function publicAirfares(
       ]);
     }
     for (const [name, url] of vendors)
-      reads.push(
-        body(url).then((html) => structuredFlights(html, name, url, v, month)),
+      read(
+        name,
+        body(url).then((html) =>
+          structuredFlights(html, name, url, v, publishedMonth),
+        ),
       );
   }
   const replies = await Promise.allSettled(reads);
+  const values = replies.map((r) => (r.status === 'fulfilled' ? r.value : []));
+  const matching = values.map((group) =>
+    group.filter((p) => month || p.fare?.departure === v.depart),
+  );
+  const dates = new Map<string, NonNullable<Results['otherDates']>[number]>();
+  if (!month && !v.return)
+    for (const records of values)
+      for (const { fare } of records) {
+        if (!fare || fare.departure === v.depart || fare.returnDate) continue;
+        const key = fare.currency + '|' + fare.departure,
+          prior = dates.get(key);
+        if (!prior || fare.amount < prior.amount)
+          dates.set(key, {
+            departure: fare.departure,
+            seller: fare.seller,
+            amount: fare.amount,
+            currency: fare.currency,
+          });
+      }
   return {
-    items: replies.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
+    items: matching.flat(),
+    otherDates: [...dates.values()].sort(
+      (x, y) =>
+        x.departure.localeCompare(y.departure) ||
+        x.currency.localeCompare(y.currency),
+    ),
+    sources: replies.map((r, i) => ({
+      name: sources[i],
+      count: new Set(matching[i].map((p) => p.id)).size,
+      status:
+        r.status === 'rejected'
+          ? 'unavailable'
+          : matching[i].length
+            ? 'returned'
+            : 'empty',
+    })),
     failed: replies.length > 0 && replies.every((r) => r.status === 'rejected'),
   };
 }

@@ -41,6 +41,17 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const menuRef = React.useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const dismiss = (e: PointerEvent | KeyboardEvent) => {
+      const menu = menuRef.current;
+      if(!menu?.open) return;
+      if(e instanceof KeyboardEvent) {if(e.key === 'Escape') {menu.open=false;menu.querySelector('summary')?.focus();}}
+      else if(e.target instanceof Node && !menu.contains(e.target)) menu.open=false;
+    };
+    document.addEventListener('pointerdown',dismiss);document.addEventListener('keydown',dismiss);
+    return () => {document.removeEventListener('pointerdown',dismiss);document.removeEventListener('keydown',dismiss);};
+  },[]);
   const [recentChats, setRecentChats] = useState<SidebarChat[]>([]);
 
   useEffect(() => {
@@ -165,11 +176,11 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
   ];
 
   return (
-    <div className="min-h-screen bg-light-primary dark:bg-dark-primary">
+    <div className="q-app-shell min-h-screen bg-light-primary dark:bg-dark-primary" data-collapsed={collapsed}>
       {/* Desktop Left Sidebar — Collapsible Qknows Rail */}
       <aside
         className={cn(
-          'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:flex lg:flex-col border-r border-light-200 dark:border-dark-200 bg-[#f9f9f9] dark:bg-[#171717] transition-[width] duration-200 ease-out',
+          'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:flex lg:flex-col border-r border-light-200 dark:border-dark-200 bg-[#f9f9f9] dark:bg-[#171717]',
           collapsed ? 'lg:w-[68px]' : 'lg:w-[228px]',
         )}
       >
@@ -364,9 +375,9 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
       </aside>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 inset-x-0 z-50 flex flex-row items-center justify-around bg-light-secondary/95 dark:bg-dark-secondary/95 backdrop-blur-md border-t border-light-200 dark:border-dark-200 px-1 py-2 lg:hidden">
+      <nav aria-label="Mobile navigation" className="q-mobile-nav fixed bottom-0 inset-x-0 z-50 bg-light-secondary/95 dark:bg-dark-secondary/95 backdrop-blur-md border-t border-light-200 dark:border-dark-200 lg:hidden">
         {navLinks
-          .filter((l) => l.mobile)
+          .filter((l) => l.mobile && l.href !== '/studio' && l.href !== '/library')
           .map((link, i) => (
             <Link
               href={link.href}
@@ -385,13 +396,12 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
               <span className="text-[10.5px]">{link.label}</span>
             </Link>
           ))}
-      </nav>
-
-      <details className="q-mobile-menu lg:hidden"><summary>Menu</summary><div><QknowWordmark size="sm"/>
+      <details ref={menuRef} className="q-mobile-menu"><summary><span aria-hidden="true">•••</span>Menu</summary><div><QknowWordmark size="sm"/>
         {navLinks.map(link=><Link key={link.href} href={link.href} onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}><link.icon size={20} /> {link.label}</Link>)}
         <form action="/api/account/logout" method="post"><span>{name}</span><button>Sign out</button></form>
       </div></details>
-      <Layout sidebarCollapsed={collapsed} wide={pathname === '/finance' || pathname.startsWith('/sectors')}>{children}</Layout>
+      </nav>
+      <Layout wide={pathname === '/finance' || pathname.startsWith('/sectors')}>{children}</Layout>
     </div>
   );
 };

@@ -458,11 +458,14 @@
 }
 .qs-preview-facts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 4px;
   margin-top: 12px;
   font-size: 0.81rem;
 }
 .qs-preview-facts > div {
+  min-width: 0;
   display: flex;
   gap: 8px;
 }
@@ -472,6 +475,7 @@
   max-width: 42%;
 }
 .qs-preview-facts dd {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1184,5 +1188,36 @@
   .qs-desk-header > img {
     flex: 0 0 auto;
     width: clamp(32px, 10vw, 43px);
+  }
+}
+
+.qs-page
+  :is(
+    .qs-record,
+    .qs-searchpanel,
+    .qs-facts dd,
+    .qs-source-line,
+    .qs-row-actions,
+    .qs-notice,
+    .qs-modal-title
+  ) {
+  overflow-wrap: anywhere;
+}
+.qs-page :is(form, label, fieldset, .qs-line > div, .qs-facts > div),
+.qs-modal :is(dt, dd) {
+  min-width: 0;
+}
+.qs-page input:not([type='checkbox']),
+.qs-page select {
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  .qs-page .qs-line,
+  .qs-records-bar,
+  .qs-row-actions {
+    flex-wrap: wrap;
+  }
+  .qs-facts > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   }
 }

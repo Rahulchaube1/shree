@@ -15,6 +15,7 @@ export function fingerprint(p: RecordItem) {
         p.facts.map((f) => [f.label, f.value]),
         p.status || '',
         ...(p.fare || p.carrier ? [p.fare || null, p.carrier || null] : []),
+        ...(p.flight ? [p.flight] : []),
         p.links?.map((l) => [l.name, l.url]) || [],
       ]),
     )
