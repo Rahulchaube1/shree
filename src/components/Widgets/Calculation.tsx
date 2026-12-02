@@ -1,0 +1,34 @@
+'use client';
+
+import { Calculator, Equal } from 'lucide-react';
+
+type CalculationWidgetProps = {
+  expression: string;
+  result: number;
+};
+
+const Calculation = ({ expression, result }: CalculationWidgetProps) => {
+  return (
+    <div className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#202222] overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-light-200 dark:border-dark-200 flex items-center gap-2 bg-light-secondary/60 dark:bg-[#1C1E1E]">
+        <Calculator className="w-4 h-4 text-pplx-teal dark:text-pplx-cyan" />
+        <span className="text-[12px] font-medium text-pplx-muted-light dark:text-pplx-muted-dark uppercase tracking-wider">
+          Calculation
+        </span>
+      </div>
+      <div className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <code className="text-[14px] text-pplx-muted-light dark:text-pplx-muted-dark font-mono break-all">
+          {expression}
+        </code>
+        <div className="flex items-center gap-2 shrink-0">
+          <Equal className="w-4 h-4 text-pplx-teal dark:text-pplx-cyan" />
+          <span className="text-3xl font-semibold text-pplx-ink dark:text-pplx-offwhite font-mono tabular-nums">
+            {typeof result === 'number' ? result.toLocaleString() : String(result)}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Calculation;

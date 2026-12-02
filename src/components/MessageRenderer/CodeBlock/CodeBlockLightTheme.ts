@@ -1,0 +1,42 @@
+import type { CSSProperties } from 'react';
+
+const lightTheme = {
+  'hljs-comment': { color: '#6E7576' },
+  'hljs-quote': { color: '#6E7576' },
+  'hljs-variable': { color: '#C24136' },
+  'hljs-template-variable': { color: '#C24136' },
+  'hljs-tag': { color: '#C24136' },
+  'hljs-name': { color: '#C24136' },
+  'hljs-selector-id': { color: '#C24136' },
+  'hljs-selector-class': { color: '#C24136' },
+  'hljs-regexp': { color: '#C24136' },
+  'hljs-deletion': { color: '#C24136' },
+  'hljs-number': { color: '#A36B00' },
+  'hljs-built_in': { color: '#A36B00' },
+  'hljs-builtin-name': { color: '#A36B00' },
+  'hljs-literal': { color: '#A36B00' },
+  'hljs-type': { color: '#A36B00' },
+  'hljs-params': { color: '#A36B00' },
+  'hljs-meta': { color: '#A36B00' },
+  'hljs-link': { color: '#20808D' },
+  'hljs-attribute': { color: '#1A6E7A' },
+  'hljs-string': { color: '#217A42' },
+  'hljs-symbol': { color: '#217A42' },
+  'hljs-bullet': { color: '#217A42' },
+  'hljs-addition': { color: '#217A42' },
+  'hljs-title': { color: '#1A6E7A' },
+  'hljs-section': { color: '#1A6E7A' },
+  'hljs-keyword': { color: '#20808D' },
+  'hljs-selector-tag': { color: '#20808D' },
+  hljs: {
+    display: 'block',
+    overflowX: 'auto',
+    background: '#F7F7F3',
+    color: '#13343B',
+    padding: '0.9rem 1rem',
+  },
+  'hljs-emphasis': { fontStyle: 'italic' },
+  'hljs-strong': { fontWeight: 'bold' },
+} satisfies Record<string, CSSProperties>;
+
+export default lightTheme;

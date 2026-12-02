@@ -1,0 +1,180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'PP Editorial';
+  src: url('/fonts/pp-ed-ul.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #fcfcf9;
+    color: #13343b;
+  }
+
+  html.dark {
+    background-color: #191a1a;
+    color: #ecece9;
+  }
+
+  ::selection {
+    background-color: rgba(32, 128, 141, 0.22);
+  }
+
+  .dark ::selection {
+    background-color: rgba(32, 184, 205, 0.26);
+  }
+
+  .overflow-hidden-scrollable {
+    -ms-overflow-style: none;
+  }
+
+  .overflow-hidden-scrollable::-webkit-scrollbar {
+    display: none;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #ddddd5 transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: #ddddd5;
+    border-radius: 9999px;
+    transition: background 0.2s ease;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: #c7c7bd;
+  }
+
+  :root.dark *,
+  html.dark *,
+  body.dark * {
+    scrollbar-color: #2d2f2f transparent;
+  }
+
+  :root.dark *::-webkit-scrollbar-thumb,
+  html.dark *::-webkit-scrollbar-thumb,
+  body.dark *::-webkit-scrollbar-thumb {
+    background: #2d2f2f;
+  }
+
+  :root.dark *::-webkit-scrollbar-thumb:hover,
+  html.dark *::-webkit-scrollbar-thumb:hover,
+  body.dark *::-webkit-scrollbar-thumb:hover {
+    background: #3d4040;
+  }
+}
+
+@layer components {
+  .pplx-prose {
+    @apply text-[15.5px] leading-[1.72] text-[#13343B] dark:text-[#ECECE9];
+  }
+
+  .pplx-prose h1,
+  .pplx-prose h2,
+  .pplx-prose h3,
+  .pplx-prose h4 {
+    @apply text-[#13343B] dark:text-[#ECECE9] tracking-[-0.015em] font-semibold;
+  }
+
+  .pplx-prose h2 {
+    @apply text-[19px] mt-6 mb-2.5 pb-1.5 border-b border-[#E5E5DD]/80 dark:border-[#2D2F2F]/80;
+  }
+
+  .pplx-prose h3 {
+    @apply text-[16.5px] mt-5 mb-2;
+  }
+
+  .pplx-prose p {
+    @apply my-3;
+  }
+
+  .pplx-prose ul,
+  .pplx-prose ol {
+    @apply my-3 pl-5 space-y-1.5;
+  }
+
+  .pplx-prose li::marker {
+    @apply text-[#20808D] dark:text-[#20B8CD];
+  }
+
+  .pplx-prose strong {
+    @apply font-semibold text-[#13343B] dark:text-[#F5F5F2];
+  }
+
+  .pplx-prose blockquote {
+    @apply border-l-2 border-[#20808D] dark:border-[#20B8CD] bg-[#F3F3EE]/80 dark:bg-[#202222]/80 rounded-r-lg px-4 py-2.5 my-4 text-[14px] text-[#555E60] dark:text-[#A4A8A8] not-italic;
+  }
+
+  .pplx-prose code:not(pre code) {
+    @apply font-mono text-[13px] bg-[#F3F3EE] dark:bg-[#242626] text-[#13343B] dark:text-[#ECECE9] border border-[#E5E5DD] dark:border-[#323535] px-1.5 py-0.5 rounded-md font-normal;
+  }
+
+  .pplx-prose code::before,
+  .pplx-prose code::after {
+    content: none !important;
+  }
+
+  .pplx-prose table {
+    @apply w-full border-collapse my-4 text-sm overflow-hidden rounded-xl border border-[#E5E5DD] dark:border-[#2D2F2F];
+  }
+
+  .pplx-prose thead {
+    @apply bg-[#F3F3EE] dark:bg-[#202222];
+  }
+
+  .pplx-prose th {
+    @apply text-left font-semibold px-3.5 py-2.5 border-b border-[#E5E5DD] dark:border-[#2D2F2F] text-xs uppercase tracking-wider text-[#646868] dark:text-[#9A9E9E];
+  }
+
+  .pplx-prose td {
+    @apply px-3.5 py-2.5 border-b border-[#E5E5DD]/70 dark:border-[#2D2F2F]/70;
+  }
+
+  .pplx-prose a:not(.pplx-citation) {
+    @apply text-[#20808D] dark:text-[#20B8CD] underline decoration-[#20808D]/40 dark:decoration-[#20B8CD]/40 underline-offset-2 hover:decoration-current transition-colors;
+  }
+}
+
+@layer utilities {
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@media screen and (max-width: 768px) and (-webkit-min-device-pixel-ratio: 0) {
+  select,
+  textarea,
+  input {
+    font-size: 16px !important;
+  }
+}
