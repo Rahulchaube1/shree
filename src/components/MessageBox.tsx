@@ -420,7 +420,7 @@ const MessageBox = ({
                             onClick={() => setActiveTab('sources')}
                             className="text-[12px] text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-teal dark:hover:text-pplx-cyan transition-colors"
                           >
-                            {sources.length} sources cited
+                            {sources.length} {sources.length === 1 ? 'source' : 'sources'} cited
                           </button>
                         )}
                       </div>

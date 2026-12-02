@@ -227,7 +227,7 @@ export function Coverage({
     p.outlets.some((o) => cleanKey(o) === cleanKey(source));
   const why = reasons(a, p);
   const question =
-    'Explain the background to this story and what the linked reports establish. Cite what you can read, attribute differing accounts, and identify open questions.';
+    'Read the linked news reports and explain what happened. When an original report is accessible, quote one short passage and cite it. Attribute differing accounts, identify open questions, and say which reports you could access.';
   let prompt = question;
   for (const r of [a, ...reports.filter((r) => r.url !== a.url)].slice(0, 3)) {
     const headline = r.source + ' — ' + r.title;
