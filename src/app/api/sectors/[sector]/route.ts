@@ -1,5 +1,5 @@
 import { readFields, sectorBySlug } from '@/lib/sectors/catalog';
-import { lookup } from '@/lib/sectors/service';
+import { lookup, verify } from '@/lib/sectors/service';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 45;
 const send = (data: unknown, status = 200) =>
@@ -27,6 +27,15 @@ export async function GET(
     );
   }
   try {
+    if (p.has('check') || p.has('snapshot')) {
+      const id = p.get('check') || '',
+        snapshot = p.get('snapshot') || '';
+      if (!/^[a-f0-9]{24}$/.test(id) || !/^[a-f0-9]{64}$/.test(snapshot))
+        return send({ message: 'Invalid source record.' }, 400);
+      return send(
+        await verify(m, values, id, snapshot, p.get('sourceKey') || undefined),
+      );
+    }
     return send(await lookup(s.slug, m, values));
   } catch (e) {
     const cause =

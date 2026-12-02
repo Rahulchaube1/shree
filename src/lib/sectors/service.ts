@@ -9,7 +9,59 @@ import { coverage } from './coverage';
 import { industry } from './industry';
 import type { Lookup, Results, Values } from './types';
 import type { Mode } from './catalog';
+import { publisherFeeds, checkPublicationNotice } from './publisher-feeds';
+import { publicRecords } from './public-records';
+import { indicators } from './indicators';
+import { fingerprint, checkRecord } from './provenance';
+const newSources = { ...publisherFeeds, ...publicRecords, ...indicators };
+// These adapters fetch the displayed records directly from a publisher on every call.
+const checkable = new Set([
+  ...Object.keys(newSources),
+  'papers',
+  'trials',
+  'quakes',
+  'macro',
+  'rates',
+  'forests',
+  'renewables',
+  'houseprices',
+  'yields',
+  'sales',
+  'nutrition',
+  'software',
+  'repos',
+  'models',
+  'journals',
+  'universities',
+  'salary',
+  'species',
+  'shows',
+  'recipes',
+  'books',
+  'medicines',
+  'conditions',
+]);
+export async function verify(
+  m: Mode,
+  values: Values,
+  id: string,
+  snapshot: string,
+  sourceKey?: string,
+) {
+  if (!checkable.has(m.id)) return { status: 'unavailable' };
+  if (m.id === 'publication-updates' && sourceKey) {
+    if (!/^10\.\d{4,9}\/[^\s?#\u0000-\u001f]{1,230}$/i.test(sourceKey))
+      return { status: 'unavailable' };
+    return checkRecord(
+      await checkPublicationNotice(sourceKey, values.kind),
+      id,
+      snapshot,
+    );
+  }
+  return checkRecord(await lookups[m.id](values), id, snapshot);
+}
 const lookups: Record<string, Lookup> = {
+  ...newSources,
   ...research,
   ...civic,
   ...observationsDesk,
@@ -37,6 +89,10 @@ export async function lookup(
   );
   return {
     ...item.value,
+    items:
+      checkable.has(m.id) && !item.stale && !item.value.stale
+        ? item.value.items.map((p) => ({ ...p, snapshot: fingerprint(p) }))
+        : item.value.items,
     checkedAt: item.value.checkedAt || new Date(item.time).toISOString(),
     stale: item.stale || !!item.value.stale,
   };

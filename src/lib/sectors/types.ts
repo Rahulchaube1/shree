@@ -1,5 +1,7 @@
 export type Fact = { label: string; value: string };
 export type RecordItem = {
+  snapshot?: string;
+  sourceKey?: string;
   id: string;
   title: string;
   url: string;

@@ -14,7 +14,7 @@ import {
 } from './source';
 import type { Lookup, Series } from './types';
 
-function observations(series: Series, note?: string) {
+export function observations(series: Series, note?: string) {
   const items = series.points
     .slice(-24)
     .reverse()

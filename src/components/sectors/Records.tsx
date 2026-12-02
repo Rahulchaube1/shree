@@ -14,6 +14,8 @@ import {
   type Results,
 } from '@/lib/sectors/types';
 
+import SourceCheck from './SourceCheck';
+import { SaveSearch } from './Saved';
 function download(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type })),
     a = document.createElement('a');
@@ -121,7 +123,19 @@ function Original({ url, children }: { url: string; children: ReactNode }) {
     </a>
   );
 }
-function Details({ p, close }: { p: RecordItem; close: () => void }) {
+export function Details({
+  p,
+  close,
+  endpoint,
+  allowCheck = true,
+}: {
+  p: RecordItem;
+  close: () => void;
+  endpoint?: string;
+  allowCheck?: boolean;
+}) {
+  const path = endpoint?.replace(/^\/api/, '');
+  const sector = path?.split('?')[0].split('/').at(-1);
   return (
     <Modal title="Record details" close={close}>
       <p className="qs-attribution">{p.source}</p>
@@ -149,8 +163,26 @@ function Details({ p, close }: { p: RecordItem; close: () => void }) {
           </div>
         ))}
       </dl>
+      {endpoint && allowCheck && (
+        <SourceCheck
+          item={p}
+          endpoint={endpoint}
+          key={p.id + String(p.snapshot)}
+        />
+      )}
       <div className="qs-tools">
         <Original url={p.url}>Open original source</Original>
+        {path && sector && (
+          <SaveSearch
+            item={{
+              href: path + '&record=' + p.id,
+              label: p.title,
+              sector,
+              original: p.url,
+              date: p.date,
+            }}
+          />
+        )}
         <a
           className="qs-action"
           href={'/?' + new URLSearchParams({ q: recordQuestion(p) })}
@@ -233,17 +265,93 @@ function Comparison({
     </Modal>
   );
 }
-export default function Records({ items }: { items: RecordItem[] }) {
+export default function Records({
+  items,
+  endpoint,
+  allowCheck,
+  recordId,
+}: {
+  items: RecordItem[];
+  endpoint: string;
+  allowCheck: boolean;
+  recordId: string | null;
+}) {
   const [detail, show] = useState<RecordItem | null>(null),
     [selected, set] = useState<RecordItem[]>([]),
     [comparison, compare] = useState(false),
     [limit, extend] = useState(12);
+  const [filter, setFilter] = useState(''),
+    [order, setOrder] = useState('source');
+  const opened = useRef<string | null>(null);
+  const linked = recordId ? items.find((p) => p.id === recordId) : undefined;
+  useEffect(() => {
+    if (!recordId) {
+      opened.current = null;
+      return;
+    }
+    if (linked && opened.current !== recordId) {
+      opened.current = recordId;
+      show(linked);
+    }
+  }, [linked, recordId]);
+  function closeRecord() {
+    show(null);
+    if (recordId) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('record');
+      window.history.replaceState(null, '', url.pathname + url.search);
+    }
+  }
+  const term = filter.trim().toLowerCase();
+  const shown = items.filter(
+    (p) =>
+      !term ||
+      [
+        p.title,
+        p.description,
+        p.source,
+        p.date,
+        ...p.facts.map((f) => f.label + ' ' + f.value),
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(term),
+  );
+  if (order === 'title') shown.sort((a, b) => a.title.localeCompare(b.title));
   const chosen = selected.map((x) => x.id);
   return (
     <>
+      {recordId && !linked && (
+        <p className="qs-notice" role="status">
+          The saved record is outside the current results. Its publisher link is
+          available under Saved records.
+        </p>
+      )}
+      <div className="qs-refine">
+        <label>
+          Filter these records
+          <input
+            type="search"
+            value={filter}
+            placeholder="Title, fact or source"
+            onChange={(e) => {
+              setFilter(e.target.value);
+              extend(12);
+            }}
+          />
+        </label>
+        <label>
+          Order
+          <select value={order} onChange={(e) => setOrder(e.target.value)}>
+            <option value="source">Publisher order</option>
+            <option value="title">Title A–Z</option>
+          </select>
+        </label>
+      </div>
       <div className="qs-records-bar">
         <span>
-          {items.length} {items.length === 1 ? 'record' : 'records'}
+          {shown.length} {filter.trim() ? 'of ' + items.length + ' ' : ''}{' '}
+          {items.length === 1 ? 'record' : 'records'}
         </span>
         <button
           type="button"
@@ -255,8 +363,16 @@ export default function Records({ items }: { items: RecordItem[] }) {
           Compare{selected.length > 0 ? ' (' + selected.length + '/3)' : ''}
         </button>
       </div>
+      {!shown.length && (
+        <p className="qs-empty">
+          No loaded records match this filter.{' '}
+          <button className="qs-action" onClick={() => setFilter('')}>
+            Clear filter
+          </button>
+        </p>
+      )}
       <ul className="qs-records">
-        {items.slice(0, limit).map((p) => (
+        {shown.slice(0, limit).map((p) => (
           <li key={p.id} className="qs-record">
             <article>
               <div className="qs-record-top">
@@ -326,7 +442,7 @@ export default function Records({ items }: { items: RecordItem[] }) {
           </li>
         ))}
       </ul>
-      {limit < items.length && (
+      {limit < shown.length && (
         <button
           type="button"
           className="qs-action qs-load"
@@ -335,7 +451,14 @@ export default function Records({ items }: { items: RecordItem[] }) {
           Show more records
         </button>
       )}
-      {detail && <Details p={detail} close={() => show(null)} />}
+      {detail && (
+        <Details
+          p={detail}
+          endpoint={endpoint}
+          allowCheck={allowCheck}
+          close={closeRecord}
+        />
+      )}
       {comparison && (
         <Comparison items={selected} close={() => compare(false)} />
       )}

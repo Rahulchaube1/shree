@@ -1,3 +1,4 @@
+import { desks } from './desks';
 export type Field = {
   key: string;
   label: string;
@@ -70,7 +71,14 @@ const desk = (
   icon: string,
   summary: string,
   modes: Mode[],
-): Sector => ({ slug, name, group, icon, summary, modes });
+): Sector => ({
+  slug,
+  name,
+  group,
+  icon,
+  summary,
+  modes: [...modes, desks[slug].feature],
+});
 const research = (term: string) =>
   mode(
     'papers',
@@ -1031,6 +1039,7 @@ export function sectorBySlug(slug: string) {
 }
 export function defaultValue(f: Field, now = Date.now()) {
   const offset: Record<string, number> = {
+    '@today': 0,
     '@tomorrow': 1,
     '@aftertomorrow': 2,
     '@yesterday': -1,
@@ -1115,6 +1124,11 @@ export function readFields(m: Mode, p: URLSearchParams, now = Date.now()) {
       values.day < '2000-02-24')
   )
     throw Error('Choose an imagery date between February 24, 2000 and today.');
+  if (
+    m.id === 'python-packages' &&
+    !/^[a-zA-Z0-9](?:[a-zA-Z0-9._-]{0,98}[a-zA-Z0-9])?$/.test(values.package)
+  )
+    throw Error('Enter a Python package name.');
   if (m.id === 'nutrition' && !/^\d{8,14}$/.test(values.barcode))
     throw Error('Enter the 8–14 digits printed under the barcode.');
   return values;

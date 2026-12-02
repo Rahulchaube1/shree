@@ -10,71 +10,13 @@ import {
   type Sector,
   type Mode,
 } from '@/lib/sectors/catalog';
-import type { Results } from '@/lib/sectors/types';
+import { useRecords } from './useRecords';
+import Overview from './Overview';
+import Mortgage from './Mortgage';
 import Records, { ExportResults } from './Records';
 import { SaveSearch } from './Saved';
 import Chart from './Chart';
 
-type Load = { key: string; data?: Results; error?: string; busy: boolean };
-function useRecords(endpoint: string, seconds: number) {
-  const [state, setState] = useState<Load>({ key: '', busy: true }),
-    [nonce, setNonce] = useState(0);
-  useEffect(() => {
-    let disposed = false,
-      controller: AbortController | null = null;
-    async function run() {
-      if (controller || disposed) return;
-      controller = new AbortController();
-      setState((prev) => ({
-        key: endpoint,
-        data: prev.key === endpoint ? prev.data : undefined,
-        busy: true,
-      }));
-      try {
-        const r = await fetch(endpoint, {
-            signal: controller.signal,
-            cache: 'no-store',
-          }),
-          data = await r.json();
-        if (!r.ok || !Array.isArray(data.items))
-          throw Error(data.message || 'Records could not be loaded.');
-        if (!disposed) setState({ key: endpoint, data, busy: false });
-      } catch (e) {
-        if (!disposed)
-          setState((prev) => ({
-            key: endpoint,
-            data: prev.key === endpoint ? prev.data : undefined,
-            error:
-              e instanceof Error ? e.message : 'The source is unavailable.',
-            busy: false,
-          }));
-      } finally {
-        controller = null;
-      }
-    }
-    void run();
-    const timer = seconds
-      ? window.setInterval(() => {
-          if (!document.hidden) void run();
-        }, seconds * 1000)
-      : undefined;
-    const visible = () => {
-      if (!document.hidden && seconds) void run();
-    };
-    document.addEventListener('visibilitychange', visible);
-    return () => {
-      disposed = true;
-      controller?.abort();
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', visible);
-    };
-  }, [endpoint, seconds, nonce]);
-  return {
-    state:
-      state.key === endpoint ? state : ({ key: endpoint, busy: true } as Load),
-    refresh: () => setNonce((i) => i + 1),
-  };
-}
 function Form({
   mode,
   values,
@@ -147,29 +89,6 @@ export default function Workspace({ sector: s }: { sector: Sector }) {
     params = useSearchParams(),
     base = '/sectors/' + s.slug;
   const mode = s.modes.find((m) => m.id === params.get('tool')) || s.modes[0];
-  const values = Object.fromEntries(
-    mode.fields.map((f) => [f.key, params.get(f.key) ?? defaultValue(f)]),
-  );
-  const canon = new URLSearchParams({ tool: mode.id, ...values }).toString(),
-    href = base + '?' + canon,
-    endpoint = '/api' + href;
-  const { state, refresh } = useRecords(endpoint, mode.refresh);
-  const [shared, setShared] = useState('');
-  useEffect(() => setShared(''), [href]);
-  const data = state.data;
-  const saveLabel = [
-    s.name,
-    mode.label,
-    ...mode.fields
-      .filter((f) => values[f.key])
-      .slice(0, 2)
-      .map((f) => f.options?.[values[f.key]] || values[f.key]),
-  ].join(' · ');
-  const stamp = data?.checkedAt && Date.parse(data.checkedAt);
-  const change = (p: URLSearchParams) => {
-    if (p.toString() === canon) refresh();
-    else window.history.pushState(null, '', base + '?' + p.toString());
-  };
   return (
     <div className="qs-page qs-workspace">
       <div className="qs-breadcrumb">
@@ -200,25 +119,72 @@ export default function Workspace({ sector: s }: { sector: Sector }) {
           <p>{s.summary}</p>
         </div>
         <img
-          src={'/brand/qknows/icons/' + s.icon + '.webp'}
+          src={'/brand/qknows/sectors/' + s.slug + '-icon.webp'}
           width="76"
           height="76"
           alt=""
         />
       </header>
       <nav className="qs-modes" aria-label={s.name + ' tools'}>
+        <Link
+          href={base}
+          scroll={false}
+          aria-current={
+            !s.modes.some((m) => m.id === params.get('tool'))
+              ? 'page'
+              : undefined
+          }
+        >
+          Overview
+        </Link>
         {s.modes.map((m) => (
           <Link
             key={m.id}
             prefetch={false}
             href={base + '?tool=' + m.id}
             scroll={false}
-            aria-current={m.id === mode.id ? 'page' : undefined}
+            aria-current={m.id === params.get('tool') ? 'page' : undefined}
           >
             {m.label}
           </Link>
         ))}
       </nav>
+      {params.get('tool') &&
+      s.modes.some((m) => m.id === params.get('tool')) ? (
+        <Tool key={s.slug + mode.id} s={s} base={base} mode={mode} />
+      ) : (
+        <Overview key={s.slug} sector={s} />
+      )}
+    </div>
+  );
+}
+function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
+  const params = useSearchParams();
+  const values = Object.fromEntries(
+    mode.fields.map((f) => [f.key, params.get(f.key) ?? defaultValue(f)]),
+  );
+  const canon = new URLSearchParams({ tool: mode.id, ...values }).toString(),
+    href = base + '?' + canon,
+    endpoint = '/api' + href;
+  const { state, refresh } = useRecords(endpoint, mode.refresh);
+  const [shared, setShared] = useState('');
+  useEffect(() => setShared(''), [href]);
+  const data = state.data;
+  const saveLabel = [
+    s.name,
+    mode.label,
+    ...mode.fields
+      .filter((f) => values[f.key])
+      .slice(0, 2)
+      .map((f) => f.options?.[values[f.key]] || values[f.key]),
+  ].join(' · ');
+  const stamp = data?.checkedAt && Date.parse(data.checkedAt);
+  const change = (p: URLSearchParams) => {
+    if (p.toString() === canon) refresh();
+    else window.history.pushState(null, '', base + '?' + p.toString());
+  };
+  return (
+    <>
       <section className="qs-searchpanel">
         <h2>{mode.label}</h2>
         <p className="qs-muted">{mode.note}</p>
@@ -310,11 +276,27 @@ export default function Workspace({ sector: s }: { sector: Sector }) {
           </p>
         )}
         {data?.series && (
-          <Chart key={'chart:' + endpoint} series={data.series} />
+          <Chart
+            key={'chart:' + endpoint}
+            series={data.series}
+            forecast={['air-quality', 'forecast'].includes(mode.id)}
+          />
+        )}
+        {mode.id === 'mortgages' && (
+          <Mortgage
+            years={values.series === 'MORTGAGE15US' ? 15 : 30}
+            benchmark={data?.series?.points.at(-1)?.value}
+          />
         )}
         {data &&
           (data.items.length ? (
-            <Records key={'records:' + endpoint} items={data.items} />
+            <Records
+              key={'records:' + endpoint}
+              items={data.items}
+              endpoint={endpoint}
+              allowCheck={!state.error && !data.stale}
+              recordId={params.get('record')}
+            />
           ) : (
             <div className="qs-empty">
               <h3>No matching records</h3>
@@ -322,6 +304,6 @@ export default function Workspace({ sector: s }: { sector: Sector }) {
             </div>
           ))}
       </section>
-    </div>
+    </>
   );
 }

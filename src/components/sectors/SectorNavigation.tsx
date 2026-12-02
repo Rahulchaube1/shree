@@ -123,7 +123,7 @@ export default function SectorNavigation({
                     className={base + ' gap-2 px-2 py-1.5'}
                   >
                     <img
-                      src={'/brand/qknows/icons/' + s.icon + '.webp'}
+                      src={'/brand/qknows/sectors/' + s.slug + '-icon.webp'}
                       width={17}
                       height={17}
                       alt=""

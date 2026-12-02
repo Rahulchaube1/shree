@@ -172,8 +172,8 @@ async function sourceRead<T>(
           r.status,
           [408, 429, 500, 502, 503, 504].includes(r.status) &&
             Number.isFinite(wait) &&
-            wait <= 2000
-            ? Math.max(100, wait)
+            wait <= (r.status === 429 ? 6000 : 2000)
+            ? Math.max(r.status === 429 ? 1250 : 100, wait)
             : null,
         );
       }
@@ -191,6 +191,19 @@ export function response(url: string, init: RequestInit = {}) {
 export function json(url: string, init: RequestInit = {}): Promise<any> {
   return sourceRead(url, init, (r) => r.json());
 }
+// Crossref publishes a separate, lower concurrency and request limit for list queries.
+let crossrefLists: Promise<void> = Promise.resolve();
+export function crossrefList(url: string) {
+  const read = crossrefLists.then(() => json(url));
+  crossrefLists = read
+    .then(
+      () => undefined,
+      () => undefined,
+    )
+    .then(() => new Promise<void>((resolve) => setTimeout(resolve, 400)));
+  return read;
+}
+
 export function body(url: string) {
   return sourceRead(url, {}, (r) => r.text());
 }

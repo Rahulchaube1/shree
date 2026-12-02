@@ -11,6 +11,72 @@ import {
 } from './source';
 import type { Row } from './source';
 import type { Lookup } from './types';
+import { feedCache } from '../discover/cache';
+const orbitalElements = feedCache<Row[]>(2 * 3600000, 24 * 3600000, 4);
+async function satelliteGroup(group: string) {
+  return orbitalElements(group, async () =>
+    rows(
+      await json(
+        address('https://celestrak.org/NORAD/elements/gp.php', {
+          GROUP: group,
+          FORMAT: 'JSON',
+        }),
+      ),
+    ),
+  );
+}
+async function alternateSatellites(group: string, q: string) {
+  const ids = group === 'stations' ? [25544, 48274] : [38771, 43689, 33591];
+  const replies = await Promise.allSettled(
+    ids.map((n) =>
+      json(
+        address('https://db.satnogs.org/api/tle/', {
+          norad_cat_id: n,
+          format: 'json',
+        }),
+      ),
+    ),
+  );
+  if (replies.every((r) => r.status === 'rejected'))
+    throw Error('Orbital element providers unavailable');
+  const items = replies
+    .flatMap((reply) => (reply.status === 'fulfilled' ? rows(reply.value) : []))
+    .flatMap((p) => {
+      if (!words(q, p.tle0, p.norad_cat_id) || !p.tle1 || !p.tle2) return [];
+      const epoch = String(p.tle1).slice(18, 32),
+        yy = Number(epoch.slice(0, 2)),
+        day = Number(epoch.slice(2)),
+        motion = num(String(p.tle2).slice(52, 63).trim());
+      if (!/^\d{5}\.\d+$/.test(epoch) || day < 1 || day >= 367) return [];
+      const date = new Date(
+        Date.UTC(yy >= 57 ? 1900 + yy : 2000 + yy, 0, 1) + (day - 1) * 86400000,
+      ).toISOString();
+      return [
+        record(
+          'SatNOGS DB',
+          String(p.tle0).replace(/^0\s+/, ''),
+          address('https://db.satnogs.org/api/tle/', {
+            norad_cat_id: p.norad_cat_id,
+            format: 'json',
+          }),
+          {
+            Catalogue: p.norad_cat_id,
+            'Element provider': p.tle_source,
+            'Inclination (°)': num(String(p.tle2).slice(8, 16).trim()),
+            'Orbital period (min)':
+              motion && motion > 0 ? number(1440 / motion) : undefined,
+          },
+          { date, dateLabel: 'Element epoch (UTC)' },
+        ),
+      ];
+    });
+  return result(
+    items,
+    'CelesTrak is unavailable. Showing available SatNOGS orbital elements for selected ' +
+      (group === 'stations' ? 'space stations.' : 'weather satellites.'),
+  );
+}
+
 const fuel = 'https://www.fueleconomy.gov/ws/rest/vehicle/';
 const menu = (p: Row): Row[] =>
   Array.isArray(p.menuItem) ? p.menuItem : p.menuItem ? [p.menuItem] : [];
@@ -192,33 +258,37 @@ export const industry: Record<string, Lookup> = {
     );
   },
   async satellites({ group, q }) {
-    const data = await json(
-      address('https://celestrak.org/NORAD/elements/gp.php', {
-        GROUP: group,
-        FORMAT: 'JSON',
-      }),
-    );
-    return result(
-      rows(data)
-        .filter((p) => words(q, p.OBJECT_NAME, p.NORAD_CAT_ID))
-        .map((p) =>
-          record(
-            'CelesTrak',
-            p.OBJECT_NAME,
-            'https://celestrak.org/satcat/table-satcat.php?CATNR=' +
-              p.NORAD_CAT_ID,
-            {
-              Catalogue: p.NORAD_CAT_ID,
-              Designator: p.OBJECT_ID,
-              'Inclination (°)': p.INCLINATION,
-              'Orbital period (min)':
-                num(p.MEAN_MOTION) && p.MEAN_MOTION > 0
-                  ? number(1440 / p.MEAN_MOTION)
-                  : undefined,
-            },
-            { date: p.EPOCH, dateLabel: 'Element epoch (UTC)' },
+    let reading;
+    try {
+      reading = await satelliteGroup(group);
+    } catch {
+      return alternateSatellites(group, q);
+    }
+    return {
+      ...result(
+        reading.value
+          .filter((p) => words(q, p.OBJECT_NAME, p.NORAD_CAT_ID))
+          .map((p) =>
+            record(
+              'CelesTrak',
+              p.OBJECT_NAME,
+              'https://celestrak.org/satcat/table-satcat.php?CATNR=' +
+                p.NORAD_CAT_ID,
+              {
+                Catalogue: p.NORAD_CAT_ID,
+                Designator: p.OBJECT_ID,
+                'Inclination (°)': p.INCLINATION,
+                'Orbital period (min)':
+                  num(p.MEAN_MOTION) && p.MEAN_MOTION > 0
+                    ? number(1440 / p.MEAN_MOTION)
+                    : undefined,
+              },
+              { date: p.EPOCH, dateLabel: 'Element epoch (UTC)' },
+            ),
           ),
-        ),
-    );
+      ),
+      checkedAt: new Date(reading.time).toISOString(),
+      stale: reading.stale,
+    };
   },
 };

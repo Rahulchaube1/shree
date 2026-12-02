@@ -1,7 +1,13 @@
 'use client';
 import { useState } from 'react';
 import type { Series } from '@/lib/sectors/types';
-export default function Chart({ series: s }: { series: Series }) {
+export default function Chart({
+  series: s,
+  forecast = false,
+}: {
+  series: Series;
+  forecast?: boolean;
+}) {
   const p = s.points,
     [selected, select] = useState<number | null>(null),
     [count, range] = useState('All');
@@ -20,7 +26,7 @@ export default function Chart({ series: s }: { series: Series }) {
       span > 0 ? 4 + ((times[i] - t0) / span) * (w - 8) : w / 2,
     getY = (v: number) =>
       max === min ? h / 2 : 8 + ((max - v) / (max - min)) * (h - 16);
-  const i = Math.max(0, Math.min(n - 1, selected ?? n - 1)),
+  const i = Math.max(0, Math.min(n - 1, selected ?? (forecast ? 0 : n - 1))),
     point = points[i],
     line = points
       .map((v, j) => getX(j).toFixed(2) + ',' + getY(v.value).toFixed(2))
@@ -28,7 +34,12 @@ export default function Chart({ series: s }: { series: Series }) {
   const format = (x: number) =>
     x.toLocaleString(undefined, { maximumFractionDigits: 5 });
   return (
-    <section className="qs-chart" aria-label="Historical observations">
+    <section
+      className="qs-chart"
+      aria-label={
+        forecast ? 'Forecast observations' : 'Historical observations'
+      }
+    >
       <div className="qs-line">
         <div>
           <span className="qs-muted">{s.source}</span>
@@ -54,6 +65,24 @@ export default function Chart({ series: s }: { series: Series }) {
         </strong>
         <span>{point.time}</span>
       </p>
+      <div className="qs-series-summary">
+        <span>
+          Range low <b>{format(min)}</b>
+        </span>
+        <span>
+          Range high <b>{format(max)}</b>
+        </span>
+        {i > 0 && (
+          <span>
+            Change from previous point{' '}
+            <b>
+              {point.value - points[i - 1].value > 0 ? '+' : ''}
+              {format(point.value - points[i - 1].value)}{' '}
+              {s.unit === '%' ? 'percentage points' : s.unit}
+            </b>
+          </span>
+        )}
+      </div>
       <svg
         viewBox={'0 0 ' + w + ' ' + h}
         preserveAspectRatio="none"

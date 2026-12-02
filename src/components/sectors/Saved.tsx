@@ -3,8 +3,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { sectorBySlug } from '@/lib/sectors/catalog';
 import { accountStorage } from '@/lib/account/browser';
-import { Bookmark, Trash2 } from '@/components/brand/Icons';
-type Saved = { href: string; label: string; sector: string };
+import { Bookmark, Trash2, ExternalLink } from '@/components/brand/Icons';
+type Saved = {
+  href: string;
+  label: string;
+  sector: string;
+  original?: string;
+  date?: string;
+};
 const key = 'sector-saved-searches';
 function read(): Saved[] {
   try {
@@ -17,7 +23,10 @@ function read(): Saved[] {
               sectorBySlug(s.sector) &&
               typeof s.label === 'string' &&
               typeof s.href === 'string' &&
-              s.href.split('?')[0] === '/sectors/' + s.sector,
+              s.href.split('?')[0] === '/sectors/' + s.sector &&
+              (!s.original ||
+                (typeof s.original === 'string' &&
+                  /^https?:\/\//.test(s.original))),
           )
           .slice(0, 50)
       : [];
@@ -67,33 +76,62 @@ export function SaveSearch({ item }: { item: Saved }) {
         onClick={() => toggle(item)}
       >
         <Bookmark size={17} />
-        {saved ? 'Saved search' : 'Save search'}
+        {item.original
+          ? saved
+            ? 'Record saved'
+            : 'Save record'
+          : saved
+            ? 'Saved search'
+            : 'Save search'}
       </button>
       {error && <span role="status">Device storage is unavailable.</span>}
     </>
   );
 }
-export function SavedList() {
+export function SavedList({ sector }: { sector?: string } = {}) {
   const { items, toggle, error } = useSaved();
-  if (!items.length) return null;
+  const selected = items.filter((x) => !sector || x.sector === sector);
+  if (!selected.length) return null;
   return (
-    <section className="qs-saved">
-      <h2>Saved searches</h2>
-      <span className="qs-muted">On this device</span>
-      <div className="qs-bookmarks">
-        {items.map((x) => (
-          <div key={x.href}>
-            <Link href={x.href}>{x.label}</Link>
-            <button
-              type="button"
-              aria-label={'Remove ' + x.label}
-              onClick={() => toggle(x)}
-            >
-              <Trash2 size={14} />
-            </button>
+    <section className="qs-saved" aria-label="Saved sector research">
+      {[false, true].map((records) => {
+        const group = selected.filter((x) => Boolean(x.original) === records);
+        if (!group.length) return null;
+        return (
+          <div key={String(records)} className="qs-saved-group">
+            <h2>{records ? 'Saved records' : 'Saved searches'}</h2>
+            <span className="qs-muted">On this device</span>
+            <div className="qs-bookmarks">
+              {group.map((x) => (
+                <div key={x.href}>
+                  <div>
+                    <Link href={x.href}>{x.label}</Link>
+                    {x.original && (
+                      <small>
+                        {x.date && x.date + ' · '}
+                        <a
+                          href={x.original}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Publisher record <ExternalLink size={12} />
+                        </a>
+                      </small>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={'Remove ' + x.label}
+                    onClick={() => toggle(x)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
-      </div>
+        );
+      })}
       {error && <p role="status">Device storage is unavailable.</p>}
     </section>
   );

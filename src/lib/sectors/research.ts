@@ -1,4 +1,5 @@
 import { address, doc, json, plain, record, result, rows } from './source';
+import { crossrefList } from './source';
 import type { Lookup } from './types';
 
 const doiDate = (v: number[] | undefined) =>
@@ -233,8 +234,9 @@ export const research: Record<string, Lookup> = {
     );
   },
   async papers({ q, sort }) {
-    const data = await json(
+    const data = await crossrefList(
       address('https://api.crossref.org/works', {
+        mailto: 'support@everestqai.com',
         query: q,
         rows: 16,
         sort:
@@ -282,8 +284,12 @@ export const research: Record<string, Lookup> = {
     );
   },
   async journals({ q }) {
-    const data = await json(
-      address('https://api.crossref.org/journals', { query: q, rows: 16 }),
+    const data = await crossrefList(
+      address('https://api.crossref.org/journals', {
+        query: q,
+        rows: 16,
+        mailto: 'support@everestqai.com',
+      }),
     );
     return result(
       rows(data.message.items).map((p) =>

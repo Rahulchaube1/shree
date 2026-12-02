@@ -33,7 +33,10 @@ const distance = (a: number, b: number, c: number, d: number) => {
     )
   );
 };
-async function locate(place: string, region = ''): Promise<Place | undefined> {
+export async function locate(
+  place: string,
+  region = '',
+): Promise<Place | undefined> {
   const geo = await longCache(
     'geocode:' + place.toLowerCase() + ':' + region,
     async () => {

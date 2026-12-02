@@ -291,6 +291,7 @@ export const catalogues: Record<string, Lookup> = {
     const d = await json(
       address('https://openlibrary.org/search.json', {
         q: q || 'books',
+        page: 1,
         limit: 16,
         fields:
           'key,title,author_name,first_publish_year,edition_count,cover_i,isbn',

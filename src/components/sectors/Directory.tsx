@@ -73,7 +73,7 @@ export default function Directory() {
                     className="qs-sector-link"
                   >
                     <img
-                      src={'/brand/qknows/icons/' + s.icon + '.webp'}
+                      src={'/brand/qknows/sectors/' + s.slug + '-icon.webp'}
                       width="36"
                       height="36"
                       alt=""
