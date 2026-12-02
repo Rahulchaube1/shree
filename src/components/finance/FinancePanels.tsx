@@ -1,4 +1,7 @@
 'use client';
+import FinanceResearch from './FinanceResearch';
+import Discussion from './Discussion';
+import { editions, type Edition } from '@/lib/finance/world';
 import SourceReceipt from '../SourceReceipt';
 import { useEffect, useState } from 'react';
 import {
@@ -72,6 +75,7 @@ export function NewsList({ items }: { items: Headline[] }) {
             {n.title}{' '}
             <ArrowUpRight className="f-external" aria-hidden="true" size={12} />
           </a>
+          <Discussion article={n.url} />
         </li>
       ))}
     </ul>
@@ -87,8 +91,8 @@ export function NewsPanel({
 }: {
   symbol: string;
   query: string;
-  edition: 'US' | 'IN' | 'GB';
-  change: (topic: string, edition: 'US' | 'IN' | 'GB') => void;
+  edition: Edition;
+  change: (topic: string, edition: Edition) => void;
 }) {
   const [text, setText] = useState(query);
   const [publisher, setPublisher] = useState(''),
@@ -142,9 +146,11 @@ export function NewsPanel({
             value={edition}
             onChange={(e) => change(query, e.target.value as typeof edition)}
           >
-            <option value="US">United States</option>
-            <option value="IN">India</option>
-            <option value="GB">United Kingdom</option>
+            {Object.entries(editions).map(([code, [name]]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
           </select>
         </label>
         <button className="f-action" disabled={!text.trim()}>
@@ -195,6 +201,28 @@ export function NewsPanel({
             </div>
           )}
           <NewsList items={visible.slice(0, take)} />
+          {!!visible.length && (
+            <details className="ft-study">
+              <summary>Ask about these headlines</summary>
+              <FinanceResearch
+                key={edition + query + publisher}
+                symbol={query + ' coverage'}
+                context={{
+                  snapshot: { edition, headlines: visible.slice(0, 8) },
+                  links: visible
+                    .slice(0, 3)
+                    .map((n) => ({
+                      url: n.url,
+                      title: n.publisher + ' · ' + n.title,
+                    })),
+                  prompts: [
+                    'Which developments do these headlines report?',
+                    'Which claims should I check against an original filing?',
+                  ],
+                }}
+              />
+            </details>
+          )}
           {visible.length > take && (
             <button className="f-ghost" onClick={() => setTake(take + 10)}>
               Show more headlines

@@ -16,6 +16,13 @@ export const regions = {
   India: ['^NSEI', '^BSESN', '^NSEBANK', 'INR=X'],
   Europe: ['^FTSE', '^GDAXI', '^FCHI', '^STOXX50E'],
   Asia: ['^N225', '^HSI', '000001.SS', '^KS11'],
+  Canada: ['^GSPTSE', 'TX60.TS', 'CAD=X'],
+  'Latin America': ['^BVSP', '^MXX', '^MERV', 'MXIPSAPC.SN'],
+  Africa: ['^J203.JO', '^CASE30', 'ZAR=X', 'KES=X'],
+  'Middle East': ['^TASI.SR', '^TA125.TA', 'DFMGI.AE', 'ILS=X'],
+  Oceania: ['^AXJO', '^NZ50', 'AUDUSD=X', 'NZDUSD=X'],
+  'South & Southeast Asia': ['^JKSE', '^KLSE', '^STI', '^SET.BK'],
+  Bonds: ['^IRX', '^FVX', '^TNX', '^TYX'],
   Currencies: ['EURUSD=X', 'GBPUSD=X', 'JPY=X', 'INR=X'],
   Crypto: ['BTC-USD', 'ETH-USD', 'SOL-USD', 'XRP-USD'],
   Commodities: ['GC=F', 'SI=F', 'CL=F', 'NG=F'],
@@ -37,6 +44,7 @@ export type Bar = {
   volume: number | null;
 };
 export type Quote = {
+  logo?: string;
   symbol: string;
   name: string;
   price: number;
@@ -60,6 +68,7 @@ export type Quote = {
 };
 export type Instrument = { quote: Quote; bars: Bar[]; range: Range };
 export type Match = {
+  logo?: string;
   symbol: string;
   name: string;
   exchange: string;

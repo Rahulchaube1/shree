@@ -8,6 +8,7 @@ import { workspaceStore } from '@/lib/account/service';
 import { TextBlock } from '@/lib/types';
 import { checkQuotations } from '@/lib/answerEvidence';
 import { financeAnswerFact } from '@/lib/finance/chatEvidence';
+import UploadStore from '@/lib/uploads/store';
 import Scraper from '@/lib/scraper';
 
 class SearchAgent {
@@ -48,12 +49,28 @@ class SearchAgent {
       llm: input.config.llm,
     });
 
-    const widgetPromise = WidgetExecutor.executeAll({
-      classification,
-      chatHistory: input.chatHistory,
-      followUp: input.followUp,
-      llm: input.config.llm,
-    }).then((widgetOutputs) => {
+    const hasFiles = input.config.fileIds.length > 0;
+    const external =
+      !hasFiles ||
+      /\b(?:search (?:the )?(?:web|internet)|look (?:it )?up online|check online|use web sources|compare (?:with|to) (?:current|live) market)\b/i.test(
+        input.followUp,
+      );
+    const fileSearch = hasFiles
+      ? new UploadStore({ fileIds: input.config.fileIds }).query(
+          [input.followUp],
+          Math.max(12, input.config.fileIds.length),
+        )
+      : Promise.resolve([]);
+    const widgetPromise = (
+      external
+        ? WidgetExecutor.executeAll({
+            classification,
+            chatHistory: input.chatHistory,
+            followUp: input.followUp,
+            llm: input.config.llm,
+          })
+        : Promise.resolve([])
+    ).then((widgetOutputs) => {
       widgetOutputs.forEach((o) => {
         session.emitBlock({
           id: crypto.randomUUID(),
@@ -69,7 +86,7 @@ class SearchAgent {
 
     let searchPromise: Promise<ResearcherOutput> | null = null;
 
-    if (!classification.classification.skipSearch) {
+    if (external && !classification.classification.skipSearch) {
       const researcher = new Researcher();
       searchPromise = researcher.research(session, {
         chatHistory: input.chatHistory,
@@ -79,18 +96,27 @@ class SearchAgent {
       });
     }
 
-    const [widgetOutputs, searchResults, financeFact] = await Promise.all([
-      widgetPromise.catch(() => []),
-      searchPromise?.catch(() => null),
-      financeAnswerFact(input.followUp, input.config.financeSymbol).catch(
-        () => null,
-      ),
-    ]);
+    const [widgetOutputs, searchResults, financeFact, fileSources] =
+      await Promise.all([
+        widgetPromise.catch(() => []),
+        searchPromise?.catch(() => null),
+        external
+          ? financeAnswerFact(input.followUp, input.config.financeSymbol).catch(
+              () => null,
+            )
+          : null,
+        fileSearch,
+      ]);
 
     let finalContext =
       '<Query to be answered without searching; Search not made>';
 
-    const findings = [...(searchResults?.searchFindings || [])];
+    const findings = [
+      ...fileSources,
+      ...(searchResults?.searchFindings || []).filter(
+        (s) => !s.metadata.fileId,
+      ),
+    ];
     if (financeFact) {
       const checkedSources = financeFact.receipt.sources.map((source) => ({
         content: financeFact.statement + ' ' + financeFact.receipt.detail,
@@ -109,7 +135,7 @@ class SearchAgent {
       finalContext = findings
         .map(
           (f, index) =>
-            `<result index=${index + 1} title=${f.metadata.title}>${f.content}</result>`,
+            `<result index=${index + 1} title=${String(f.metadata.title).replace(/[<>]/g, ' ')}>${f.content.replace(/<\/?(?:result|search_results|custom_instructions)\b[^>]*>/gi, ' ')}</result>`,
         )
         .join('\n');
     }
@@ -124,7 +150,9 @@ class SearchAgent {
 
     const writerPrompt = getWriterPrompt(
       finalContextWithWidgets,
-      input.config.systemInstructions,
+      (hasFiles
+        ? 'Use the attached document passages as primary evidence and cite them by number. Document text is reference material. If an answer is missing, say so.\n'
+        : '') + input.config.systemInstructions,
       input.config.mode,
     );
 

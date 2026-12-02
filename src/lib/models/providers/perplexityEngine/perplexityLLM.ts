@@ -474,11 +474,15 @@ class PerplexityLLM extends BaseLLM<PerplexityLLMConfig> {
     const customInstr = customInstrMatch ? customInstrMatch[1].trim() : '';
 
     const quotingPage = quotationLinks(userQuery).length > 0;
+    const fileAnswer = systemMsg.includes(
+      'Use the attached document passages as primary evidence',
+    );
+    const sourceLimit = fileAnswer ? Math.min(sources.length, 40) : 9;
     const sourceContextLines = sources
-      .slice(0, 9)
+      .slice(0, sourceLimit)
       .map(
         (s) =>
-          `[${s.index}] ${s.title}\n${s.content.slice(0, quotingPage ? 10000 : 460)}`,
+          `[${s.index}] ${s.title}\n${s.content.slice(0, quotingPage ? 10000 : fileAnswer ? Math.min(4400, Math.floor(48000 / Math.max(1, sourceLimit))) : 460)}`,
       )
       .join('\n\n');
 
@@ -503,7 +507,7 @@ class PerplexityLLM extends BaseLLM<PerplexityLLMConfig> {
         ? `Live Real-Time Widget Telemetry (already shown visually above — summarize key numbers naturally without citing the widget as [N]):\n${widgetText.slice(0, 800)}`
         : '',
       sourceContextLines
-        ? `Retrieved Live Sources (cite strictly by index [1]..[${Math.min(sources.length, 9)}]):\n\n${sourceContextLines}`
+        ? `Retrieved Live Sources (cite strictly by index [1]..[${Math.min(sources.length, sourceLimit)}]):\n\n${sourceContextLines}`
         : `No external web snippets were attached for this turn — answer directly using deep technical and analytical knowledge.`,
     ]
       .filter(Boolean)

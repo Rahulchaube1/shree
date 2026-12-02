@@ -1,3 +1,4 @@
+import { editions, type Edition } from './world';
 import { JSDOM } from 'jsdom';
 import { cached, getJSON, MarketError, news, rawChart } from './providers';
 import { compared, type Headline } from './market';
@@ -201,7 +202,26 @@ export async function officialWire() {
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   return { items, missing };
 }
-export async function reporting(query: string, region: 'US' | 'IN' | 'GB') {
+const marketTopic: Partial<Record<Edition, string>> = {
+  DE: 'Aktienmarkt',
+  FR: 'marchés boursiers',
+  BR: 'bolsa de valores',
+  ES: 'mercado bursátil',
+  IT: 'mercato azionario',
+  MX: 'bolsa de valores',
+  AR: 'mercado bursátil',
+  CL: 'mercado bursátil',
+  CO: 'mercado bursátil',
+  JP: '株式市場',
+  HK: '股票市場',
+  TW: '股票市場',
+  KR: '주식시장',
+  ID: 'pasar saham',
+  SA: 'سوق الأسهم',
+  AE: 'سوق الأسهم',
+  EG: 'البورصة',
+};
+export async function reporting(query: string, region: Edition) {
   const lower = query.toLowerCase(),
     variants: Record<string, string> = {
       'reliance.ns': 'Reliance Industries',
@@ -209,9 +229,11 @@ export async function reporting(query: string, region: 'US' | 'IN' | 'GB') {
       '^gspc': 'S&P 500',
       '^ixic': 'Nasdaq Composite',
     };
+  const requested =
+    lower === 'stock market' ? marketTopic[region] || query : query;
   const result = await Promise.allSettled([
     cached('report:' + region + ':' + lower, 180000, async () => {
-      let phrase = variants[lower] || query;
+      let phrase = variants[lower] || requested;
       if (!variants[lower] && /^[A-Z]{1,6}(?:[.-][A-Z]{1,3})?$/.test(query)) {
         const chart = await rawChart(query, '1M').catch(() => null);
         const name = chart?.meta?.longName || chart?.meta?.shortName;
@@ -224,9 +246,9 @@ export async function reporting(query: string, region: 'US' | 'IN' | 'GB') {
       }
       const params = new URLSearchParams({
         q: phrase + ' when:10d',
-        hl: 'en-' + region,
+        hl: editions[region][1],
         gl: region,
-        ceid: region + ':en',
+        ceid: region + ':' + editions[region][2],
       });
       const rows = await feed('https://news.google.com/rss/search?' + params);
       return rows.flatMap((r) => {
@@ -257,7 +279,7 @@ export async function reporting(query: string, region: 'US' | 'IN' | 'GB') {
         ];
       });
     }),
-    news(query),
+    news(requested, region),
   ]);
   if (result.every((r) => r.status === 'rejected'))
     throw new MarketError('The reporting feeds are currently unavailable.');
@@ -304,25 +326,31 @@ export async function economicBoard(country: Country) {
         if (record) return record;
 
         // World Bank also serves this indicator for multiple economies in one release.
-        const batch = await cached('wdi-batch:' + id, 3600000, async () => {
-          const year = new Date().getUTCFullYear();
-          const url =
-            'https://api.worldbank.org/v2/country/' +
-            Object.keys(countries).join(';') +
-            '/indicator/' +
-            id +
-            '?' +
-            new URLSearchParams({
-              format: 'json',
-              source: '2',
-              date: year - 19 + ':' + year,
-              per_page: '300',
-            });
-          const data = await getJSON(url, 11000);
-          if (String(data?.[0]?.sourceid) !== '2' || !Array.isArray(data[1]))
-            throw new MarketError('The indicator release could not be read.');
-          return { data, url, observed: new Date().toISOString() };
-        });
+        const codes = Object.keys(countries);
+        const group = Math.floor(codes.indexOf(country) / 12);
+        const batch = await cached(
+          'wdi-batch:' + group + ':' + id,
+          3600000,
+          async () => {
+            const year = new Date().getUTCFullYear();
+            const url =
+              'https://api.worldbank.org/v2/country/' +
+              codes.slice(group * 12, group * 12 + 12).join(';') +
+              '/indicator/' +
+              id +
+              '?' +
+              new URLSearchParams({
+                format: 'json',
+                source: '2',
+                date: year - 19 + ':' + year,
+                per_page: '300',
+              });
+            const data = await getJSON(url, 11000);
+            if (String(data?.[0]?.sourceid) !== '2' || !Array.isArray(data[1]))
+              throw new MarketError('The indicator release could not be read.');
+            return { data, url, observed: new Date().toISOString() };
+          },
+        );
         const retry = macroRecord(batch.data, country, id, batch.observed);
         if (!retry)
           throw new MarketError(

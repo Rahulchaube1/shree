@@ -1,4 +1,5 @@
 import 'server-only';
+import { editions, type Edition } from './world';
 import {
   barsFrom,
   isoTime,
@@ -164,25 +165,33 @@ export async function instrument(
   symbol: string,
   range: Range,
 ): Promise<Instrument> {
-  const [q, series] = await Promise.all([
+  const [q, series, matches] = await Promise.all([
     quote(symbol),
     rawChart(symbol, range),
+    lookup(symbol).catch(() => [] as Match[]),
   ]);
-  return { quote: q, range, bars: series.bars };
+  return {
+    quote: { ...q, logo: matches.find((m) => m.symbol === q.symbol)?.logo },
+    range,
+    bars: series.bars,
+  };
 }
 export async function quotes(symbols: string[]) {
   const result = await Promise.allSettled([...new Set(symbols)].map(quote));
   return result.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
 }
-function searchRaw(query: string) {
-  return cached('lookup:' + query.toLowerCase(), 180000, () =>
+function searchRaw(query: string, region: Edition = 'US') {
+  return cached('lookup:' + region + ':' + query.toLowerCase(), 180000, () =>
     yahoo(
       '/v1/finance/search?' +
         new URLSearchParams({
           q: query,
+          region,
+          lang: editions[region][1],
           quotesCount: '12',
           newsCount: '8',
           enableFuzzyQuery: 'true',
+          enableLogoUrl: 'true',
         }),
     ),
   );
@@ -207,12 +216,20 @@ export async function lookup(query: string): Promise<Match[]> {
     .map((v: any) => ({
       symbol: v.symbol,
       name: v.longname || v.shortname || v.symbol,
+      logo:
+        typeof v.logoUrl === 'string' &&
+        /^https:\/\/s\.yimg\.com\/lb\/brands\//.test(v.logoUrl)
+          ? v.logoUrl
+          : undefined,
       exchange: v.exchDisp || v.exchange || '',
       kind: v.typeDisp || v.quoteType,
     }));
 }
-export async function news(query: string): Promise<Headline[]> {
-  const j = await searchRaw(query);
+export async function news(
+  query: string,
+  region: Edition = 'US',
+): Promise<Headline[]> {
+  const j = await searchRaw(query, region);
   return (j?.news || []).flatMap((n: any) => {
     const url = sourceUrl(n.link);
     return n.title && url

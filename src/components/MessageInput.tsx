@@ -19,6 +19,9 @@ import TextareaAutosize from 'react-textarea-autosize';
 import { toast } from 'sonner';
 import { accountStorage } from '@/lib/account/browser';
 import { useChat } from '@/lib/hooks/useChat';
+import { uploadDocument } from '@/lib/uploads/browser';
+import { maxDocuments, omitFolderPath } from '@/lib/uploads/formats';
+import { Library as Folder } from '@/components/brand/Icons';
 import ModelSelector from './MessageInputActions/ChatModelSelector';
 import { sourcesList, MODES } from './MessageInputActions/options';
 import type { File as ChatFile } from './ChatWindow';
@@ -39,7 +42,6 @@ export default function MessageInput({
     files,
     setFiles,
     setFileIds,
-    embeddingModelProvider,
     optimizationMode,
     setOptimizationMode,
     sources,
@@ -52,6 +54,9 @@ export default function MessageInput({
   const [listening, setListening] = useState(false);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
+  const folder = useRef<HTMLInputElement | null>(null);
+  const [progress, setProgress] = useState('');
+  const [uploadIssues, setUploadIssues] = useState<string[]>([]);
   const picker = useRef<HTMLInputElement>(null);
   const recognition = useRef<any>(null);
   const mounted = useRef(true);
@@ -158,34 +163,54 @@ export default function MessageInput({
 
   async function attach(selection: FileList | null) {
     if (!selection?.length || uploading) return;
-    const chosen = Array.from(selection);
+    const chosen = Array.from(selection).filter(
+      (f) => !f.webkitRelativePath || !omitFolderPath(f.webkitRelativePath),
+    );
     if (picker.current) picker.current.value = '';
+    if (folder.current) folder.current.value = '';
+    const room = Math.max(0, maxDocuments - files.length);
+    const issues: string[] = [];
+    if (chosen.length > room)
+      issues.push(
+        'A conversation supports ' +
+          maxDocuments +
+          ' documents. Select the remaining files in a new thread.',
+      );
+    if (!chosen.length) issues.push('No readable files were selected.');
     setUploading(true);
+    setUploadIssues([]);
     const attached: ChatFile[] = [];
     try {
-      for (const file of chosen) {
-        if (file.size > 3500000)
-          throw new Error(file.name + ' exceeds the 3.5 MB limit.');
-        const data = new FormData();
-        data.set('files', file);
-        data.set(
-          'embedding_model_provider_id',
-          embeddingModelProvider.providerId,
+      for (const [i, file] of chosen.slice(0, room).entries()) {
+        if (!mounted.current) break;
+        setProgress(
+          'Attaching ' +
+            (i + 1) +
+            ' of ' +
+            Math.min(room, chosen.length) +
+            ' · ' +
+            file.name,
         );
-        data.set('embedding_model_key', embeddingModelProvider.key);
-        const res = await fetch('/api/uploads', { method: 'POST', body: data });
-        const result = await res.json().catch(() => ({}));
-        if (!res.ok || !result.files?.length)
-          throw new Error(result.message || 'This file could not be attached.');
-        attached.push(...result.files);
+        try {
+          attached.push(
+            await uploadDocument(file, (s) => {
+              if (mounted.current) setProgress(s);
+            }),
+          );
+        } catch (e) {
+          issues.push(
+            file.name +
+              ' · ' +
+              (e instanceof Error ? e.message : 'Upload failed.'),
+          );
+        }
       }
-    } catch (error) {
-      if (mounted.current)
-        toast.error(error instanceof Error ? error.message : 'Upload failed.');
     } finally {
       if (mounted.current) {
         if (attached.length) updateFiles([...files, ...attached]);
+        setUploadIssues(issues);
         setUploading(false);
+        setProgress('');
       }
     }
   }
@@ -246,6 +271,21 @@ export default function MessageInput({
           )}
         </div>
       )}
+      {uploadIssues.length > 0 && (
+        <div role="alert" className="q-file-feedback">
+          {uploadIssues.map((issue, i) => (
+            <p key={i}>{issue}</p>
+          ))}
+          <button type="button" onClick={() => setUploadIssues([])}>
+            Dismiss
+          </button>
+        </div>
+      )}
+      {uploading && (
+        <p role="status" className="q-file-feedback">
+          {progress}
+        </p>
+      )}
       {!!files.length && (
         <div className="q-attached">
           {files.map((f) => (
@@ -303,12 +343,24 @@ export default function MessageInput({
                   className="q-tool-action"
                   disabled={uploading}
                   onClick={() => {
-                    close();
                     picker.current?.click();
+                    close();
                   }}
                 >
                   <Paperclip size={17} />
                   Attach documents
+                </button>
+                <button
+                  type="button"
+                  className="q-tool-action"
+                  disabled={uploading}
+                  onClick={() => {
+                    folder.current?.click();
+                    close();
+                  }}
+                >
+                  <Folder size={17} />
+                  Attach folder
                 </button>
                 {welcome && (
                   <button
@@ -365,8 +417,18 @@ export default function MessageInput({
           type="file"
           hidden
           multiple
-          accept=".pdf,.docx,.txt"
           aria-label="Attach documents"
+          onChange={(e) => void attach(e.target.files)}
+        />
+        <input
+          ref={(el) => {
+            folder.current = el;
+            if (el) el.setAttribute('webkitdirectory', '');
+          }}
+          type="file"
+          multiple
+          hidden
+          aria-label="Choose a folder"
           onChange={(e) => void attach(e.target.files)}
         />
         <ModelSelector />

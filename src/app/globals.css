@@ -667,3 +667,15 @@ html.dark[data-account] {
   .q-section-art { width: 55px; height: 52px; }
   .q-welcome-art { width: 62px; height: 52px; }
 }
+
+.q-file-feedback {
+  margin: 5px 10px;
+  font-size: 0.8rem;
+  color: var(--eq-ink);
+  max-height: 6.5rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.q-file-feedback button {
+  text-decoration: underline;
+}

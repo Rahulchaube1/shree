@@ -17,6 +17,13 @@ import {
   lookup,
   MarketError,
 } from '@/lib/finance/providers';
+import {
+  exchangeBook,
+  coins,
+  optionChain,
+  disclosures,
+} from '@/lib/finance/globalProviders';
+import { editions, type Edition } from '@/lib/finance/world';
 import { calendar, company, forecasts } from '@/lib/finance/research';
 import {
   overnight,
@@ -72,16 +79,52 @@ export async function GET(req: Request) {
   if (tickers.length > 60 || tickers.some((s) => !isTicker(s)))
     return error('Request up to 60 valid tickers.', 400);
   try {
+    if (view === 'fx') {
+      const feed = p.get('feed') || 'ecb';
+      if (feed !== 'ecb' && feed !== 'world')
+        return error('Choose a rate source.', 400);
+      return Response.json(await exchangeBook(feed));
+    }
+    if (view === 'coins') {
+      const page = Number(p.get('page') || 1);
+      if (!Number.isInteger(page) || page < 1 || page > 1000)
+        return error('Invalid page.', 400);
+      return Response.json({
+        items: await coins(page, (p.get('q') || '').trim().slice(0, 60)),
+      });
+    }
+    if (view === 'options') {
+      const offset = Number(p.get('offset') || 0),
+        from = p.get('from') || '',
+        to = p.get('to') || '';
+      const validDate = (s: string) =>
+        !s ||
+        (/^\d{4}-\d{2}-\d{2}$/.test(s) &&
+          new Date(s).toJSON()?.slice(0, 10) === s);
+      if (
+        !/^[A-Z][A-Z.\-]{0,9}$/.test(symbol) ||
+        !Number.isInteger(offset) ||
+        offset < 0 ||
+        offset > 50000 ||
+        !validDate(from) ||
+        !validDate(to) ||
+        (from && to && from > to)
+      )
+        return error('Choose a listed stock and valid expiry dates.', 400);
+      return Response.json(await optionChain(symbol, offset, from, to));
+    }
+    if (view === 'institutions')
+      return Response.json({
+        items: await disclosures((p.get('q') || '').trim().slice(0, 90)),
+      });
     if (view === 'overnight') return Response.json(await overnight());
     if (view === 'wire') return Response.json(await officialWire());
     if (view === 'reporting') {
       const region = p.get('region') || 'US';
       const query = (p.get('q') || 'stock market').trim().slice(0, 80);
-      if (!query || !['US', 'IN', 'GB'].includes(region))
+      if (!query || !Object.hasOwn(editions, region))
         return error('Choose a topic and news region.', 400);
-      return Response.json(
-        await reporting(query, region as 'US' | 'IN' | 'GB'),
-      );
+      return Response.json(await reporting(query, region as Edition));
     }
     if (view === 'sectors') {
       const region = p.get('region') || 'US';

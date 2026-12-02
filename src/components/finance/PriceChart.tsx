@@ -17,6 +17,7 @@ import {
   signed,
   type Instrument,
 } from '@/lib/finance/market';
+import { momentum } from '@/lib/finance/technicals';
 const epoch = (t: number) => t as UTCTimestamp;
 export default function PriceChart({
   base,
@@ -30,6 +31,8 @@ export default function PriceChart({
     [volume, setVolume] = useState(false),
     [sma, setSma] = useState(false),
     [bands, setBands] = useState(false),
+    [ema, setEma] = useState(false),
+    [oscillator, setOscillator] = useState('None'),
     [index, setIndex] = useState<number | null>(null);
   const lines = useMemo(
     () => (peer ? compared(base.bars, peer.bars, base.range) : []),
@@ -50,7 +53,7 @@ export default function PriceChart({
     if (!el || !rows.length) return;
     const colors = getComputedStyle(el);
     const chart = createChart(el, {
-      height: 285,
+      height: !peer && oscillator !== 'None' ? 405 : 285,
       width: Math.max(40, el.clientWidth),
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
@@ -155,6 +158,23 @@ export default function PriceChart({
         );
       }
       const indicators = studies(base.bars);
+      const m = momentum(base.bars);
+      if (ema) line('#d4ac56', m.ema);
+      if (oscillator !== 'None') {
+        const paneLine = (color: string, points: typeof m.ema) => {
+          const s = chart.addSeries(
+            LineSeries,
+            { ...common, color, lineWidth: 2 },
+            1,
+          );
+          s.setData(points.map((p) => ({ ...p, time: epoch(p.time) })));
+        };
+        if (oscillator === 'RSI 14') paneLine('#ad93d3', m.rsi);
+        else {
+          paneLine('#6597df', m.macd);
+          paneLine('#d18b61', m.signal);
+        }
+      }
       if (sma)
         line(
           '#759edf',
@@ -219,6 +239,8 @@ export default function PriceChart({
     rows,
     style,
     sma,
+    ema,
+    oscillator,
     bands,
     volume,
     canCandle,
@@ -267,6 +289,26 @@ export default function PriceChart({
         >
           Bollinger bands
         </button>
+        <button
+          disabled={!!peer || base.bars.length < 20}
+          aria-pressed={ema}
+          onClick={() => setEma(!ema)}
+        >
+          EMA 20
+        </button>
+        <label>
+          Momentum{' '}
+          <select
+            aria-label="Momentum indicator"
+            disabled={!!peer}
+            value={oscillator}
+            onChange={(e) => setOscillator(e.target.value)}
+          >
+            <option>None</option>
+            <option disabled={base.bars.length < 15}>RSI 14</option>
+            <option disabled={base.bars.length < 34}>MACD 12/26/9</option>
+          </select>
+        </label>
         <button
           disabled={!rows.length}
           onClick={() => {

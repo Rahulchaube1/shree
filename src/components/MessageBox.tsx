@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { AnswerActivity, AnswerTools } from './AnswerActivity';
+import { attachmentURL } from '@/lib/uploads/formats';
 import AnswerEvidence from './AnswerEvidence';
 import React, { useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -284,7 +285,15 @@ const MessageBox = ({
           {/* TAB 1: ANSWER */}
           {activeTab === 'answer' && (
             <>
-              {loading && isLast && section.message.status === 'answering' && <AnswerActivity started={section.message.createdAt} blocks={researchBlocks} sources={sources} writing={researchEnded} text={speechMessage}/>}
+              {loading && isLast && section.message.status === 'answering' && (
+                <AnswerActivity
+                  started={section.message.createdAt}
+                  blocks={researchBlocks}
+                  sources={sources}
+                  writing={researchEnded}
+                  text={speechMessage}
+                />
+              )}
               {loading &&
                 isLast &&
                 researchBlocks.map((researchBlock) => (
@@ -418,7 +427,17 @@ const MessageBox = ({
                     </div>
                   )}
 
-                  {section.message.status === 'completed' && <AnswerTools question={section.message.query} text={section.message.responseBlocks.flatMap(b=>b.type==='text'?[b.data]:[]).join('\n\n')} sources={sources} disabled={loading} ask={q=>void sendMessage(q)}/>}
+                  {section.message.status === 'completed' && (
+                    <AnswerTools
+                      question={section.message.query}
+                      text={section.message.responseBlocks
+                        .flatMap((b) => (b.type === 'text' ? [b.data] : []))
+                        .join('\n\n')}
+                      sources={sources}
+                      disabled={loading}
+                      ask={(q) => void sendMessage(q)}
+                    />
+                  )}
                   {/* Related Follow-Ups */}
                   {isLast &&
                     section.suggestions &&
@@ -473,7 +492,7 @@ const MessageBox = ({
                 return (
                   <a
                     key={i}
-                    href={isFile ? undefined : source.metadata.url}
+                    href={attachmentURL(source.metadata.url || '')}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group block rounded-xl p-3.5 bg-white dark:bg-[#303030] border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 transition-all"

@@ -62,8 +62,26 @@ import {
 import { OfficialWire, ResourceDesk } from '@/components/finance/ResearchDesk';
 import { countries, type Country } from '@/lib/finance/insights';
 import type { SectorRange } from '@/lib/finance/desks';
+import { editions, workstationSymbol, type Edition } from '@/lib/finance/world';
+import Workstation from '@/components/finance/Workstation';
+import MoneyDesk from '@/components/finance/MoneyDesk';
+import { Derivatives, Institutions } from '@/components/finance/Derivatives';
+import Valuation from '@/components/finance/Valuation';
+import Strategy from '@/components/finance/Strategy';
+import Discussion from '@/components/finance/Discussion';
+import {
+  TrendingUp,
+  Globe2,
+  Sliders,
+  Landmark,
+} from '@/components/brand/Icons';
 import './finance.css';
+import './terminal.css';
 const tabIcons = {
+  Workstation: TrendingUp,
+  Money: Globe2,
+  Derivatives: Sliders,
+  Institutions: Landmark,
   Markets,
   Sectors: SectorsIcon,
   Screener: ScreenerIcon,
@@ -78,6 +96,10 @@ const tabIcons = {
 
 const tabs = [
   'Markets',
+  'Workstation',
+  'Money',
+  'Derivatives',
+  'Institutions',
   'Sectors',
   'Economy',
   'Screener',
@@ -97,7 +119,7 @@ type View = {
   country: Country;
   peerCountry: Country | '';
   topic: string;
-  edition: 'US' | 'IN' | 'GB';
+  edition: Edition;
   newsView: 'reporting' | 'official';
 };
 const initial: View = {
@@ -110,7 +132,7 @@ const initial: View = {
   peerCountry: '',
   topic: 'stock market',
   edition: 'US',
-  newsView: 'reporting',
+  newsView: 'official',
 };
 function locationView(): View {
   const p = new URLSearchParams(window.location.search);
@@ -132,8 +154,13 @@ function locationView(): View {
         : '',
     topic:
       (p.get('topic') || initial.topic).trim().slice(0, 80) || initial.topic,
-    newsView: p.get('newsView') === 'official' ? 'official' : 'reporting',
-    edition: edition === 'GB' || edition === 'IN' ? edition : 'US',
+    newsView:
+      p.get('newsView') === 'reporting' ||
+      (!p.has('newsView') && (p.has('topic') || p.has('edition')))
+        ? 'reporting'
+        : 'official',
+    edition:
+      edition && Object.hasOwn(editions, edition) ? (edition as Edition) : 'US',
     symbol: isTicker(symbol) ? symbol : initial.symbol,
     compare: isTicker(peer) && peer !== (symbol || initial.symbol) ? peer : '',
     range: Object.hasOwn(ranges, r) ? (r as Range) : initial.range,
@@ -272,6 +299,9 @@ export default function FinancePage() {
     following = lib.rows.some(
       (r) => r.kind === 'watch' && r.list === 'watch' && r.symbol === v.symbol,
     );
+  const chartSymbol = q
+    ? workstationSymbol(q.symbol, q.exchange, q.kind)
+    : null;
   async function share() {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -287,7 +317,18 @@ export default function FinancePage() {
       <header className="f-header">
         <div className="f-brand">
           <img
-            src={'/brand/qknows/art/' + v.tab.toLowerCase() + '.webp'}
+            src={
+              '/brand/qknows/art/' +
+              ((
+                {
+                  Workstation: 'screener',
+                  Money: 'economy',
+                  Derivatives: 'forecasts',
+                  Institutions: 'resources',
+                } as Record<string, string>
+              )[v.tab] || v.tab.toLowerCase()) +
+              '.webp'
+            }
             width="84"
             height="68"
             alt=""
@@ -316,6 +357,10 @@ export default function FinancePage() {
           );
         })}
       </nav>
+      {v.tab === 'Workstation' && <Workstation />}
+      {v.tab === 'Money' && <MoneyDesk />}
+      {v.tab === 'Derivatives' && <Derivatives />}
+      {v.tab === 'Institutions' && <Institutions />}
       {lib.err && (
         <p className="f-notice" role="alert">
           {lib.err} <button onClick={lib.retry}>Retry library</button>
@@ -389,7 +434,21 @@ export default function FinancePage() {
                         ? [q.exchange, q.symbol].filter(Boolean).join(' · ')
                         : v.symbol}
                     </small>
-                    <h1>{q?.name || v.symbol}</h1>
+                    <h1 className="ft-asset">
+                      {q?.logo && (
+                        <img
+                          key={q.logo}
+                          src={q.logo}
+                          width="34"
+                          height="34"
+                          alt=""
+                          onError={(e) => {
+                            e.currentTarget.hidden = true;
+                          }}
+                        />
+                      )}
+                      {q?.name || v.symbol}
+                    </h1>
                   </div>
                   <button
                     disabled={!lib.ready || lib.busy || !q}
@@ -423,6 +482,20 @@ export default function FinancePage() {
                   </>
                 )}
                 {q && <CloseCheck symbol={q.symbol} />}
+                {chartSymbol && (
+                  <a
+                    className="ft-chart-link"
+                    href={
+                      '/finance?' +
+                      new URLSearchParams({
+                        tab: 'workstation',
+                        tv: chartSymbol,
+                      })
+                    }
+                  >
+                    Open advanced chart ↗
+                  </a>
+                )}
                 <div className="f-ranges" aria-label="Chart range">
                   {(Object.keys(ranges) as Range[]).map((r) => (
                     <button
@@ -461,7 +534,16 @@ export default function FinancePage() {
                   Quotes show the provider’s reported time and may be delayed.
                   The newest chart bar can change until its session closes.
                 </p>
-                {detail.data && <RiskPanel base={detail.data} />}
+                {detail.data && (
+                  <>
+                    <RiskPanel base={detail.data} />
+                    <Strategy base={detail.data} />
+                    {q?.kind === 'EQUITY' && (
+                      <Valuation key={q.symbol} quote={q} />
+                    )}
+                  </>
+                )}
+                <Discussion key={v.symbol} symbol={v.symbol} />
               </section>
               {q && (
                 <CompanyPanel

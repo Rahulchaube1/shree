@@ -4,6 +4,8 @@ import { ShieldCheck } from '@/components/brand/Icons';
 import { agencies, type Agency, type Release } from '@/lib/finance/insights';
 import { endpoint, Load, useMarket } from './data';
 import { Source } from './FinancePanels';
+import FinanceResearch from './FinanceResearch';
+import Discussion from './Discussion';
 import SourceReceipt from '../SourceReceipt';
 
 export function OfficialWire() {
@@ -102,6 +104,7 @@ export function OfficialWire() {
                     {r.title}
                   </a>
                   <SourceReceipt evidence={r.receipt} />
+                  <Discussion article={r.url} />
                 </li>
               ))}
             </ul>
@@ -109,6 +112,37 @@ export function OfficialWire() {
             <p className="f-empty">
               No releases in the current feeds match these filters.
             </p>
+          )}
+          {!!items.length && (
+            <details className="ft-study">
+              <summary>Ask about these releases</summary>
+              <FinanceResearch
+                key={agency + days + search}
+                symbol="official releases"
+                context={{
+                  snapshot: {
+                    releases: items
+                      .slice(0, 8)
+                      .map(({ publisher, date, title, url }) => ({
+                        publisher,
+                        date,
+                        title,
+                        url,
+                      })),
+                  },
+                  links: items
+                    .slice(0, 3)
+                    .map((r) => ({
+                      url: r.url,
+                      title: r.publisher + ' · ' + r.title,
+                    })),
+                  prompts: [
+                    'What did these institutions announce?',
+                    'Which dates and original sources support the summary?',
+                  ],
+                }}
+              />
+            </details>
           )}
           {items.length > count && (
             <button className="f-ghost" onClick={() => setCount(count + 15)}>

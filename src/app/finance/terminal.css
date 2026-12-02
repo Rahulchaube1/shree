@@ -1,0 +1,218 @@
+.ft-controls,
+.ft-inline,
+.ft-foot,
+.ft-asset {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.ft-controls,
+.ft-inline {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.ft-controls {
+  margin: 1rem 0;
+}
+.ft-controls label,
+.ft-discussion form {
+  display: grid;
+  gap: 0.35rem;
+}
+.ft-controls label,
+.ft-metrics small,
+.ft-foot small,
+.ft-discussion time {
+  color: var(--eq-muted);
+  font-size: 0.84rem;
+}
+.ft-controls input,
+.ft-controls select,
+.ft-discussion textarea {
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--eq-line);
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+  background: var(--eq-panel);
+  color: var(--eq-ink);
+}
+.ft-controls input[type='number'] {
+  width: 9rem;
+}
+.ft-controls button,
+.ft-foot button,
+.ft-discussion button {
+  min-height: 34px;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--eq-line);
+  border-radius: 8px;
+}
+.ft-foot {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 0.65rem 0;
+  font-size: 0.85rem;
+}
+.ft-tv {
+  display: block;
+  width: 100%;
+  height: clamp(450px, 64vh, 780px);
+  background: var(--eq-panel);
+  border: 1px solid var(--eq-line);
+  border-radius: 0.6rem;
+}
+.ft-scroll {
+  overflow: auto;
+  max-width: 100%;
+  margin: 0.7rem 0;
+}
+.ft-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+.ft-scroll th,
+.ft-scroll td {
+  text-align: start;
+  border-bottom: 1px solid var(--eq-line);
+  padding: 0.55rem;
+  white-space: nowrap;
+}
+.ft-scroll th {
+  color: var(--eq-muted);
+  background: var(--eq-panel);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+.ft-chain,
+.ft-filings {
+  max-height: 460px;
+}
+.ft-asset {
+  gap: 0.45rem;
+}
+.ft-asset img {
+  object-fit: contain;
+  border-radius: 5px;
+  flex: none;
+}
+.ft-asset[aria-pressed='true'],
+.ft-links a,
+.ft-scroll a,
+.ft-foot a,
+.ft-discussion summary {
+  color: var(--f-copper);
+}
+.ft-conversion {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  margin: 0.8rem 0 0.1rem;
+}
+.ft-plot {
+  margin: 1.2rem 0;
+}
+.ft-plot svg {
+  width: 100%;
+  height: 125px;
+  display: block;
+  margin-top: 0.6rem;
+}
+.ft-plot figcaption {
+  font-size: 0.9rem;
+}
+.ft-plot figcaption strong,
+.ft-plot time {
+  margin-left: 0.5rem;
+}
+.ft-plot input {
+  width: 100%;
+  accent-color: var(--f-copper);
+}
+.ft-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.3rem;
+}
+.ft-metrics div {
+  display: grid;
+}
+.ft-discussion,
+.ft-study {
+  margin-top: 1rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--eq-line);
+}
+.ft-discussion summary,
+.ft-study summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ft-discussion summary svg {
+  display: inline;
+  vertical-align: middle;
+  margin-right: 0.25rem;
+}
+.ft-discussion ul,
+.ft-links {
+  padding: 0;
+  list-style: none;
+}
+.ft-discussion li {
+  display: block;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--eq-line);
+}
+.ft-discussion li p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.f-news .ft-discussion {
+  font-size: 0.84rem;
+}
+.ft-discussion textarea {
+  width: 100%;
+}
+.ft-links li {
+  margin: 0.65rem 0;
+}
+.ft-study .f-caption,
+.ft-discussion .f-caption {
+  margin: 0.65rem 0;
+}
+.ft-terminal h1,
+.f-card h1 {
+  letter-spacing: -0.035em;
+}
+.f-grid > *,
+.f-stack > * {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .ft-controls label,
+  .ft-inline {
+    max-width: 100%;
+  }
+  .ft-controls input:not([type='number']),
+  .ft-controls select {
+    max-width: min(100%, 75vw);
+  }
+  .ft-tv {
+    height: 520px;
+  }
+  .ft-terminal {
+    padding: 0.8rem;
+  }
+  .ft-asset {
+    overflow-wrap: anywhere;
+  }
+}
+
+.ft-chart-link {
+  display: inline-block;
+  margin: 0.6rem 0;
+  color: var(--f-copper);
+  font-size: 0.88rem;
+}

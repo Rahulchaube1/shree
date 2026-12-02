@@ -221,7 +221,21 @@ export function TickerSearch({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => choose(m.symbol)}
             >
-              <strong>{m.symbol}</strong>
+              <strong className="ft-asset">
+                {m.logo && (
+                  <img
+                    src={m.logo}
+                    loading="lazy"
+                    width="18"
+                    height="18"
+                    alt=""
+                    onError={(e) => {
+                      e.currentTarget.hidden = true;
+                    }}
+                  />
+                )}
+                {m.symbol}
+              </strong>
               <span>{m.name}</span>
               <small>{m.exchange}</small>
             </button>

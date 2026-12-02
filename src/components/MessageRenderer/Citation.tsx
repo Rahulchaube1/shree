@@ -1,5 +1,7 @@
 'use client';
 
+import { attachmentURL } from '@/lib/uploads/formats';
+
 const getDomainLabel = (href: string) => {
   try {
     return new URL(href).hostname.replace(/^www\./, '');
@@ -18,11 +20,16 @@ const Citation = ({
   children: React.ReactNode;
 }) => {
   const domain = getDomainLabel(href);
-  const tooltip = title ? `${title} (${domain})` : domain;
+  const isDocument = href.startsWith('file_id://');
+  const tooltip = isDocument
+    ? title || 'Attached document'
+    : title
+      ? `${title} (${domain})`
+      : domain;
 
   return (
     <a
-      href={href}
+      href={attachmentURL(href)}
       target="_blank"
       rel="noopener noreferrer"
       title={tooltip}

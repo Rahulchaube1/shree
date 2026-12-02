@@ -9,6 +9,7 @@ import { ChatTurnMessage } from '@/lib/types';
 import { SearchSources } from '@/lib/agents/search/types';
 import { workspaceStore } from '@/lib/account/service';
 import UploadManager from '@/lib/uploads/manager';
+import { maxDocuments } from '@/lib/uploads/formats';
 import { isTicker } from '@/lib/finance/market';
 
 export const runtime = 'nodejs';
@@ -43,7 +44,11 @@ const bodySchema = z.object({
     .array(z.tuple([z.string(), z.string()]))
     .optional()
     .default([]),
-  files: z.array(z.string()).optional().default([]),
+  files: z
+    .array(z.string().regex(/^[\w-]{1,80}$/))
+    .max(maxDocuments)
+    .optional()
+    .default([]),
   financeSymbol: z.string().refine(isTicker).optional(),
   chatModel: chatModelSchema,
   embeddingModel: embeddingModelSchema,
@@ -86,6 +91,12 @@ const ensureChatExists = async (input: {
       return { fileId: id, name: f.name };
     }),
   );
+  const existing = await store.get('chats', input.id);
+  if (existing) {
+    if (JSON.stringify(existing.files) !== JSON.stringify(files))
+      await store.patch('chats', input.id, { files });
+    return;
+  }
   await store.create('chats', input.id, {
     id: input.id,
     createdAt: new Date().toISOString(),
