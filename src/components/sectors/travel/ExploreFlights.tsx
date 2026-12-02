@@ -239,10 +239,13 @@ export default function ExploreFlights() {
     return [...together.values()];
   }, [feeds, focusAirport]);
   const chosen = directory.find((p) => p.code === selected),
-    choiceFrom =
-      qp.get('start') && codes.includes(qp.get('start')!)
-        ? qp.get('start')!
-        : origin;
+    eligibleOrigins = codes.filter((c) => c !== selected),
+    requestedOrigin = qp.get('start') || '',
+    choiceFrom = eligibleOrigins.includes(requestedOrigin)
+      ? requestedOrigin
+      : eligibleOrigins.includes(origin)
+        ? origin
+        : eligibleOrigins[0] || '';
   const exactValues = {
     tool: 'flights',
     from: choiceFrom,
@@ -254,7 +257,7 @@ export default function ExploreFlights() {
     cabin: q.cabin,
   };
   const checkKey =
-    selected && selected !== choiceFrom && q.timing === 'specific'
+    selected && choiceFrom && selected !== choiceFrom && q.timing === 'specific'
       ? new URLSearchParams(exactValues).toString()
       : '';
   useEffect(() => {
@@ -320,7 +323,11 @@ export default function ExploreFlights() {
         ? checked?.items || []
         : [];
     return [
-      ...p.fares.filter((f) => fitsFare(f, q, rates)),
+      ...p.fares.filter(
+        (f) =>
+          (p.code !== selected || f.from === choiceFrom) &&
+          fitsFare(f, q, rates),
+      ),
       ...verified.filter((f) => fitsFare(f, q, rates, true)),
     ].sort(
       (x, y) =>
@@ -392,15 +399,23 @@ export default function ExploreFlights() {
     rate = best
       ? conversion(best.amount, best.unit, q.money, rates)
       : undefined;
-  const onwards = chosen
-    ? {
-        ...exactValues,
-        from: best?.from || choiceFrom,
-        to: chosen.code,
-        depart: best?.depart || q.depart,
-        return: q.kind === 'return' ? best?.back || q.back : '',
-      }
-    : null;
+  function chooseDestination(to: string) {
+    const row = ranked.find((v) => v.p.code === to);
+    const from = [requestedOrigin, row?.best?.from, origin, ...codes].find(
+      (c) => c && c !== to && codes.includes(c),
+    );
+    change({ to, start: codes.length > 1 ? from || '' : '' }, true);
+  }
+  const onwards =
+    chosen && choiceFrom
+      ? {
+          ...exactValues,
+          from: best?.from || choiceFrom,
+          to: chosen.code,
+          depart: best?.depart || q.depart,
+          return: q.kind === 'return' ? best?.back || q.back : '',
+        }
+      : null;
   const link = onwards ? searchLink(onwards) : '';
   const key =
     best && chosen
@@ -470,7 +485,19 @@ export default function ExploreFlights() {
         <select
           aria-label={title}
           value={value}
-          onChange={(e) => change({ [k]: e.target.value })}
+          onChange={(e) => {
+            const value = e.target.value;
+            if (
+              k === 'adults' &&
+              (Number(value) + q.ages.split(',').filter(Boolean).length > 9 ||
+                q.ages.split(',').filter((x) => x && +x < 2).length >
+                  Number(value))
+            ) {
+              error('Choose up to nine travellers and one infant per adult.');
+              return;
+            }
+            change({ [k]: value });
+          }}
         >
           {options.map(([v, t]) => (
             <option key={v} value={v}>
@@ -794,7 +821,7 @@ export default function ExploreFlights() {
             !codes.includes(show) && (
               <button
                 className="qs-action"
-                onClick={() => change({ to: show }, true)}
+                onClick={() => chooseDestination(show)}
               >
                 Look up {show} airport
               </button>
@@ -805,7 +832,7 @@ export default function ExploreFlights() {
                 className="qx-row"
                 key={p.code}
                 aria-pressed={selected === p.code}
-                onClick={() => change({ to: p.code }, true)}
+                onClick={() => chooseDestination(p.code)}
               >
                 <div>
                   <b>{p.name}</b>
@@ -849,7 +876,7 @@ export default function ExploreFlights() {
           origins={origins}
           points={markers}
           focus={selected}
-          onSelect={(to) => change({ to }, true)}
+          onSelect={chooseDestination}
           onArea={setArea}
         />
       </div>
@@ -876,11 +903,12 @@ export default function ExploreFlights() {
               'start',
               'Check fares from',
               choiceFrom,
-              codes.map((c) => [c, c]),
+              eligibleOrigins.map((c) => [c, c]),
             )}
           {best ? (
             <p className="qx-selected-price">
-              <strong>{tag(best, rate)}</strong> · {best.source} · {best.depart}
+              <strong>{tag(best, rate)}</strong> · {best.from} → {chosen.code} ·{' '}
+              {best.source} · {best.depart}
               {best.back ? ' – ' + best.back : ''} · {partyText(q)}
               {best.unit !== q.money
                 ? ' · published ' + money(best.amount, best.unit)
@@ -895,7 +923,7 @@ export default function ExploreFlights() {
                   : 'No matching price has been returned for this selection.'}
             </p>
           )}
-          {q.timing === 'specific' && q.kind === 'return' && (
+          {choiceFrom && q.timing === 'specific' && q.kind === 'return' && (
             <SplitTickets values={exactValues} />
           )}
           {chosen.routes.length > 0 && (
