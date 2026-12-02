@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Bookmark, Check, Link2, RefreshCw } from 'lucide-react';
+import { Bookmark, Check, Link2, RefreshCw } from '@/components/brand/Icons';
 import {
   ranges,
   regions,
@@ -38,16 +38,55 @@ import {
 } from '@/components/finance/FinancePanels';
 import FinanceResearch from '@/components/finance/FinanceResearch';
 import Screener from '@/components/finance/Screener';
+import {
+  X,
+  Compare,
+  Markets,
+  Screener as ScreenerIcon,
+  Watchlists,
+  Portfolio,
+  Earnings,
+  News,
+  Forecasts as ForecastIcon,
+  Sectors as SectorsIcon,
+  Economy,
+  Resources,
+} from '@/components/brand/Icons';
+import {
+  RiskPanel,
+  OvernightDesk,
+  Sectors,
+  EconomyDesk,
+  CloseCheck,
+} from '@/components/finance/MarketInsights';
+import { OfficialWire, ResourceDesk } from '@/components/finance/ResearchDesk';
+import { countries, type Country } from '@/lib/finance/insights';
+import type { SectorRange } from '@/lib/finance/desks';
 import './finance.css';
+const tabIcons = {
+  Markets,
+  Sectors: SectorsIcon,
+  Screener: ScreenerIcon,
+  Watchlists,
+  Portfolio,
+  Earnings,
+  News,
+  Forecasts: ForecastIcon,
+  Economy,
+  Resources,
+};
 
 const tabs = [
   'Markets',
+  'Sectors',
+  'Economy',
   'Screener',
   'Watchlists',
   'Portfolio',
   'Earnings',
   'News',
   'Forecasts',
+  'Resources',
 ] as const;
 type View = {
   symbol: string;
@@ -55,6 +94,11 @@ type View = {
   compare: string;
   tab: (typeof tabs)[number];
   region: Region;
+  country: Country;
+  peerCountry: Country | '';
+  topic: string;
+  edition: 'US' | 'IN' | 'GB';
+  newsView: 'reporting' | 'official';
 };
 const initial: View = {
   symbol: 'NVDA',
@@ -62,6 +106,11 @@ const initial: View = {
   compare: '',
   tab: 'Markets',
   region: 'US',
+  country: 'IND',
+  peerCountry: '',
+  topic: 'stock market',
+  edition: 'US',
+  newsView: 'reporting',
 };
 function locationView(): View {
   const p = new URLSearchParams(window.location.search);
@@ -69,7 +118,22 @@ function locationView(): View {
     peer = (p.get('compare') || '').toUpperCase(),
     r = p.get('range') || '',
     region = p.get('region') || '';
+  const primary = p.get('country') || initial.country,
+    country = Object.hasOwn(countries, primary)
+      ? (primary as Country)
+      : initial.country,
+    peerCountry = p.get('peerCountry') || '',
+    edition = p.get('edition');
   return {
+    country,
+    peerCountry:
+      peerCountry !== country && Object.hasOwn(countries, peerCountry)
+        ? (peerCountry as Country)
+        : '',
+    topic:
+      (p.get('topic') || initial.topic).trim().slice(0, 80) || initial.topic,
+    newsView: p.get('newsView') === 'official' ? 'official' : 'reporting',
+    edition: edition === 'GB' || edition === 'IN' ? edition : 'US',
     symbol: isTicker(symbol) ? symbol : initial.symbol,
     compare: isTicker(peer) && peer !== (symbol || initial.symbol) ? peer : '',
     range: Object.hasOwn(ranges, r) ? (r as Range) : initial.range,
@@ -156,7 +220,18 @@ export default function FinancePage() {
     const next = { ...v, ...patch };
     if (next.compare === next.symbol) next.compare = '';
     const p = new URLSearchParams();
-    for (const k of ['tab', 'symbol', 'range', 'compare', 'region'] as const)
+    for (const k of [
+      'tab',
+      'symbol',
+      'range',
+      'compare',
+      'region',
+      'country',
+      'peerCountry',
+      'topic',
+      'edition',
+      'newsView',
+    ] as const)
       if (next[k] !== initial[k] && next[k])
         p.set(k, k === 'tab' ? next[k].toLowerCase() : next[k]);
     const url = '/finance' + (p.size ? '?' + p : '');
@@ -210,7 +285,13 @@ export default function FinancePage() {
   return (
     <div className="f-page">
       <header className="f-header">
-        <div>
+        <div className="f-brand">
+          <img
+            src={'/brand/qknows/art/' + v.tab.toLowerCase() + '.webp'}
+            width="84"
+            height="68"
+            alt=""
+          />
           <a href="/finance" aria-label="Qknows Finance home">
             Qknows <span>Finance</span>
           </a>
@@ -221,15 +302,19 @@ export default function FinancePage() {
         </button>
       </header>
       <nav className="f-nav" aria-label="Finance sections">
-        {tabs.map((t) => (
-          <button
-            key={t}
-            aria-current={v.tab === t ? 'page' : undefined}
-            onClick={() => move({ tab: t })}
-          >
-            {t}
-          </button>
-        ))}
+        {tabs.map((t) => {
+          const Icon = tabIcons[t];
+          return (
+            <button
+              key={t}
+              aria-current={v.tab === t ? 'page' : undefined}
+              onClick={() => move({ tab: t })}
+            >
+              <Icon size={22} />
+              {t}
+            </button>
+          );
+        })}
       </nav>
       {lib.err && (
         <p className="f-notice" role="alert">
@@ -337,6 +422,7 @@ export default function FinancePage() {
                     </div>
                   </>
                 )}
+                {q && <CloseCheck symbol={q.symbol} />}
                 <div className="f-ranges" aria-label="Chart range">
                   {(Object.keys(ranges) as Range[]).map((r) => (
                     <button
@@ -349,6 +435,7 @@ export default function FinancePage() {
                   ))}
                 </div>
                 <div className="f-compare">
+                  <Compare size={19} />
                   <TickerSearch
                     label="Compare an instrument"
                     compact
@@ -359,7 +446,7 @@ export default function FinancePage() {
                       aria-label={'Remove comparison ' + v.compare}
                       onClick={() => move({ compare: '' })}
                     >
-                      {v.compare} ×
+                      {v.compare} <X size={14} />
                     </button>
                   )}
                 </div>
@@ -372,7 +459,9 @@ export default function FinancePage() {
                     ? 'Price returns use the first shared observation. '
                     : ''}
                   Quotes show the provider’s reported time and may be delayed.
+                  The newest chart bar can change until its session closes.
                 </p>
+                {detail.data && <RiskPanel base={detail.data} />}
               </section>
               {q && (
                 <CompanyPanel
@@ -412,7 +501,64 @@ export default function FinancePage() {
       )}
       {v.tab === 'Screener' && <Screener onPick={pick} />}
       {v.tab === 'Earnings' && <EarningsPanel onPick={pick} />}
-      {v.tab === 'News' && <NewsPanel symbol={v.symbol} />}
+      {v.tab === 'News' && (
+        <div className="f-stack">
+          <div className="f-pills f-news-switch" aria-label="News views">
+            <button
+              aria-pressed={v.newsView === 'reporting'}
+              onClick={() => move({ newsView: 'reporting' })}
+            >
+              News reporting
+            </button>
+            <button
+              aria-pressed={v.newsView === 'official'}
+              onClick={() => move({ newsView: 'official' })}
+            >
+              Official releases
+            </button>
+          </div>
+          {v.newsView === 'official' ? (
+            <OfficialWire />
+          ) : (
+            <NewsPanel
+              symbol={v.symbol}
+              query={v.topic}
+              edition={v.edition}
+              change={(topic, edition) => move({ topic, edition })}
+            />
+          )}
+        </div>
+      )}
+      {v.tab === 'Sectors' && (
+        <Sectors
+          market={v.region === 'India' ? 'India' : 'US'}
+          period={
+            ['1M', '3M', '1Y'].includes(v.range)
+              ? (v.range as SectorRange)
+              : '1M'
+          }
+          choose={(region, range) => move({ region, range })}
+          open={(symbol, compare) =>
+            move({
+              symbol,
+              compare,
+              tab: 'Markets',
+              range: ['1M', '3M', '1Y'].includes(v.range) ? v.range : '1M',
+            })
+          }
+        />
+      )}
+      {v.tab === 'Economy' && (
+        <div className="f-stack">
+          <EconomyDesk
+            country={v.country}
+            other={v.peerCountry}
+            choose={(country, peerCountry) => move({ country, peerCountry })}
+          />
+          <OvernightDesk />
+        </div>
+      )}
+      {v.tab === 'Resources' && <ResourceDesk />}
       {v.tab === 'Forecasts' && <Forecasts />}
     </div>
   );

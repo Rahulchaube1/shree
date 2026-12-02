@@ -358,7 +358,7 @@ if (spaceCount === 0) {
     'space-market-intel',
     'Equity & Market Due Diligence',
     'Deep company analysis, valuation multiples, earnings drivers, and competitive moats.',
-    'Structure every answer with Bull Case, Bear Case, Key Financial Ratios, and Verified Sources.',
+    'Structure every answer with Bull Case, Bear Case, Key Financial Ratios, and Cited Sources.',
     'trending-up',
     JSON.stringify(['https://finance.yahoo.com', 'https://www.sec.gov/edgar']),
     now,

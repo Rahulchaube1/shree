@@ -1,4 +1,5 @@
 'use client';
+import { ExposurePanel } from './MarketInsights';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { accountStorage } from '@/lib/account/browser';
@@ -407,6 +408,7 @@ export function Collections({
                   </div>
                 ))}
               </div>
+              <ExposurePanel holdings={holdings} quotes={items} />
               <TickerSearch
                 label="Find a holding"
                 onPick={(s) => {

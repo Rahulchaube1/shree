@@ -13,7 +13,7 @@ import {
   Paperclip,
   Plus,
   X,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import TextareaAutosize from 'react-textarea-autosize';
 import { toast } from 'sonner';
@@ -271,8 +271,8 @@ export default function MessageInput({
         minRows={1}
         maxRows={7}
         maxLength={24000}
-        aria-label="Message Qknow"
-        placeholder={welcome ? 'Message Qknow…' : 'Ask a follow-up…'}
+        aria-label="Message Qknows"
+        placeholder={welcome ? 'Message Qknows…' : 'Ask a follow-up…'}
         value={message}
         onChange={(e) => edit(e.target.value)}
         onKeyDown={(e) => {

@@ -2,7 +2,7 @@
 
 import { accountStorage } from '@/lib/account/browser';
 /* eslint-disable @next/next/no-img-element */
-import { PlayCircle, PlusIcon, VideoIcon } from 'lucide-react';
+import { PlayCircle, PlusIcon, VideoIcon } from '@/components/brand/Icons';
 import { useRef, useState } from 'react';
 import Lightbox, { GenericSlide, VideoSlide } from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';

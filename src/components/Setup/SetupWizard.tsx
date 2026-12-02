@@ -48,7 +48,7 @@ const SetupWizard = ({
               >
                 Welcome to{' '}
                 <span className="text-pplx-teal dark:text-pplx-cyan italic font-serif">
-                  Qknow
+                  Qknows
                 </span>
               </motion.h2>
               <motion.p
@@ -93,7 +93,7 @@ const SetupWizard = ({
                 >
                   Let us get{' '}
                   <span className="text-pplx-teal dark:text-pplx-cyan italic font-serif">
-                    Qknow
+                    Qknows
                   </span>{' '}
                   set up for you
                 </motion.p>

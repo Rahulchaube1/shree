@@ -4,7 +4,6 @@ import { accountStorage } from '@/lib/account/browser';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Layers,
   Plus,
   Search,
   Sparkles,
@@ -15,7 +14,7 @@ import {
   ArrowRight,
   ExternalLink,
   Check,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -51,7 +50,7 @@ const SpacesPage = () => {
   const [savedNotice, setSavedNotice] = useState(false);
 
   useEffect(() => {
-    document.title = 'Spaces — Qknow';
+    document.title = 'Spaces — Qknows';
     fetchSpaces();
   }, []);
 
@@ -192,12 +191,10 @@ const SpacesPage = () => {
       <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-6 pb-4 bg-light-primary/95 dark:bg-dark-primary/95 backdrop-blur-md border-b border-light-200 dark:border-dark-200">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-pplx-teal/12 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan flex items-center justify-center">
-              <Layers size={20} />
-            </div>
+            <img className="q-section-art" src="/brand/qknows/art/spaces.webp" width="76" height="64" alt="" />
             <div>
               <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-pplx-ink dark:text-pplx-offwhite leading-tight">
-                Qknow Spaces
+                Qknows Spaces
               </h1>
               <p className="text-[13px] text-pplx-muted-light dark:text-pplx-muted-dark">
                 Dedicated research workspaces with persistent AI instructions
@@ -253,7 +250,7 @@ const SpacesPage = () => {
                         {sp.name}
                       </h3>
                       <p className="text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark line-clamp-2 mt-1">
-                        {sp.description || 'Custom Qknow research workspace'}
+                        {sp.description || 'Custom Qknows research workspace'}
                       </p>
                     </div>
                     <button
@@ -412,7 +409,7 @@ const SpacesPage = () => {
           >
             <div className="flex items-center justify-between">
               <h2 className="text-[18px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
-                Create Qknow Space
+                Create Qknows Space
               </h2>
               <button
                 type="button"

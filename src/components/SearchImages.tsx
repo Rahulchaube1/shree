@@ -2,7 +2,7 @@
 
 import { accountStorage } from '@/lib/account/browser';
 /* eslint-disable @next/next/no-img-element */
-import { ImagesIcon, PlusIcon } from 'lucide-react';
+import { ImagesIcon, PlusIcon } from '@/components/brand/Icons';
 import { useState } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';

@@ -1,4 +1,4 @@
-import { Chunk } from './types';
+import type { Chunk } from './types';
 
 export type SourceTrustTier =
   | 'academic'
@@ -10,15 +10,14 @@ export type SourceTrustTier =
 export interface SourceTrustMeta {
   tier: SourceTrustTier;
   label: string;
-  score: number; // 0-100
   domain: string;
 }
 
 export interface ClaimVerification {
   claim: string;
   citedIndices: number[];
-  status: 'verified' | 'partial' | 'unverified';
-  confidence: number; // 0-100
+  status: 'matched' | 'partial' | 'unmatched';
+  overlap: number; // 0-100
   matchedQuote: string;
   sourceTitle: string;
   sourceUrl: string;
@@ -44,7 +43,6 @@ const ACADEMIC_DOMAINS = [
 ];
 
 const OFFICIAL_DOMAINS = [
-  'wikipedia.org',
   'sec.gov',
   'nasa.gov',
   'who.int',
@@ -53,7 +51,6 @@ const OFFICIAL_DOMAINS = [
   'uspto.gov',
   'w3.org',
   'mozilla.org',
-  'github.com',
   'python.org',
   'nodejs.org',
 ];
@@ -78,6 +75,8 @@ const EDITORIAL_DOMAINS = [
 ];
 
 const COMMUNITY_DOMAINS = [
+  'wikipedia.org',
+  'github.com',
   'news.ycombinator.com',
   'reddit.com',
   'stackoverflow.com',
@@ -89,20 +88,19 @@ const COMMUNITY_DOMAINS = [
 ];
 
 export const getCleanDomain = (url: string): string => {
-  if (!url || url.includes('file_id://')) return 'Uploaded File';
+  if (url?.startsWith('file_id://')) return 'Uploaded File';
   try {
     return new URL(url).hostname.replace(/^www\./, '').toLowerCase();
   } catch {
-    return url;
+    return '';
   }
 };
 
 export const classifySourceTrust = (url: string): SourceTrustMeta => {
-  if (!url || url.includes('file_id://')) {
+  if (url?.startsWith('file_id://')) {
     return {
       tier: 'official',
       label: 'Your Document',
-      score: 96,
       domain: 'Uploaded File',
     };
   }
@@ -113,25 +111,25 @@ export const classifySourceTrust = (url: string): SourceTrustMeta => {
     ACADEMIC_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`)) ||
     domain.endsWith('.edu')
   ) {
-    return { tier: 'academic', label: 'Academic', score: 95, domain };
+    return { tier: 'academic', label: 'Academic', domain };
   }
 
   if (
     OFFICIAL_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`)) ||
     domain.endsWith('.gov')
   ) {
-    return { tier: 'official', label: 'Primary Ref', score: 90, domain };
+    return { tier: 'official', label: 'Primary Ref', domain };
   }
 
   if (EDITORIAL_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`))) {
-    return { tier: 'editorial', label: 'Editorial', score: 85, domain };
+    return { tier: 'editorial', label: 'Editorial', domain };
   }
 
   if (COMMUNITY_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`))) {
-    return { tier: 'community', label: 'Community', score: 68, domain };
+    return { tier: 'community', label: 'Community', domain };
   }
 
-  return { tier: 'web', label: 'Web Source', score: 74, domain };
+  return { tier: 'web', label: 'Web Source', domain };
 };
 
 const tokenize = (text: string): Set<string> => {
@@ -155,12 +153,12 @@ export const verifyAnswerClaims = (
   sources: Chunk[],
 ): {
   overallScore: number;
-  verifiedCount: number;
+  matchedCount: number;
   totalClaims: number;
   claims: ClaimVerification[];
 } => {
   if (!markdownText || sources.length === 0) {
-    return { overallScore: 0, verifiedCount: 0, totalClaims: 0, claims: [] };
+    return { overallScore: 0, matchedCount: 0, totalClaims: 0, claims: [] };
   }
 
   // Extract sentences or bullet claims containing citations or substantive statements
@@ -225,7 +223,7 @@ export const verifyAnswerClaims = (
         for (const tok of claimTokens) {
           if (sentTokens.has(tok)) matches++;
         }
-        const ratio = matches / Math.min(claimTokens.size, Math.max(sentTokens.size, 1));
+        const ratio = matches / claimTokens.size;
         if (ratio > bestOverlap) {
           bestOverlap = ratio;
           bestQuote = sent.slice(0, 220);
@@ -235,32 +233,32 @@ export const verifyAnswerClaims = (
       }
     }
 
-    const confidence = Math.min(99, Math.round(bestOverlap * 100));
+    const overlap = Math.min(100, Math.round(bestOverlap * 100));
     const status: ClaimVerification['status'] =
-      confidence >= 45 ? 'verified' : confidence >= 22 ? 'partial' : 'unverified';
+      overlap >= 45 ? 'matched' : overlap >= 22 ? 'partial' : 'unmatched';
 
     claims.push({
       claim: plainClaim.slice(0, 220),
       citedIndices,
       status,
-      confidence,
-      matchedQuote: bestQuote || 'No verbatim match found in retrieved snippet — click source to verify.',
+      overlap,
+      matchedQuote: bestQuote || 'No overlapping passage was found in the retrieved text.',
       sourceTitle: bestTitle,
       sourceUrl: bestUrl,
     });
   }
 
-  const verifiedCount = claims.filter((c) => c.status === 'verified').length;
+  const matchedCount = claims.filter((c) => c.status === 'matched').length;
   const avgConfidence =
     claims.length > 0
       ? Math.round(
-          claims.reduce((acc, c) => acc + c.confidence, 0) / claims.length,
+          claims.reduce((acc, c) => acc + c.overlap, 0) / claims.length,
         )
       : 0;
 
   return {
     overallScore: avgConfidence,
-    verifiedCount,
+    matchedCount,
     totalClaims: claims.length,
     claims,
   };

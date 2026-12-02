@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  Clock4,
   Plus,
   Play,
   Trash2,
@@ -11,7 +10,7 @@ import {
   CheckCircle2,
   PauseCircle,
   X,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import Markdown from 'markdown-to-jsx';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -48,7 +47,7 @@ const TasksPage = () => {
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    document.title = 'Tasks — Qknow';
+    document.title = 'Tasks — Qknows';
     fetchTasks();
   }, []);
 
@@ -155,12 +154,10 @@ const TasksPage = () => {
       <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-6 pb-4 bg-light-primary/95 dark:bg-dark-primary/95 backdrop-blur-md border-b border-light-200 dark:border-dark-200">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-pplx-teal/12 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan flex items-center justify-center">
-              <Clock4 size={20} />
-            </div>
+            <img className="q-section-art" src="/brand/qknows/art/tasks.webp" width="76" height="64" alt="" />
             <div>
               <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-pplx-ink dark:text-pplx-offwhite leading-tight">
-                Qknow Tasks
+                Qknows Tasks
               </h1>
               <p className="text-[13px] text-pplx-muted-light dark:text-pplx-muted-dark">
                 Automated recurring research monitors — trigger instant live
@@ -294,7 +291,7 @@ const TasksPage = () => {
                 ) : (
                   <div className="rounded-xl bg-light-secondary/40 dark:bg-[#212121]/60 border border-dashed border-light-200 dark:border-dark-200 px-4 py-3 text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark">
                     Click <strong>Run Now</strong> to pull a fresh live briefing
-                    from verified web sources.
+                    from linked web sources.
                   </div>
                 )}
               </div>

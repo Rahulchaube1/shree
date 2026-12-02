@@ -12,7 +12,7 @@ import { useState } from 'react';
 import Select from '../ui/Select';
 import { toast } from 'sonner';
 import { useTheme } from 'next-themes';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/brand/Icons';
 import { Switch } from '@headlessui/react';
 
 const emitClientConfigChanged = () => {

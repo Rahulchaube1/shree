@@ -1,6 +1,6 @@
 'use client';
 
-import { Settings } from 'lucide-react';
+import { Settings } from '@/components/brand/Icons';
 import { useState } from 'react';
 import SettingsDialogue from './SettingsDialogue';
 import { AnimatePresence } from 'framer-motion';

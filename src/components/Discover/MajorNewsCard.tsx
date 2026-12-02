@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { Discover } from '@/app/discover/page';
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from '@/components/brand/Icons';
 
 const getSafeThumbnail = (raw: string): string => {
   try {
@@ -70,7 +70,7 @@ const MajorNewsCard = ({
           </span>
         </div>
         <span className="inline-flex items-center gap-1 text-[12px] font-medium text-pplx-teal dark:text-pplx-cyan">
-          <span>Ask Qknow</span>
+          <span>Ask Qknows</span>
           <ArrowUpRight size={13} />
         </span>
       </div>

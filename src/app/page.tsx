@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Qknows',
-  description: 'Ask anything and get live verified, cited answers with Qknows.',
+  description: 'Ask anything and get answers with links to sources with Qknows.',
 };
 
 const Home = () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { getMeasurementUnit } from '@/lib/config/clientRegistry';
-import { Wind, Droplets, Gauge } from 'lucide-react';
+import { Wind, Droplets, Gauge } from '@/components/brand/Icons';
 import { useMemo, useEffect, useState } from 'react';
 
 type WeatherWidgetProps = {
@@ -36,7 +36,7 @@ const getWeatherInfo = (code: number, isDay: boolean, isDarkMode: boolean) => {
     { icon: string; description: string; gradient: string }
   > = {
     0: {
-      icon: `clear-${dayNight}.svg`,
+      icon: `clear-${dayNight}.webp`,
       description: 'Clear',
       gradient: isDarkMode
         ? isDay
@@ -47,7 +47,7 @@ const getWeatherInfo = (code: number, isDay: boolean, isDarkMode: boolean) => {
           : 'radial-gradient(ellipse 150% 100% at 50% 100%, #7B8694, #475569 45%, #334155 70%, #1E293B)',
     },
     1: {
-      icon: `clear-${dayNight}.svg`,
+      icon: `clear-${dayNight}.webp`,
       description: 'Mostly Clear',
       gradient: isDarkMode
         ? isDay
@@ -58,7 +58,7 @@ const getWeatherInfo = (code: number, isDay: boolean, isDarkMode: boolean) => {
           : 'radial-gradient(ellipse 150% 100% at 50% 100%, #7B8694, #475569 45%, #334155 70%, #1E293B)',
     },
     2: {
-      icon: `cloudy-1-${dayNight}.svg`,
+      icon: `cloudy-1-${dayNight}.webp`,
       description: 'Partly Cloudy',
       gradient: isDarkMode
         ? isDay
@@ -69,147 +69,147 @@ const getWeatherInfo = (code: number, isDay: boolean, isDarkMode: boolean) => {
           : 'radial-gradient(ellipse 150% 100% at 50% 100%, #8B99AB, #64748B 45%, #475569 70%, #334155)',
     },
     3: {
-      icon: `cloudy-1-${dayNight}.svg`,
+      icon: `cloudy-1-${dayNight}.webp`,
       description: 'Cloudy',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #B8C3CF, #758190 38%, #546270 65%, #3D4A58)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #F5F8FA, #CBD5E1 32%, #94A3B8 65%, #64748B)',
     },
     45: {
-      icon: `fog-${dayNight}.svg`,
+      icon: `fog-${dayNight}.webp`,
       description: 'Foggy',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #C5CDD8, #8892A0 38%, #697380 65%, #4F5A68)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #FFFFFF, #E2E8F0 30%, #CBD5E1 62%, #94A3B8)',
     },
     48: {
-      icon: `fog-${dayNight}.svg`,
+      icon: `fog-${dayNight}.webp`,
       description: 'Rime Fog',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #C5CDD8, #8892A0 38%, #697380 65%, #4F5A68)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #FFFFFF, #E2E8F0 30%, #CBD5E1 62%, #94A3B8)',
     },
     51: {
-      icon: `rainy-1-${dayNight}.svg`,
+      icon: `rainy-1-${dayNight}.webp`,
       description: 'Light Drizzle',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #B8D4E5, #6FA4C5 35%, #4A85AC 60%, #356A8E)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #E5FBFF, #A5F3FC 28%, #67E8F9 60%, #22D3EE)',
     },
     53: {
-      icon: `rainy-1-${dayNight}.svg`,
+      icon: `rainy-1-${dayNight}.webp`,
       description: 'Drizzle',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #B8D4E5, #6FA4C5 35%, #4A85AC 60%, #356A8E)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #E5FBFF, #A5F3FC 28%, #67E8F9 60%, #22D3EE)',
     },
     55: {
-      icon: `rainy-2-${dayNight}.svg`,
+      icon: `rainy-2-${dayNight}.webp`,
       description: 'Heavy Drizzle',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #A5C5D8, #5E92B0 35%, #3F789D 60%, #2A5F82)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #D4F3FF, #7DD3FC 30%, #38BDF8 62%, #0EA5E9)',
     },
     61: {
-      icon: `rainy-2-${dayNight}.svg`,
+      icon: `rainy-2-${dayNight}.webp`,
       description: 'Light Rain',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #A5C5D8, #5E92B0 35%, #3F789D 60%, #2A5F82)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #D4F3FF, #7DD3FC 30%, #38BDF8 62%, #0EA5E9)',
     },
     63: {
-      icon: `rainy-2-${dayNight}.svg`,
+      icon: `rainy-2-${dayNight}.webp`,
       description: 'Rain',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #8DB3C8, #4D819F 38%, #326A87 65%, #215570)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #B8E8FF, #38BDF8 32%, #0EA5E9 65%, #0284C7)',
     },
     65: {
-      icon: `rainy-3-${dayNight}.svg`,
+      icon: `rainy-3-${dayNight}.webp`,
       description: 'Heavy Rain',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #7BA3B8, #3D6F8A 38%, #295973 65%, #1A455D)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #9CD9F5, #0EA5E9 32%, #0284C7 65%, #0369A1)',
     },
     71: {
-      icon: `snowy-1-${dayNight}.svg`,
+      icon: `snowy-1-${dayNight}.webp`,
       description: 'Light Snow',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #E5F0FA, #9BB5CE 32%, #7496B8 58%, #527A9E)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #FFFFFF, #F0F9FF 25%, #E0F2FE 55%, #BAE6FD)',
     },
     73: {
-      icon: `snowy-2-${dayNight}.svg`,
+      icon: `snowy-2-${dayNight}.webp`,
       description: 'Snow',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #D4E5F3, #85A1BD 35%, #6584A8 60%, #496A8E)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #FAFEFF, #E0F2FE 28%, #BAE6FD 60%, #7DD3FC)',
     },
     75: {
-      icon: `snowy-3-${dayNight}.svg`,
+      icon: `snowy-3-${dayNight}.webp`,
       description: 'Heavy Snow',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #BDD8EB, #6F92AE 35%, #4F7593 60%, #365A78)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #F0FAFF, #BAE6FD 30%, #7DD3FC 62%, #38BDF8)',
     },
     77: {
-      icon: `snowy-1-${dayNight}.svg`,
+      icon: `snowy-1-${dayNight}.webp`,
       description: 'Snow Grains',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #E5F0FA, #9BB5CE 32%, #7496B8 58%, #527A9E)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #FFFFFF, #F0F9FF 25%, #E0F2FE 55%, #BAE6FD)',
     },
     80: {
-      icon: `rainy-2-${dayNight}.svg`,
+      icon: `rainy-2-${dayNight}.webp`,
       description: 'Light Showers',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #A5C5D8, #5E92B0 35%, #3F789D 60%, #2A5F82)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #D4F3FF, #7DD3FC 30%, #38BDF8 62%, #0EA5E9)',
     },
     81: {
-      icon: `rainy-2-${dayNight}.svg`,
+      icon: `rainy-2-${dayNight}.webp`,
       description: 'Showers',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #8DB3C8, #4D819F 38%, #326A87 65%, #215570)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #B8E8FF, #38BDF8 32%, #0EA5E9 65%, #0284C7)',
     },
     82: {
-      icon: `rainy-3-${dayNight}.svg`,
+      icon: `rainy-3-${dayNight}.webp`,
       description: 'Heavy Showers',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #7BA3B8, #3D6F8A 38%, #295973 65%, #1A455D)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #9CD9F5, #0EA5E9 32%, #0284C7 65%, #0369A1)',
     },
     85: {
-      icon: `snowy-2-${dayNight}.svg`,
+      icon: `snowy-2-${dayNight}.webp`,
       description: 'Light Snow Showers',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #D4E5F3, #85A1BD 35%, #6584A8 60%, #496A8E)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #FAFEFF, #E0F2FE 28%, #BAE6FD 60%, #7DD3FC)',
     },
     86: {
-      icon: `snowy-3-${dayNight}.svg`,
+      icon: `snowy-3-${dayNight}.webp`,
       description: 'Snow Showers',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #BDD8EB, #6F92AE 35%, #4F7593 60%, #365A78)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #F0FAFF, #BAE6FD 30%, #7DD3FC 62%, #38BDF8)',
     },
     95: {
-      icon: `scattered-thunderstorms-${dayNight}.svg`,
+      icon: `scattered-thunderstorms-${dayNight}.webp`,
       description: 'Thunderstorm',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #8A95A3, #5F6A7A 38%, #475260 65%, #2F3A48)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #C8D1DD, #94A3B8 32%, #64748B 65%, #475569)',
     },
     96: {
-      icon: 'severe-thunderstorm.svg',
+      icon: 'severe-thunderstorm.webp',
       description: 'Thunderstorm + Hail',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #7A8593, #515C6D 38%, #3A4552 65%, #242D3A)'
         : 'radial-gradient(ellipse 150% 100% at 50% 100%, #B0BBC8, #64748B 32%, #475569 65%, #334155)',
     },
     99: {
-      icon: 'severe-thunderstorm.svg',
+      icon: 'severe-thunderstorm.webp',
       description: 'Severe Thunderstorm',
       gradient: isDarkMode
         ? 'radial-gradient(ellipse 150% 100% at 50% 100%, #6A7583, #434E5D 40%, #2F3A47 68%, #1C2530)'
@@ -311,7 +311,7 @@ const Weather = ({
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-3">
             <img
-              src={`/weather-ico/${weatherInfo.icon}`}
+              src={`/brand/qknows/weather/${weatherInfo.icon}`}
               alt={weatherInfo.description}
               className="w-16 h-16 drop-shadow-lg"
             />
@@ -354,7 +354,7 @@ const Weather = ({
             >
               <p className="text-xs font-medium mb-1">{day.day}</p>
               <img
-                src={`/weather-ico/${day.icon}`}
+                src={`/brand/qknows/weather/${day.icon}`}
                 alt=""
                 className="w-8 h-8 mb-1"
               />

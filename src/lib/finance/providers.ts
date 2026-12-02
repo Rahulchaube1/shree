@@ -72,7 +72,7 @@ export async function yahoo(path: string) {
     }
   }
 }
-function rawChart(symbol: string, range: Range) {
+export function rawChart(symbol: string, range: Range) {
   return cached(
     'chart:' + symbol + ':' + range,
     range === '1D' ? 45000 : 120000,

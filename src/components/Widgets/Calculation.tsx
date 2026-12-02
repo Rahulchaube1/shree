@@ -1,6 +1,6 @@
 'use client';
 
-import { Calculator, Equal } from 'lucide-react';
+import { Calculator, Equal } from '@/components/brand/Icons';
 
 type CalculationWidgetProps = {
   expression: string;

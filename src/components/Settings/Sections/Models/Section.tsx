@@ -1,3 +1,4 @@
+import { Plug2 } from '@/components/brand/Icons';
 import React, { useState } from 'react';
 import AddProvider from './AddProviderDialog';
 import {
@@ -47,20 +48,7 @@ const Models = ({
         {providers.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 px-4 rounded-lg border-2 border-dashed border-light-200 dark:border-dark-200 bg-light-secondary/10 dark:bg-dark-secondary/10">
             <div className="p-3 rounded-full bg-pplx-teal/10 dark:bg-pplx-cyan/15 mb-3">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="w-8 h-8 text-pplx-teal dark:text-pplx-cyan"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 10V3L4 14h7v7l9-11h-7z"
-                />
-              </svg>
+              <Plug2 size={32} />
             </div>
             <p className="text-sm font-medium text-black/70 dark:text-white/70 mb-1">
               No connections yet

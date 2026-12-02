@@ -14,9 +14,9 @@ import {
   GitBranch,
   ExternalLink,
   File,
-  ShieldCheck,
+  BookOpenCheck,
   GraduationCap,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import Markdown, { MarkdownToJSX, RuleType } from 'markdown-to-jsx';
 import Copy from './MessageActions/Copy';
 import Rewrite from './MessageActions/Rewrite';
@@ -233,7 +233,7 @@ const MessageBox = ({
                     : 'text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-ink dark:hover:text-pplx-offwhite',
                 )}
               >
-                <ShieldCheck
+                <BookOpenCheck
                   size={14}
                   className={
                     activeTab === 'verify'
@@ -241,7 +241,7 @@ const MessageBox = ({
                       : ''
                   }
                 />
-                <span>Verify</span>
+                <span>Citation matches</span>
                 {verificationSummary && (
                   <span className="px-1.5 py-0.5 text-[10.5px] font-semibold rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 tabular-nums">
                     {verificationSummary.overallScore}%
@@ -301,7 +301,7 @@ const MessageBox = ({
                   className="rounded-xl border border-dark-200 p-3 text-sm"
                 >
                   {section.message.error ||
-                    'Qknow could not finish this reply.'}{' '}
+                    'Qknows could not finish this reply.'}{' '}
                   <button
                     type="button"
                     className="underline"
@@ -321,7 +321,7 @@ const MessageBox = ({
                         })
                       }
                     >
-                      Retry with Qknow Free
+                      Retry with Qknows Free
                     </button>
                   )}
                 </div>
@@ -393,9 +393,9 @@ const MessageBox = ({
                             onClick={() => setActiveTab('verify')}
                             className="inline-flex items-center gap-1 text-[12px] font-medium text-emerald-700 dark:text-emerald-300 hover:underline"
                           >
-                            <ShieldCheck size={13} />
+                            <BookOpenCheck size={13} />
                             <span>
-                              {verificationSummary.overallScore}% verified
+                              {verificationSummary.overallScore}% word overlap
                             </span>
                           </button>
                         )}

@@ -10,7 +10,7 @@ import {
   BookOpenCheck,
   EyeOff,
   Loader2,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import { useState, Fragment } from 'react';
 import { QknowMark } from './PerplexityLogo';
 import DeleteChat from './DeleteChat';
@@ -44,7 +44,7 @@ const exportAsMarkdown = (sections: Section[], title: string) => {
   const date = new Date(
     sections[0].message.createdAt || Date.now(),
   ).toLocaleString();
-  let md = `# Qknow Thread Export: ${title}\n\n`;
+  let md = `# Qknows Thread Export: ${title}\n\n`;
   md += `*Exported on: ${date}*\n\n---\n`;
 
   sections.forEach((section) => {
@@ -86,7 +86,7 @@ const exportAsPDF = (sections: Section[], title: string) => {
   let y = 15;
   const pageHeight = doc.internal.pageSize.height;
   doc.setFontSize(18);
-  doc.text(`Qknow Thread: ${title}`, 10, y);
+  doc.text(`Qknows Thread: ${title}`, 10, y);
   y += 8;
   doc.setFontSize(10);
   doc.setTextColor(100);
@@ -184,7 +184,7 @@ const Navbar = () => {
     if (publishing || sections.length === 0) return;
     setPublishing(true);
     try {
-      const pageTitle = sections[0].message.query || 'Qknow Research Report';
+      const pageTitle = sections[0].message.query || 'Qknows Research Report';
       const markdownParts = sections.map((sec) => {
         const body = sec.message.responseBlocks
           .filter((b) => b.type === 'text')
@@ -210,7 +210,7 @@ const Navbar = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: pageTitle,
-          subtitle: `Published Qknow Research Brief · ${dedupSources.length} verified sources`,
+          subtitle: `Published Qknows Research Brief · ${dedupSources.length} cited sources`,
           content: markdownParts.join('\n\n---\n\n'),
           sources: dedupSources,
           sourceChatId: chatId,
@@ -218,7 +218,7 @@ const Navbar = () => {
       });
       if (!res.ok) throw new Error('Failed to publish page');
       const data = await res.json();
-      toast.success('Published to Qknow Pages!', {
+      toast.success('Published to Qknows Pages!', {
         action: {
           label: 'Open Page',
           onClick: () => router.push(`/pages?id=${data.page?.id || ''}`),
@@ -269,7 +269,7 @@ const Navbar = () => {
               type="button"
               disabled={publishing}
               onClick={handlePublishPage}
-              title="Convert this thread into an editable Qknow Page"
+              title="Convert this thread into an editable Qknows Page"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-200 dark:border-[#424242] bg-white dark:bg-[#303030] text-pplx-ink dark:text-pplx-offwhite hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 hover:text-pplx-teal dark:hover:text-pplx-cyan text-[12.5px] font-medium transition-colors disabled:opacity-50"
             >
               {publishing ? (
@@ -311,7 +311,7 @@ const Navbar = () => {
                     />
                     <div>
                       <p className="text-[13px] font-medium text-pplx-ink dark:text-pplx-offwhite leading-tight">
-                        Publish to Qknow Pages
+                        Publish to Qknows Pages
                       </p>
                       <p className="text-[11px] text-pplx-muted-light dark:text-pplx-muted-dark">
                         Editable editorial article

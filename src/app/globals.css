@@ -657,3 +657,13 @@ html.dark[data-account] {
 .q-live-dot {width:.45rem;height:.45rem;border-radius:50%;background:#cc835c;animation:q-live 1.4s ease-in-out infinite alternate}
 @keyframes q-live {to{opacity:.4}} @media(prefers-reduced-motion:reduce){.q-live-dot{animation:none}}
 .q-answer-extra {flex-wrap:wrap;gap:.3rem}.q-answer-extra button {padding:.35rem .5rem;color:var(--eq-muted);border-radius:.5rem;font-size:.75rem}.q-answer-extra button:hover{background:var(--eq-panel);color:var(--eq-ink)}.q-answer-extra > div{flex-wrap:wrap;flex-basis:100%}.q-answer-extra > div button {border:1px solid var(--eq-line)}
+
+.q-paper-icon { flex-shrink: 0; vertical-align: middle; }
+.q-section-art, .q-welcome-art { flex: none; object-fit: cover; border-radius: 9px; border: 1px solid var(--eq-line); }
+.q-section-art { width: 76px; height: 64px; }
+.q-welcome-art { width: 80px; height: 67px; }
+.q-mobile-menu > div > a:has(.q-paper-icon) { display: flex; align-items: center; gap: 10px; }
+@media (max-width: 600px) {
+  .q-section-art { width: 55px; height: 52px; }
+  .q-welcome-art { width: 62px; height: 52px; }
+}

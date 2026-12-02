@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from '@/components/brand/Icons';
 import { destination } from '@/lib/account/service';
 export const metadata = { title: 'Sign in · Qknows' };
 export default async function Login({
@@ -43,8 +43,8 @@ export default async function Login({
         </div>
         <img
           className="q-login-art"
-          src="/brand/qknow-research.webp"
-          alt="An open copper-colored paper drawer holding ivory index cards"
+          src="/brand/qknows/art/login.webp"
+          alt=""
         />
       </section>
       <footer>

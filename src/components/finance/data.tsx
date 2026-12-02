@@ -1,6 +1,6 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, ArrowRight } from '@/components/brand/Icons';
 import type { Match } from '@/lib/finance/market';
 
 export function endpoint(view: string, params: Record<string, string> = {}) {
@@ -206,7 +206,7 @@ export function TickerSearch({
           disabled={!query.trim() || busy}
           aria-label={'Search ' + label}
         >
-          ↵
+          <ArrowRight size={15} />
         </button>
       </form>
       {open && !!query.trim() && (

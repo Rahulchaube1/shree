@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useEffect, useState } from 'react';
 import {
-  Clapperboard,
+  ArrowRight,
   Image as ImageIcon,
   Film,
   Code2,
@@ -16,7 +16,7 @@ import {
   Maximize2,
   Play,
   Layers,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -111,7 +111,7 @@ const StudioPage = () => {
   >('all');
 
   useEffect(() => {
-    document.title = 'Studio — Qknow';
+    document.title = 'Studio — Qknows';
     fetchAssets();
   }, []);
 
@@ -140,10 +140,10 @@ const StudioPage = () => {
     setGenerating(true);
     setStatusMsg(
       mode === 'image'
-        ? 'Diffusing high-resolution image via Qknow Vision Engine...'
+        ? 'Diffusing high-resolution image via Qknows Vision Engine...'
         : mode === 'video'
           ? 'Generating 3 AI storyboard scenes & rendering H.264 MP4 motion video...'
-          : 'Researching live sources & compiling interactive Qknow Labs app...',
+          : 'Researching live sources & compiling interactive Qknows Labs app...',
     );
 
     try {
@@ -172,7 +172,7 @@ const StudioPage = () => {
           ? 'AI image generated!'
           : mode === 'video'
             ? 'MP4 video rendered and ready to play!'
-            : 'Interactive Qknow Lab built!',
+            : 'Interactive Qknows Lab built!',
       );
     } catch (err: any) {
       toast.error(err?.message || 'Generation failed');
@@ -228,12 +228,10 @@ const StudioPage = () => {
       <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-6 pb-4 bg-light-primary/95 dark:bg-dark-primary/95 backdrop-blur-md border-b border-light-200 dark:border-dark-200">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-pplx-teal/12 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan flex items-center justify-center">
-              <Clapperboard size={20} />
-            </div>
+            <img className="q-section-art" src="/brand/qknows/art/studio.webp" width="76" height="64" alt="" />
             <div>
               <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-pplx-ink dark:text-pplx-offwhite leading-tight">
-                Qknow Studio
+                Qknows Studio
               </h1>
               <p className="text-[13px] text-pplx-muted-light dark:text-pplx-muted-dark">
                 Generate AI imagery, motion MP4 videos, and interactive research
@@ -247,7 +245,7 @@ const StudioPage = () => {
             {[
               { key: 'image' as const, label: 'Image Gen', icon: ImageIcon },
               { key: 'video' as const, label: 'Video Gen', icon: Film },
-              { key: 'lab' as const, label: 'Qknow Labs', icon: Code2 },
+              { key: 'lab' as const, label: 'Qknows Labs', icon: Code2 },
             ].map((tab) => {
               const active = mode === tab.key;
               return (
@@ -432,7 +430,7 @@ const StudioPage = () => {
                       >
                         <span className="font-medium">{tpl.label}</span>
                         <span className="text-[11px] text-pplx-teal dark:text-pplx-cyan">
-                          Build →
+                          Build <ArrowRight size={13} />
                         </span>
                       </button>
                     ))
@@ -593,12 +591,12 @@ const StudioPage = () => {
                   )}
                 </div>
                 <h3 className="text-[17px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
-                  Your Qknow Studio Canvas
+                  Your Qknows Studio Canvas
                 </h3>
                 <p className="text-[13px] text-pplx-muted-light dark:text-pplx-muted-dark max-w-sm mt-1.5 leading-relaxed">
                   Enter a prompt on the left to diffuse images, render real H.264
                   MP4 videos with Ken Burns cinematography, or build live
-                  interactive Qknow Labs apps.
+                  interactive Qknows Labs apps.
                 </p>
               </div>
             )}
@@ -668,7 +666,7 @@ const StudioPage = () => {
                           className="text-pplx-teal dark:text-pplx-cyan mb-2"
                         />
                         <span className="text-[12px] font-medium text-pplx-offwhite">
-                          Interactive Qknow Lab
+                          Interactive Qknows Lab
                         </span>
                       </div>
                     ) : (

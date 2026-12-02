@@ -1,6 +1,6 @@
 'use client';
 
-import { Clock, ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
+import { Clock, ArrowUpRight, ArrowDownRight, Minus } from '@/components/brand/Icons';
 import { useEffect, useRef, useState } from 'react';
 import {
   createChart,
@@ -352,7 +352,7 @@ const Stock = (props: StockWidgetProps) => {
               <small>
                 {new Date(props.asOf).toLocaleString()} ·{' '}
                 <a href={props.source} target="_blank" rel="noreferrer">
-                  Yahoo Finance ↗
+                  Yahoo Finance <ArrowUpRight size={13} />
                 </a>
               </small>
             )}

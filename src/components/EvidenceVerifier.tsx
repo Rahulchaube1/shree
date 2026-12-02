@@ -2,14 +2,14 @@
 
 import React, { useMemo } from 'react';
 import {
-  ShieldCheck,
+  BookOpenText,
   AlertTriangle,
   HelpCircle,
   ExternalLink,
   Swords,
   Quote,
-  CheckCircle2,
-} from 'lucide-react';
+  Search,
+} from '@/components/brand/Icons';
 import { Chunk } from '@/lib/types';
 import {
   classifySourceTrust,
@@ -65,7 +65,7 @@ export const TrustTierBadge = ({
 
   return (
     <span
-      title={`${meta.label} (${meta.domain}) · Trust tier ${meta.score}/100`}
+      title={`${meta.label} (${meta.domain})`}
       className={cn(
         'inline-flex items-center gap-1 rounded-full border font-medium whitespace-nowrap',
         compact ? 'px-1.5 py-0.5 text-[9.5px]' : 'px-2 py-0.5 text-[10.5px]',
@@ -122,16 +122,15 @@ const EvidenceVerifier = ({
   if (sources.length === 0) {
     return (
       <div className="rounded-xl border border-light-200 dark:border-dark-200 bg-white dark:bg-[#303030] p-5 text-center">
-        <ShieldCheck
+        <BookOpenText
           size={24}
           className="mx-auto text-pplx-muted-light dark:text-pplx-muted-dark mb-2"
         />
         <p className="text-[14px] font-medium text-pplx-ink dark:text-pplx-offwhite">
-          No external sources to verify yet
+          No source excerpts available yet
         </p>
         <p className="text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark mt-1">
-          Run a Web, Academic, Finance, or Patents search to audit claims
-          against verbatim retrieved evidence.
+          Run a Web, Academic, Finance, or Patents search to compare an answer with its source excerpts.
         </p>
       </div>
     );
@@ -144,12 +143,12 @@ const EvidenceVerifier = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-pplx-teal/10 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan shrink-0">
-              <ShieldCheck size={20} />
+              <BookOpenText size={20} />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-[15px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
-                  Claim-to-Evidence Proof Audit
+                  Citation matches
                 </h3>
                 <span
                   className={cn(
@@ -161,12 +160,12 @@ const EvidenceVerifier = ({
                         : 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
                   )}
                 >
-                  {report.overallScore}% Grounded
+                  {report.overallScore}% average word overlap
                 </span>
               </div>
               <p className="text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark mt-0.5">
-                {report.verifiedCount} of {report.totalClaims} extracted claims
-                matched verbatim passages across {sources.length} sources.
+                {report.matchedCount} of {report.totalClaims} extracted claims
+                share at least 45% of their keywords with a source passage. Open the source to check its meaning and context.
               </p>
             </div>
           </div>
@@ -185,7 +184,7 @@ const EvidenceVerifier = ({
         {/* Source Credibility Tier Strip */}
         <div className="flex flex-wrap items-center gap-2 mt-3.5 pt-3 border-t border-light-200/70 dark:border-dark-200/70">
           <span className="text-[11px] font-medium uppercase tracking-wider text-pplx-muted-light dark:text-pplx-muted-dark mr-1">
-            Source Mix:
+            Sources
           </span>
           {(Object.keys(tierBreakdown) as SourceTrustTier[])
             .filter((tier) => tierBreakdown[tier] > 0)
@@ -215,7 +214,7 @@ const EvidenceVerifier = ({
       {/* Individual Claim Proof Cards */}
       <div className="space-y-2.5">
         {report.claims.map((item, idx) => {
-          const isVerified = item.status === 'verified';
+          const isMatched = item.status === 'matched';
           const isPartial = item.status === 'partial';
           return (
             <div
@@ -229,25 +228,25 @@ const EvidenceVerifier = ({
                 <span
                   className={cn(
                     'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0',
-                    isVerified
+                    isMatched
                       ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
                       : isPartial
                         ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
                         : 'bg-rose-500/12 text-rose-700 dark:text-rose-300',
                   )}
                 >
-                  {isVerified ? (
-                    <CheckCircle2 size={12} />
+                  {isMatched ? (
+                    <Search size={12} />
                   ) : isPartial ? (
                     <AlertTriangle size={12} />
                   ) : (
                     <HelpCircle size={12} />
                   )}
                   <span>
-                    {isVerified
-                      ? `Verified · ${item.confidence}%`
+                    {isMatched
+                      ? `Word overlap · ${item.overlap}%`
                       : isPartial
-                        ? `Partial · ${item.confidence}%`
+                        ? `Word overlap · ${item.overlap}%`
                         : 'Check Source'}
                   </span>
                 </span>

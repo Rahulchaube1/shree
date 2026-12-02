@@ -1,8 +1,9 @@
+import { reporting } from './desks';
+import { filingRecord } from './insights';
 import 'server-only';
 import {
   cached,
   getJSON,
-  news,
   MarketError,
   timeseries,
   valuations,
@@ -35,29 +36,22 @@ async function filings(symbol: string) {
   const doc = await getJSON(
     'https://data.sec.gov/submissions/CIK' + cik + '.json',
   );
+  if (Number(doc.cik) !== Number(cik)) throw new Error('SEC issuer mismatch.');
+  const checkedAt = new Date().toISOString();
   const rec = doc.filings?.recent;
   const rows: Filing[] = [];
   for (let i = 0; rec?.form && i < rec.form.length && rows.length < 12; i++) {
-    const a = rec.accessionNumber[i],
-      file = rec.primaryDocument[i];
-    if (
-      !/^(10-[QK]|8-K|20-F|6-K|40-F|DEF 14A)(\/A)?$/.test(rec.form[i]) ||
-      !/^\d{10}-\d{2}-\d{6}$/.test(a) ||
-      !file
-    )
-      continue;
-    rows.push({
-      form: rec.form[i],
-      date: rec.filingDate[i],
-      title: rec.primaryDocDescription?.[i] || rec.form[i],
-      url:
-        'https://www.sec.gov/Archives/edgar/data/' +
-        Number(cik) +
-        '/' +
-        a.replaceAll('-', '') +
-        '/' +
-        file.split('/').map(encodeURIComponent).join('/'),
-    });
+    const filing = filingRecord(
+      cik,
+      doc.cik,
+      rec.form[i],
+      rec.accessionNumber?.[i],
+      rec.primaryDocument?.[i],
+      rec.filingDate?.[i],
+      rec.primaryDocDescription?.[i],
+      checkedAt,
+    );
+    if (filing) rows.push(filing);
   }
   return {
     rows,
@@ -107,7 +101,13 @@ export function company(symbol: string, quarter: boolean): Promise<Company> {
       }
     }
     const [headlines, sec, fin, summary, reports] = await Promise.all([
-      optional('Headlines', news(symbol), []),
+      optional(
+        'Headlines',
+        reporting(symbol, /\.(NS|BO)$/.test(symbol) ? 'IN' : 'US').then((r) =>
+          r.items.slice(0, 12),
+        ),
+        [],
+      ),
       us
         ? optional('SEC filings', filings(symbol), {
             url: null,

@@ -1,6 +1,6 @@
 'use client';
 
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw } from '@/components/brand/Icons';
 
 const Rewrite = ({
   rewrite,

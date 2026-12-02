@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from '@/components/brand/Icons';
 import { accountStorage } from '@/lib/account/browser';
 import { consumeAnswer } from '@/lib/readLines';
 import {
@@ -11,6 +11,7 @@ import {
   type Company,
   type Instrument,
 } from '@/lib/finance/market';
+import { priceRisk } from '@/lib/finance/insights';
 import Markdown from 'markdown-to-jsx';
 
 type Turn = {
@@ -80,6 +81,7 @@ export default function FinanceResearch({
               peerPercent: pairs.at(-1)!.peer,
             }
           : null,
+      priceRisk: priceRisk(base),
       statistics: company?.stats,
       filings: company?.filings.slice(0, 4),
       headlines: company?.news.slice(0, 4),
@@ -168,6 +170,7 @@ export default function FinanceResearch({
         {[
           peer ? 'Compare these returns' : 'Explain this chart',
           'What do the latest filings say?',
+          'Explain the drawdown and volatility for this period.',
         ].map((q) => (
           <button
             key={q}

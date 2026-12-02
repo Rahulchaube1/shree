@@ -3,7 +3,6 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useEffect, useState } from 'react';
 import {
-  BookOpenText,
   Plus,
   Edit3,
   Eye,
@@ -15,7 +14,7 @@ import {
   Loader2,
   Sparkles,
   X,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import Markdown from 'markdown-to-jsx';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -55,7 +54,7 @@ const PagesDirectory = () => {
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    document.title = 'Pages — Qknow';
+    document.title = 'Pages — Qknows';
     fetchPages();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -66,7 +65,9 @@ const PagesDirectory = () => {
       const res = await fetch('/api/pages');
       if (!res.ok) return;
       const data = await res.json();
-      const list: QknowPageItem[] = data.pages || [];
+      const list: QknowPageItem[] = (data.pages || []).map((page: QknowPageItem) => ({
+        ...page, subtitle: page.subtitle?.replace(/^Published Qknows? Research Brief · (\d+) verified sources$/, 'Published Qknows Research Brief · $1 cited sources')
+      }));
       setPages(list);
 
       const urlId =
@@ -76,7 +77,7 @@ const PagesDirectory = () => {
       const target = (urlId && list.find((p) => p.id === urlId)) || list[0];
       if (target) openPage(target);
     } catch {
-      toast.error('Failed to load Qknow Pages');
+      toast.error('Failed to load Qknows Pages');
     } finally {
       setLoading(false);
     }
@@ -107,7 +108,7 @@ const PagesDirectory = () => {
       openPage(created);
       setNewTopic('');
       setShowCreate(false);
-      toast.success('Researched & published new Qknow Page!');
+      toast.success('Researched & published new Qknows Page!');
     } catch {
       toast.error('Failed to generate Page');
     } finally {
@@ -165,7 +166,7 @@ const PagesDirectory = () => {
   const handleExportMarkdown = (p: QknowPageItem) => {
     let md = `# ${p.title}\n\n_${p.subtitle || ''}_\n\n${p.content}\n`;
     if (p.sources?.length) {
-      md += `\n---\n\n## Verified References\n\n`;
+      md += `\n---\n\n## References\n\n`;
       p.sources.forEach((s, i) => {
         md += `${i + 1}. [${s.title}](${s.url})\n`;
       });
@@ -185,16 +186,14 @@ const PagesDirectory = () => {
       <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-6 pb-4 bg-light-primary/95 dark:bg-dark-primary/95 backdrop-blur-md border-b border-light-200 dark:border-dark-200">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-pplx-teal/12 dark:bg-pplx-cyan/15 text-pplx-teal dark:text-pplx-cyan flex items-center justify-center">
-              <BookOpenText size={20} />
-            </div>
+            <img className="q-section-art" src="/brand/qknows/art/pages.webp" width="76" height="64" alt="" />
             <div>
               <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-pplx-ink dark:text-pplx-offwhite leading-tight">
-                Qknow Pages
+                Qknows Pages
               </h1>
               <p className="text-[13px] text-pplx-muted-light dark:text-pplx-muted-dark">
                 Publishable editorial reports researched live or promoted from
-                any Qknow thread
+                any Qknows thread
               </p>
             </div>
           </div>
@@ -377,7 +376,7 @@ const PagesDirectory = () => {
                     {activePage.sources && activePage.sources.length > 0 && (
                       <div className="mt-8 pt-6 border-t border-light-200 dark:border-dark-200 space-y-2.5">
                         <h3 className="text-[13px] font-semibold uppercase tracking-wider text-pplx-muted-light dark:text-pplx-muted-dark">
-                          Verified Sources ({activePage.sources.length})
+                          Cited sources ({activePage.sources.length})
                         </h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {activePage.sources.map((src, i) => (
@@ -432,7 +431,7 @@ const PagesDirectory = () => {
               </button>
             </div>
             <p className="text-[13px] text-pplx-muted-light dark:text-pplx-muted-dark">
-              Qknow will search live sources, pull an editorial cover image, and
+              Qknows will search live sources, pull an editorial cover image, and
               compile a structured Markdown report automatically.
             </p>
             <input

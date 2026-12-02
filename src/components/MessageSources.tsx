@@ -9,7 +9,7 @@ import {
   Transition,
   TransitionChild,
 } from '@headlessui/react';
-import { ExternalLink, File, X } from 'lucide-react';
+import { ExternalLink, File, X } from '@/components/brand/Icons';
 import { Fragment, useState } from 'react';
 import { Chunk } from '@/lib/types';
 import { TrustTierBadge } from './EvidenceVerifier';

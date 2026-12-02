@@ -57,7 +57,7 @@ export const POST = async (req: Request) => {
         [
           {
             role: 'system',
-            content: `You are Qknow Pages, an authoritative magazine-grade research author. Write a richly structured editorial report in Markdown with sections: ## Executive Summary, ## Key Developments & Analysis, ## Strategic Implications & Outlook, and a compact comparison or takeaways list. Cite provided sources inline as [1], [2]. Do not repeat the top H1 title.`,
+            content: `You are Qknows Pages, an authoritative magazine-grade research author. Write a richly structured editorial report in Markdown with sections: ## Executive Summary, ## Key Developments & Analysis, ## Strategic Implications & Outlook, and a compact comparison or takeaways list. Cite provided sources inline as [1], [2]. Do not repeat the top H1 title.`,
           },
           {
             role: 'user',
@@ -87,7 +87,7 @@ export const POST = async (req: Request) => {
 
         content = `## Executive Summary\n\n${lead.content || ''}\n\n## Deep-Dive Analysis\n\n${bullets}`;
       } else {
-        content = `## Overview\n\nResearch brief initialized for **${title}**. Edit this Qknow Page directly to expand your findings.`;
+        content = `## Overview\n\nResearch brief initialized for **${title}**. Edit this Qknows Page directly to expand your findings.`;
       }
     } else if (!coverImage) {
       try {
@@ -108,7 +108,7 @@ export const POST = async (req: Request) => {
       title,
       subtitle:
         String(body.subtitle || '').trim() ||
-        `Published Qknow Research Brief · ${sources.length} verified sources`,
+        `Published Qknows Research Brief · ${sources.length} cited sources`,
       coverImage,
       content,
       sources,

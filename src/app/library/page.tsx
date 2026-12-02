@@ -9,7 +9,7 @@ import {
   Library,
   Plus,
   Search,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -62,10 +62,7 @@ const LibraryPage = () => {
       <div className="pt-8 pb-5 border-b border-light-200 dark:border-dark-200">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <Library
-              size={25}
-              className="text-pplx-teal dark:text-pplx-cyan shrink-0"
-            />
+            <img className="q-section-art" src="/brand/qknows/art/library.webp" width="76" height="64" alt="" />
             <div>
               <h1 className="text-[32px] sm:text-[36px] font-normal tracking-[-0.02em] text-pplx-ink dark:text-pplx-offwhite font-serif leading-none">
                 Library

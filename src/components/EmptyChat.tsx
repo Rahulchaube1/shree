@@ -10,12 +10,12 @@ import {
   ArrowUpRight,
   Clapperboard,
   LineChart,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import MessageInput from './MessageInput';
 import WeatherWidget from './WeatherWidget';
 import NewsArticleWidget from './NewsArticleWidget';
 import SettingsButtonMobile from '@/components/Settings/SettingsButtonMobile';
-import { QknowMark, QknowWordmark } from './PerplexityLogo';
+import { QknowWordmark } from './PerplexityLogo';
 import { useChat } from '@/lib/hooks/useChat';
 import {
   getShowNewsWidget,
@@ -84,11 +84,11 @@ const EmptyChat = () => {
         <SettingsButtonMobile />
       </div>
 
-      {/* Centered Qknow Search Canvas */}
+      {/* Centered Qknows Search Canvas */}
       <div className="flex-1 flex flex-col items-center justify-center max-w-[760px] w-full mx-auto pb-28 lg:pb-16 pt-6">
         <div className="flex flex-col items-center w-full">
           <div className="q-welcome-heading">
-            <QknowMark size={38} />
+            <img src="/brand/qknows/art/welcome.webp" className="q-welcome-art" width="76" height="64" alt="" />
             <h1 className="q-welcome-title">What can I help you explore?</h1>
           </div>
 

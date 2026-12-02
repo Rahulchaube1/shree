@@ -12,7 +12,7 @@ export default function Chat() {
   const lastId = sections.at(-1)?.message.messageId;
 
   useEffect(() => {
-    if (first) document.title = first.slice(0, 60) + ' · Qknow';
+    if (first) document.title = first.slice(0, 60) + ' · Qknows';
   }, [first]);
   useEffect(() => {
     latest.current?.scrollIntoView({ block: 'start', behavior: 'instant' });

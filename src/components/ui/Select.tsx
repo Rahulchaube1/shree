@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { Loader2, ChevronDown } from 'lucide-react';
+import { Loader2, ChevronDown } from '@/components/brand/Icons';
 import { SelectHTMLAttributes, forwardRef } from 'react';
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {

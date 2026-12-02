@@ -3,6 +3,7 @@
 import { accountStorage } from '@/lib/account/browser';
 import { cn } from '@/lib/utils';
 import {
+  ArrowRight,
   Compass,
   Library,
   Search,
@@ -17,7 +18,7 @@ import {
   Clapperboard,
   Clock4,
   BookOpenText,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import Link from 'next/link';
 import { usePathname, useSelectedLayoutSegments } from 'next/navigation';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -156,7 +157,7 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
 
   return (
     <div className="min-h-screen bg-light-primary dark:bg-dark-primary">
-      {/* Desktop Left Sidebar — Collapsible Qknow Rail */}
+      {/* Desktop Left Sidebar — Collapsible Qknows Rail */}
       <aside
         className={cn(
           'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:flex lg:flex-col border-r border-light-200 dark:border-dark-200 bg-[#f9f9f9] dark:bg-[#171717] transition-[width] duration-200 ease-out',
@@ -345,7 +346,7 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
             <SettingsButton collapsed={collapsed} />
             <form className="q-account" action="/api/account/logout" method="post">
               {!collapsed && <span title={name}>{name}</span>}
-              <button aria-label="Sign out of Qknow" title="Sign out of Qknow">{collapsed ? '↪' : 'Sign out'}</button>
+              <button aria-label="Sign out of Qknows" title="Sign out of Qknows">{collapsed ? <ArrowRight size={18} /> : 'Sign out'}</button>
             </form>
           </div>
         </div>
@@ -376,7 +377,7 @@ const Sidebar = ({ children, name }: { children: React.ReactNode; name:string })
       </nav>
 
       <details className="q-mobile-menu lg:hidden"><summary>Menu</summary><div><QknowWordmark size="sm"/>
-        {navLinks.map(link=><Link key={link.href} href={link.href} onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}>{link.label}</Link>)}
+        {navLinks.map(link=><Link key={link.href} href={link.href} onClick={e=>e.currentTarget.closest('details')?.removeAttribute('open')}><link.icon size={20} /> {link.label}</Link>)}
         <form action="/api/account/logout" method="post"><span>{name}</span><button>Sign out</button></form>
       </div></details>
       <Layout sidebarCollapsed={collapsed} wide={pathname === '/finance'}>{children}</Layout>

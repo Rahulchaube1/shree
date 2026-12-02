@@ -7,7 +7,7 @@ import {
   ChevronDown,
   BookOpen,
   CheckCircle2,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { ResearchBlock, ResearchBlockSubStep } from '@/lib/types';

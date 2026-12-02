@@ -305,7 +305,7 @@ const formatSynthesizedAnswer = (
         );
       }
       parts.push(
-        `- **Verification Advisory**: Use Qknow's **Verify Claims** tab above to inspect verbatim evidence passages and check source credibility tiers directly.\n`,
+        `- **Source excerpts**: Use Qknow's **Citation matches** tab above to inspect verbatim evidence passages and read the original sources.\n`,
       );
     } else if (substantiveSources.length > 1) {
       const deepParagraphs = substantiveSources
@@ -371,7 +371,7 @@ class PerplexityLLM extends BaseLLM<PerplexityLLMConfig> {
               id: `tc-plan-done-${Date.now()}`,
               name: '__reasoning_preamble',
               arguments: {
-                plan: 'Sources collected and verified. Organizing key facts with inline citations.',
+                plan: 'Sources collected. Organizing key facts with inline citations.',
               },
             },
             {

@@ -1,3 +1,4 @@
+import type { Receipt } from './insights';
 export const ranges = {
   '1D': ['1d', '5m'],
   '5D': ['5d', '15m'],
@@ -95,7 +96,13 @@ export type Earnings = {
   estimates: string;
   reported: string;
 };
-export type Filing = { date: string; form: string; title: string; url: string };
+export type Filing = {
+  date: string;
+  form: string;
+  title: string;
+  url: string;
+  receipt?: Receipt;
+};
 export type Statement = {
   name: string;
   periods: string[];

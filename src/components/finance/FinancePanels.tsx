@@ -1,6 +1,13 @@
 'use client';
-import { useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import SourceReceipt from './SourceReceipt';
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Financials,
+  Filings,
+} from '@/components/brand/Icons';
 import { endpoint, Load, useMarket } from './data';
 import {
   price,
@@ -72,28 +79,52 @@ export function NewsList({ items }: { items: Headline[] }) {
     <p className="f-empty">No headlines were returned for this search.</p>
   );
 }
-export function NewsPanel({ symbol }: { symbol: string }) {
-  const [query, setQuery] = useState('stock market'),
-    [text, setText] = useState('stock market');
-  const state = useMarket<{ items: Headline[] }>(
-    endpoint('news', { q: query }),
+export function NewsPanel({
+  symbol,
+  query,
+  edition,
+  change,
+}: {
+  symbol: string;
+  query: string;
+  edition: 'US' | 'IN' | 'GB';
+  change: (topic: string, edition: 'US' | 'IN' | 'GB') => void;
+}) {
+  const [text, setText] = useState(query);
+  const [publisher, setPublisher] = useState(''),
+    [take, setTake] = useState(10);
+  useEffect(() => {
+    setText(query);
+    setPublisher('');
+    setTake(10);
+  }, [query, edition]);
+  const state = useMarket<{ items: Headline[]; missing: string[] }>(
+    endpoint('reporting', { q: query, region: edition }),
     180000,
   );
+  const outlets = Array.from(
+    new Set(state.data?.items.map((n) => n.publisher) || []),
+  ).sort();
+  const visible =
+    state.data?.items.filter((n) => !publisher || n.publisher === publisher) ||
+    [];
   function pick(q: string) {
-    setQuery(q);
+    change(q, edition);
     setText(q);
   }
   return (
     <section className="f-card f-wide">
       <div className="f-title-row">
         <h2>Market news</h2>
-        <Source href="https://finance.yahoo.com/news/">Yahoo Finance</Source>
+        <span className="f-caption">
+          Yahoo Finance and Google News · Past 10 days
+        </span>
       </div>
       <form
         className="f-inline"
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim()) setQuery(text.trim());
+          if (text.trim()) change(text.trim(), edition);
         }}
       >
         <label>
@@ -103,6 +134,18 @@ export function NewsPanel({ symbol }: { symbol: string }) {
             maxLength={80}
             onChange={(e) => setText(e.target.value)}
           />
+        </label>
+        <label>
+          News edition
+          <select
+            aria-label="News edition"
+            value={edition}
+            onChange={(e) => change(query, e.target.value as typeof edition)}
+          >
+            <option value="US">United States</option>
+            <option value="IN">India</option>
+            <option value="GB">United Kingdom</option>
+          </select>
         </label>
         <button className="f-action" disabled={!text.trim()}>
           Find news
@@ -115,6 +158,9 @@ export function NewsPanel({ symbol }: { symbol: string }) {
           'India markets',
           'central banks',
           'cryptocurrency',
+          'energy markets',
+          'technology stocks',
+          'healthcare industry',
         ].map((t) => (
           <button key={t} aria-pressed={t === query} onClick={() => pick(t)}>
             {t}
@@ -122,7 +168,40 @@ export function NewsPanel({ symbol }: { symbol: string }) {
         ))}
       </div>
       <Load state={state}>headlines</Load>
-      {state.data && <NewsList items={state.data.items} />}
+      {!!state.data?.missing.length && (
+        <small>Temporarily unavailable · {state.data.missing.join(', ')}</small>
+      )}
+      {state.data && (
+        <>
+          {!!outlets.length && (
+            <div className="f-inline f-desk-controls">
+              <label>
+                Reporting outlet
+                <select
+                  aria-label="Reporting outlet"
+                  value={publisher}
+                  onChange={(e) => {
+                    setPublisher(e.target.value);
+                    setTake(10);
+                  }}
+                >
+                  <option value="">All publishers</option>
+                  {outlets.map((outlet) => (
+                    <option key={outlet}>{outlet}</option>
+                  ))}
+                </select>
+              </label>
+              <small>{visible.length} stories</small>
+            </div>
+          )}
+          <NewsList items={visible.slice(0, take)} />
+          {visible.length > take && (
+            <button className="f-ghost" onClick={() => setTake(take + 10)}>
+              Show more headlines
+            </button>
+          )}
+        </>
+      )}
     </section>
   );
 }
@@ -222,7 +301,7 @@ export function EarningsPanel({ onPick }: { onPick: (s: string) => void }) {
       </p>
       <div className="f-inline">
         <button aria-label="Previous day" onClick={() => step(-1)}>
-          ←
+          <ArrowLeft size={17} />
         </button>
         <label>
           Reporting date
@@ -235,7 +314,7 @@ export function EarningsPanel({ onPick }: { onPick: (s: string) => void }) {
           />
         </label>
         <button aria-label="Next day" onClick={() => step(1)}>
-          →
+          <ArrowRight size={17} />
         </button>
         <label>
           Filter companies
@@ -384,6 +463,11 @@ export function CompanyPanel({
           'Headlines',
         ].map((t) => (
           <button aria-pressed={t === tab} key={t} onClick={() => setTab(t)}>
+            {t === 'Financials' ? (
+              <Financials size={17} />
+            ) : t === 'Filings' ? (
+              <Filings size={17} />
+            ) : null}{' '}
             {t}
           </button>
         ))}
@@ -496,6 +580,7 @@ export function CompanyPanel({
                       size={12}
                     />
                   </a>
+                  <SourceReceipt evidence={f.receipt} />
                 </li>
               ))}
             </ul>

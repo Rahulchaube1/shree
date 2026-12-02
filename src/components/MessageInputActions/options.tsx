@@ -5,12 +5,12 @@ import {
   Landmark,
   FileBadge2,
   PenLine,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 
 export const sourcesList = [
   {
     name: 'Web',
-    description: 'Live web search & verified knowledge',
+    description: 'Search the web with citations',
     key: 'web',
     icon: <Globe className="h-[15px] w-[15px]" />,
   },

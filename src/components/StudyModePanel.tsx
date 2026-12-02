@@ -10,7 +10,7 @@ import {
   XCircle,
   Sparkles,
   BookOpen,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import { Chunk } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -200,7 +200,7 @@ const StudyModePanel = ({
           </div>
           <div>
             <h3 className="text-[14.5px] font-semibold text-pplx-ink dark:text-pplx-offwhite">
-              Qknow Study Mode
+              Qknows Study Mode
             </h3>
             <p className="text-[12px] text-pplx-muted-light dark:text-pplx-muted-dark">
               Active recall flashcards &amp; comprehension check generated from
@@ -289,7 +289,7 @@ const StudyModePanel = ({
               <span className="truncate">
                 {currentCard.sourceTitle
                   ? `Source: ${currentCard.sourceTitle}`
-                  : 'Qknow Thread Card'}
+                  : 'Qknows Thread Card'}
               </span>
               {mastered.has(cardIndex) && (
                 <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">

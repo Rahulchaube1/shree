@@ -9,7 +9,7 @@ import {
   Sliders,
   ToggleRight,
   X,
-} from 'lucide-react';
+} from '@/components/brand/Icons';
 import Preferences from './Sections/Preferences';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
@@ -154,10 +154,10 @@ const SettingsDialogue = ({
 
                 <div className="flex flex-col space-y-1 pt-4 px-2.5 border-t border-light-200/80 dark:border-dark-200/80">
                   <p className="text-[11px] font-medium text-pplx-ink/80 dark:text-pplx-offwhite/80">
-                    Qknow AI Engine
+                    Qknows AI Engine
                   </p>
                   <p className="text-[10.5px] text-pplx-muted-light dark:text-pplx-muted-dark">
-                    Verified Search &amp; Studio Suite
+                    Search and Studio
                   </p>
                 </div>
               </div>

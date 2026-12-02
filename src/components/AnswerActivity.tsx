@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Download, Globe2, WandSparkles } from 'lucide-react';
+import { Download, Globe2, WandSparkles } from '@/components/brand/Icons';
 import type { Chunk, ResearchBlock } from '@/lib/types';
 
 function sourcesFor(chunks: Chunk[]) {

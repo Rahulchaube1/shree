@@ -1,7 +1,7 @@
 'use client';
 
 import { accountStorage } from '@/lib/account/browser';
-import { Wind, Droplets } from 'lucide-react';
+import { Wind, Droplets } from '@/components/brand/Icons';
 import { useEffect, useState } from 'react';
 import { getApproxLocation } from '@/lib/actions';
 
@@ -121,7 +121,7 @@ const WeatherWidget = () => {
         <>
           <div className="flex flex-col items-center justify-center w-14 shrink-0">
             <img
-              src={`/weather-ico/${data.icon}.svg`}
+              src={`/brand/qknows/weather/${data.icon}.webp`}
               alt={data.condition}
               className="h-9 w-9"
             />

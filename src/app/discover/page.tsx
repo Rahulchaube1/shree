@@ -1,6 +1,6 @@
 'use client';
 
-import { Compass } from 'lucide-react';
+import { Compass } from '@/components/brand/Icons';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -55,7 +55,7 @@ const DiscoverPage = () => {
   };
 
   useEffect(() => {
-    document.title = 'Discover — Qknow';
+    document.title = 'Discover — Qknows';
     fetchArticles(activeTopic);
   }, [activeTopic]);
 
@@ -65,10 +65,7 @@ const DiscoverPage = () => {
       <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-6 pb-4 bg-light-primary/90 dark:bg-dark-primary/90 backdrop-blur-md border-b border-light-200/80 dark:border-dark-200/80">
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2.5">
-            <Compass
-              size={26}
-              className="text-pplx-teal dark:text-pplx-cyan shrink-0"
-            />
+            <img className="q-section-art" src="/brand/qknows/art/discover.webp" width="76" height="64" alt="" />
             <h1 className="text-[32px] sm:text-[36px] font-normal tracking-[-0.02em] text-pplx-ink dark:text-pplx-offwhite font-serif leading-none">
               Discover
             </h1>

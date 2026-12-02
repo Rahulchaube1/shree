@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronDown, Sparkles } from 'lucide-react';
+import { ChevronDown, Sparkles } from '@/components/brand/Icons';
 import { cn } from '@/lib/utils';
 
 interface ThinkBoxProps {

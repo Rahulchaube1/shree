@@ -1,5 +1,5 @@
 import { Dialog, DialogPanel } from '@headlessui/react';
-import { Loader2, Pencil } from 'lucide-react';
+import { Loader2, Pencil } from '@/components/brand/Icons';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {

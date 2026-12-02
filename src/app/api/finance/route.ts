@@ -18,6 +18,16 @@ import {
   MarketError,
 } from '@/lib/finance/providers';
 import { calendar, company, forecasts } from '@/lib/finance/research';
+import {
+  overnight,
+  economicBoard,
+  sectorBoard,
+  closing,
+  officialWire,
+  reporting,
+  sectorMarkets,
+} from '@/lib/finance/desks';
+import { closeSeries, countries, type Country } from '@/lib/finance/insights';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 const error = (message: string, status: number) =>
@@ -62,6 +72,42 @@ export async function GET(req: Request) {
   if (tickers.length > 60 || tickers.some((s) => !isTicker(s)))
     return error('Request up to 60 valid tickers.', 400);
   try {
+    if (view === 'overnight') return Response.json(await overnight());
+    if (view === 'wire') return Response.json(await officialWire());
+    if (view === 'reporting') {
+      const region = p.get('region') || 'US';
+      const query = (p.get('q') || 'stock market').trim().slice(0, 80);
+      if (!query || !['US', 'IN', 'GB'].includes(region))
+        return error('Choose a topic and news region.', 400);
+      return Response.json(
+        await reporting(query, region as 'US' | 'IN' | 'GB'),
+      );
+    }
+    if (view === 'sectors') {
+      const region = p.get('region') || 'US';
+      if (
+        !Object.hasOwn(sectorMarkets, region) ||
+        !['1M', '3M', '1Y'].includes(range)
+      )
+        return error('Choose a sector market and period.', 400);
+      return Response.json(
+        await sectorBoard(
+          region as 'US' | 'India',
+          range as '1M' | '3M' | '1Y',
+        ),
+      );
+    }
+    if (view === 'economy') {
+      const country = p.get('country') || 'IND';
+      if (!Object.hasOwn(countries, country))
+        return error('Choose a supported economy.', 400);
+      return Response.json(await economicBoard(country as Country));
+    }
+    if (view === 'close') {
+      if (!Object.hasOwn(closeSeries, symbol))
+        return error('No closing cross-check for this index.', 400);
+      return Response.json(await closing(symbol as keyof typeof closeSeries));
+    }
     if (view === 'search') {
       const query = (p.get('q') || '').trim().slice(0, 90);
       return Response.json({ items: query ? await lookup(query) : [] });

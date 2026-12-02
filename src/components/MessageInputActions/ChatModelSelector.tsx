@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, KeyRound, Search, X } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronDown, KeyRound, Search, X } from '@/components/brand/Icons';
 import { accountStorage } from '@/lib/account/browser';
 import { useChat } from '@/lib/hooks/useChat';
 import type { MinimalProvider } from '@/lib/models/types';
@@ -146,7 +146,7 @@ export default function ModelSelector() {
           connection.name,
         );
       else if (selected.providerId === 'catalog:' + connection.provider)
-        select('everestq', 'free-auto', 'Qknow Free');
+        select('everestq', 'free-auto', 'Qknows Free');
     } catch (e) {
       setProblem(e instanceof Error ? e.message : 'Connection failed.');
     } finally {
@@ -157,7 +157,7 @@ export default function ModelSelector() {
     (typeof window !== 'undefined' &&
       accountStorage.getItem('chatModelKey') === selected.key &&
       accountStorage.getItem('chatModelName')) ||
-    (selected.key === 'free-auto' ? 'Qknow Free' : selected.key) ||
+    (selected.key === 'free-auto' ? 'Qknows Free' : selected.key) ||
     'Qknows';
   const own = providers
     .flatMap((p) =>
@@ -443,8 +443,8 @@ export default function ModelSelector() {
                               </span>
                               <small>
                                 {show === 'hub'
-                                  ? 'Model card ↗'
-                                  : 'Provider site ↗'}
+                                  ? 'Model card'
+                                  : 'Provider site'} <ArrowUpRight size={12} />
                               </small>
                             </a>
                           ) : (
