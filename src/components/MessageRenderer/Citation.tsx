@@ -1,5 +1,6 @@
 'use client';
 
+import { validSourceLink } from '@/lib/searchNotes';
 import { attachmentURL } from '@/lib/uploads/formats';
 
 const getDomainLabel = (href: string) => {
@@ -19,6 +20,7 @@ const Citation = ({
   title?: string;
   children: React.ReactNode;
 }) => {
+  if (!validSourceLink(href)) return <span>{children}</span>;
   const domain = getDomainLabel(href);
   const isDocument = href.startsWith('file_id://');
   const tooltip = isDocument

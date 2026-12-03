@@ -23,7 +23,7 @@ import { uploadDocument } from '@/lib/uploads/browser';
 import { maxDocuments, omitFolderPath } from '@/lib/uploads/formats';
 import { Library as Folder } from '@/components/brand/Icons';
 import ModelSelector from './MessageInputActions/ChatModelSelector';
-import { sourcesList, MODES } from './MessageInputActions/options';
+import SearchOptions from './MessageInputActions/SearchOptions';
 import type { File as ChatFile } from './ChatWindow';
 
 export default function MessageInput({
@@ -42,13 +42,10 @@ export default function MessageInput({
     files,
     setFiles,
     setFileIds,
-    optimizationMode,
-    setOptimizationMode,
-    sources,
-    setSources,
   } = useChat();
   const draftKey = incognito ? null : 'draft:' + (welcome ? 'new' : chatId);
   const keepDraft = useRef(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState('');
   const [uploading, setUploading] = useState(false);
   const [listening, setListening] = useState(false);
@@ -219,17 +216,6 @@ export default function MessageInput({
     setFiles(next);
     setFileIds(next.map((file) => file.fileId));
   }
-  function toggleSource(key: string) {
-    if (key === 'writing') {
-      setSources(sources.includes(key) ? ['web'] : ['writing']);
-      return;
-    }
-    const current = sources.filter((source) => source !== 'writing');
-    const next = current.includes(key)
-      ? current.filter((source) => source !== key)
-      : [...current, key];
-    setSources(next.length ? next : ['writing']);
-  }
   function submit() {
     const value = message.trim();
     if (loading || uploading || !value) return;
@@ -380,34 +366,16 @@ export default function MessageInput({
                     {incognito ? 'Leave temporary chat' : 'Temporary chat'}
                   </button>
                 )}
-                <label className="q-tool-mode">
-                  Answer mode
-                  <select
-                    value={optimizationMode}
-                    onChange={(e) => setOptimizationMode(e.target.value)}
-                  >
-                    {MODES.map((m) => (
-                      <option key={m.key} value={m.key}>
-                        {m.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <fieldset>
-                  <legend>Sources</legend>
-                  {sourcesList.map((m) => (
-                    <label key={m.key} title={m.description}>
-                      {m.icon}
-                      <span>{m.name}</span>
-                      <input
-                        type="checkbox"
-                        checked={sources.includes(m.key)}
-                        onChange={() => toggleSource(m.key)}
-                      />
-                      <Check aria-hidden="true" size={15} />
-                    </label>
-                  ))}
-                </fieldset>
+                <button
+                  type="button"
+                  className="q-tool-action"
+                  onClick={() => {
+                    close();
+                    requestAnimationFrame(() => searchButton.current?.click());
+                  }}
+                >
+                  <Globe size={17} /> Search options
+                </button>
               </>
             )}
           </PopoverPanel>
@@ -432,14 +400,7 @@ export default function MessageInput({
           onChange={(e) => void attach(e.target.files)}
         />
         <ModelSelector />
-        {sources.length > 0 && sources[0] !== 'writing' && (
-          <span className="q-search-indicator" title={sources.join(', ')}>
-            <Globe size={13} />
-            {sources.length === 1
-              ? sourcesList.find((s) => s.key === sources[0])?.name || 'Search'
-              : sources.length + ' sources'}
-          </span>
-        )}
+        <SearchOptions buttonRef={searchButton} welcome={welcome} />
         <span className="q-composer-spacer" />
         {uploading && (
           <span role="status" aria-label="Attaching documents">

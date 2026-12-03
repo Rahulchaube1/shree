@@ -37,7 +37,7 @@ export async function proxy(req: NextRequest) {
     if (token && /^[\w-]{43}$/.test(token)) {
       const usesModel =
         (req.method === 'POST' &&
-          /^\/api\/(chat|search|studio|pages|images|videos|suggestions)$/.test(
+          /^\/api\/(chat(?:\/source-check)?|search|studio|pages|images|videos|suggestions)$/.test(
             path,
           )) ||
         (req.method === 'PATCH' && path === '/api/tasks');

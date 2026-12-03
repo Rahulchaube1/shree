@@ -14,7 +14,12 @@ import {
 import { consumeAnswer } from '../readLines';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { getSuggestions } from '../actions';
+import {
+  defaultFilters,
+  renderCitations,
+  relatedResearch,
+  type SearchFilters,
+} from '../searchNotes';
 import { MinimalProvider } from '../models/types';
 import { getAutoMediaSearch } from '../config/clientRegistry';
 import { applyPatch } from 'rfc6902';
@@ -38,6 +43,8 @@ type ChatContext = {
   sources: string[];
   chatId: string | undefined;
   optimizationMode: string;
+  searchFilters: SearchFilters;
+  setSearchFilters: (filters: SearchFilters) => void;
   isMessagesLoaded: boolean;
   loading: boolean;
   notFound: boolean;
@@ -63,6 +70,7 @@ type ChatContext = {
     messageId?: string,
     rewrite?: boolean,
     modelOverride?: ChatModelProvider,
+    research?: { mode: 'quality'; filters?: SearchFilters },
   ) => Promise<void>;
   rewrite: (messageId: string, modelOverride?: ChatModelProvider) => void;
   setChatModelProvider: (provider: ChatModelProvider) => void;
@@ -201,6 +209,8 @@ const loadMessages = async (
   setNotFound: (notFound: boolean) => void,
   setFiles: (files: File[]) => void,
   setFileIds: (fileIds: string[]) => void,
+  setSearchFilters: (filters: SearchFilters) => void,
+  setOptimizationMode: (mode: string) => void,
 ) => {
   const res = await fetch(`/api/chats/${chatId}`, {
     method: 'GET',
@@ -255,7 +265,13 @@ const loadMessages = async (
   setFileIds(files.map((file: File) => file.fileId));
 
   chatHistory.current = history;
-  setSources(data.chat.sources);
+  setSources(
+    data.chat.composer?.sources ||
+      (data.chat.sources?.length ? data.chat.sources : ['writing']),
+  );
+  setSearchFilters(data.chat.searchFilters || defaultFilters);
+  const savedMode = data.chat.composer?.mode || data.chat.optimizationMode;
+  if (savedMode) setOptimizationMode(savedMode);
   setIsMessagesLoaded(true);
 };
 
@@ -274,6 +290,8 @@ export const chatContext = createContext<ChatContext>({
   sections: [],
   notFound: false,
   optimizationMode: '',
+  searchFilters: defaultFilters,
+  setSearchFilters: () => {},
   chatModelProvider: { key: '', providerId: '' },
   embeddingModelProvider: { key: '', providerId: '' },
   researchEnded: false,
@@ -323,6 +341,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
   const [sources, setSources] = useState<string[]>(['web']);
   const [optimizationMode, setOptimizationMode] = useState('speed');
+  const [searchFilters, setSearchFilters] =
+    useState<SearchFilters>(defaultFilters);
 
   const [isMessagesLoaded, setIsMessagesLoaded] = useState(false);
 
@@ -366,7 +386,6 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       msg.responseBlocks.forEach((block) => {
         if (block.type === 'text') {
           let processedText = block.data;
-          const citationRegex = /\[([^\]]+)\]/g;
           const regex = /\[(\d+)\]/g;
 
           if (processedText.includes('<think>')) {
@@ -383,46 +402,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
             thinkingEnded = true;
           }
 
-          if (sources.length > 0) {
-            processedText = processedText.replace(
-              citationRegex,
-              (_, capturedContent: string) => {
-                const numbers = capturedContent
-                  .split(',')
-                  .map((numStr) => numStr.trim());
-
-                const linksHtml = numbers
-                  .map((numStr) => {
-                    const number = parseInt(numStr);
-
-                    if (isNaN(number) || number <= 0) {
-                      return `[${numStr}]`;
-                    }
-
-                    const source = sources[number - 1];
-                    const url = source?.metadata?.url;
-                    const safeTitle = (source?.metadata?.title || '')
-                      .replace(/"/g, '&quot;')
-                      .replace(/</g, '&lt;')
-                      .replace(/>/g, '&gt;');
-
-                    if (url) {
-                      return `<citation href="${url}" title="${safeTitle}">${numStr}</citation>`;
-                    } else {
-                      return ``;
-                    }
-                  })
-                  .join('');
-
-                return linksHtml;
-              },
-            );
-            speechMessage += block.data.replace(regex, '');
-          } else {
-            processedText = processedText.replace(regex, '');
-            speechMessage += block.data.replace(regex, '');
-          }
-
+          processedText = renderCitations(processedText, sources);
+          speechMessage += block.data.replace(regex, '');
           textBlocks.push(processedText);
         } else if (block.type === 'suggestion') {
           suggestions = block.data;
@@ -434,7 +415,16 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         parsedTextBlocks: textBlocks,
         speechMessage,
         thinkingEnded,
-        suggestions,
+        suggestions:
+          suggestions.length || msg.status !== 'completed'
+            ? suggestions
+            : relatedResearch(
+                msg.query,
+                msg.responseBlocks
+                  .flatMap((b) => (b.type === 'text' ? [b.data] : []))
+                  .join('\n\n'),
+                sources,
+              ),
         widgets: widgetBlocks,
       };
     });
@@ -521,6 +511,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         setNotFound,
         setFiles,
         setFileIds,
+        setSearchFilters,
+        setOptimizationMode,
       );
     } else if (!chatId) {
       setNewChatCreated(true);
@@ -732,36 +724,6 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
             document.getElementById(`search-videos-${messageId}`)?.click();
           }, 200);
         }
-
-        // Check if there are sources and no suggestions
-
-        const hasSourceBlocks = currentMsg?.responseBlocks.some(
-          (block) => block.type === 'source' && block.data.length > 0,
-        );
-        const hasSuggestions = currentMsg?.responseBlocks.some(
-          (block) => block.type === 'suggestion',
-        );
-
-        if (hasSourceBlocks && !hasSuggestions) {
-          const suggestions = await getSuggestions(newHistory);
-          const suggestionBlock: Block = {
-            id: crypto.randomUUID(),
-            type: 'suggestion',
-            data: suggestions,
-          };
-
-          setMessages((prev) =>
-            prev.map((msg) => {
-              if (msg.messageId === messageId) {
-                return {
-                  ...msg,
-                  responseBlocks: [...msg.responseBlocks, suggestionBlock],
-                };
-              }
-              return msg;
-            }),
-          );
-        }
       }
     };
   };
@@ -808,6 +770,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     messageId,
     rewrite = false,
     modelOverride,
+    research,
   ) => {
     if (loading || !message) return;
     const conversationId = chatId || crypto.randomUUID();
@@ -852,11 +815,20 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     }
 
     const effectiveSources = new Set<string>();
-    const isWritingOnly = sources.length === 1 && sources[0] === 'writing';
+    let selectedSources = sources.length ? sources : ['writing'];
+    if (research && selectedSources.every((s) => s === 'writing'))
+      selectedSources = ['web'];
+    const isWritingOnly =
+      selectedSources.length === 1 && selectedSources[0] === 'writing';
 
     if (!isWritingOnly) {
-      for (const s of sources) {
-        if (s === 'web' || s === 'academic' || s === 'discussions') {
+      for (const s of selectedSources) {
+        if (
+          s === 'web' ||
+          s === 'academic' ||
+          s === 'discussions' ||
+          s === 'news'
+        ) {
           effectiveSources.add(s);
         } else if (s === 'finance') {
           effectiveSources.add('web');
@@ -873,14 +845,16 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       }
     }
 
-    const isCouncil = optimizationMode === 'council';
+    if (research && !effectiveSources.size) effectiveSources.add('web');
+    const mode = research?.mode || optimizationMode;
+    const isCouncil = mode === 'council';
     if (isCouncil) {
       instructionParts.push(
         'MODEL_COUNCIL_MODE: Synthesize multi-perspective consensus, explicitly call out nuances or contrarian viewpoints, and prioritize high-credibility primary sources.',
       );
     }
 
-    const effectiveOptimizationMode = isCouncil ? 'balanced' : optimizationMode;
+    const effectiveOptimizationMode = isCouncil ? 'balanced' : mode;
     const requestedModel =
       modelOverride ||
       (!isConfigReady &&
@@ -915,7 +889,14 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
           chatId: conversationId,
           files: fileIds,
           sources: Array.from(effectiveSources),
+          composer: {
+            mode,
+            sources: selectedSources,
+          },
           optimizationMode: effectiveOptimizationMode,
+          searchFilters: isWritingOnly
+            ? defaultFilters
+            : research?.filters || searchFilters,
           incognito,
           history: chatHistory.current,
           chatModel: {
@@ -959,6 +940,8 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         messageAppeared,
         notFound,
         optimizationMode,
+        searchFilters,
+        setSearchFilters,
         incognito,
         activeSpace,
         setIncognito,

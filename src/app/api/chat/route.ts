@@ -1,4 +1,10 @@
 import { ModelResponseError } from '@/lib/qknowAi';
+import {
+  defaultFilters,
+  periods,
+  publicDomain,
+  type SearchFilters,
+} from '@/lib/searchNotes';
 import { after } from 'next/server';
 import { z } from 'zod';
 import ModelRegistry from '@/lib/models/registry';
@@ -40,6 +46,25 @@ const bodySchema = z.object({
     message: 'Optimization mode must be one of: speed, balanced, quality',
   }),
   sources: z.array(z.string()).optional().default([]),
+  composer: z
+    .object({
+      mode: z.enum(['speed', 'balanced', 'quality', 'council']),
+      sources: z
+        .array(
+          z.enum([
+            'web',
+            'news',
+            'academic',
+            'discussions',
+            'finance',
+            'patents',
+            'writing',
+          ]),
+        )
+        .min(1)
+        .max(7),
+    })
+    .optional(),
   history: z
     .array(z.tuple([z.string(), z.string()]))
     .optional()
@@ -49,6 +74,20 @@ const bodySchema = z.object({
     .max(maxDocuments)
     .optional()
     .default([]),
+  searchFilters: z
+    .object({
+      period: z.enum(periods),
+      domains: z
+        .array(
+          z
+            .string()
+            .max(253)
+            .transform((value) => publicDomain(value))
+            .pipe(z.string()),
+        )
+        .max(3),
+    })
+    .optional(),
   financeSymbol: z.string().refine(isTicker).optional(),
   chatModel: chatModelSchema,
   embeddingModel: embeddingModelSchema,
@@ -82,6 +121,9 @@ const ensureChatExists = async (input: {
   sources: SearchSources[];
   query: string;
   fileIds: string[];
+  searchFilters: SearchFilters;
+  mode: Body['optimizationMode'];
+  composer?: Body['composer'];
 }) => {
   const store = await workspaceStore();
   const files = await Promise.all(
@@ -93,14 +135,28 @@ const ensureChatExists = async (input: {
   );
   const existing = await store.get('chats', input.id);
   if (existing) {
-    if (JSON.stringify(existing.files) !== JSON.stringify(files))
-      await store.patch('chats', input.id, { files });
+    const fields = {
+      files,
+      sources: input.sources,
+      searchFilters: input.searchFilters,
+      optimizationMode: input.mode,
+      ...(input.composer && { composer: input.composer }),
+    };
+    if (
+      Object.entries(fields).some(
+        ([k, v]) => JSON.stringify(existing[k]) !== JSON.stringify(v),
+      )
+    )
+      await store.patch('chats', input.id, fields);
     return;
   }
   await store.create('chats', input.id, {
     id: input.id,
     createdAt: new Date().toISOString(),
     sources: input.sources,
+    searchFilters: input.searchFilters,
+    optimizationMode: input.mode,
+    ...(input.composer && { composer: input.composer }),
     title: input.query,
     files,
   });
@@ -236,6 +292,9 @@ export const POST = async (req: Request) => {
         sources: body.sources as SearchSources[],
         fileIds: body.files,
         query: body.message.content,
+        searchFilters: body.searchFilters || defaultFilters,
+        mode: body.optimizationMode,
+        composer: body.composer,
       });
     }
 
@@ -250,6 +309,7 @@ export const POST = async (req: Request) => {
           embedding: embedding,
           sources: body.sources as SearchSources[],
           financeSymbol: body.financeSymbol,
+          searchFilters: body.searchFilters,
           mode: body.optimizationMode,
           fileIds: body.files,
           systemInstructions: body.systemInstructions || 'None',

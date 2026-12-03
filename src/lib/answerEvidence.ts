@@ -4,7 +4,7 @@ import type { Chunk } from './types';
 export type VerificationReceipt =
   | Receipt
   | {
-      label: 'Calculation checked' | 'Quotation verified';
+      label: 'Calculation checked' | 'Quotation verified' | 'Passage located';
       detail: string;
       period: null;
       checkedAt: string;

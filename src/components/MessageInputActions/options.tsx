@@ -15,8 +15,14 @@ export const sourcesList = [
     icon: <Globe className="h-[15px] w-[15px]" />,
   },
   {
+    name: 'News',
+    description: 'Search reporting from news publishers',
+    key: 'news',
+    icon: <Globe className="h-[15px] w-[15px]" />,
+  },
+  {
     name: 'Academic',
-    description: 'Peer-reviewed papers & arXiv preprints',
+    description: 'Research papers, journal records and preprints',
     key: 'academic',
     icon: <GraduationCap className="h-[15px] w-[15px]" />,
   },

@@ -87,20 +87,11 @@ class ActionRegistry {
       mode: SearchAgentConfig['mode'];
     },
   ): Promise<ActionOutput[]> {
-    const results: ActionOutput[] = [];
-
-    await Promise.all(
-      actions.map(async (actionConfig) => {
-        const output = await this.execute(
-          actionConfig.name,
-          actionConfig.arguments,
-          additionalConfig,
-        );
-        results.push(output);
-      }),
+    return Promise.all(
+      actions.map((call) =>
+        this.execute(call.name, call.arguments, additionalConfig),
+      ),
     );
-
-    return results;
   }
 }
 

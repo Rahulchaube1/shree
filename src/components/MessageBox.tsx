@@ -2,9 +2,10 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { AnswerActivity, AnswerTools } from './AnswerActivity';
-import { attachmentURL } from '@/lib/uploads/formats';
+import ResearchNotes, { SourceExplorer } from './ResearchNotes';
+import { citedSourceIds, sourceCounts, socialReply } from '@/lib/searchNotes';
 import AnswerEvidence from './AnswerEvidence';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
 import {
   Volume2,
@@ -14,8 +15,6 @@ import {
   Plus,
   Globe,
   GitBranch,
-  ExternalLink,
-  File,
   BookOpenCheck,
   GraduationCap,
 } from '@/components/brand/Icons';
@@ -33,9 +32,8 @@ import { ResearchBlock } from '@/lib/types';
 import Renderer from './Widgets/Renderer';
 import CodeBlock from './MessageRenderer/CodeBlock';
 import { QknowMark } from './PerplexityLogo';
-import EvidenceVerifier, { TrustTierBadge } from './EvidenceVerifier';
+import EvidenceVerifier from './EvidenceVerifier';
 import StudyModePanel from './StudyModePanel';
-import { verifyAnswerClaims } from '@/lib/trustScore';
 
 const ThinkTagProcessor = ({
   children,
@@ -47,14 +45,6 @@ const ThinkTagProcessor = ({
   return (
     <ThinkBox content={children as string} thinkingEnded={thinkingEnded} />
   );
-};
-
-const getCleanDomain = (url: string) => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
 };
 
 const MessageBox = ({
@@ -86,11 +76,24 @@ const MessageBox = ({
       block.type === 'source',
   );
   const sources = sourceBlocks.flatMap((block) => block.data);
+  const rawText = section.message.responseBlocks
+    .flatMap((b) => (b.type === 'text' ? [b.data] : []))
+    .join('\n\n');
+  const { cited: citedCount, total: sourceCount } = sourceCounts(
+    sources,
+    citedSourceIds(rawText, sources),
+  );
+  const simpleTurn = !sources.length && !!socialReply(section.message.query);
 
   const researchBlocks = section.message.responseBlocks.filter(
     (block): block is ResearchBlock =>
       block.type === 'research' && block.data.subSteps.length > 0,
   );
+  const settings = section.message.responseBlocks.find(
+    (block) => block.type === 'research' && block.data.settings,
+  );
+  const researchSettings =
+    settings?.type === 'research' ? settings.data.settings : undefined;
   const totalSteps = researchBlocks.reduce(
     (acc, b) => acc + b.data.subSteps.length,
     0,
@@ -98,11 +101,6 @@ const MessageBox = ({
 
   const hasContent = section.parsedTextBlocks.length > 0;
   const isComplete = hasContent && !(loading && isLast);
-
-  const verificationSummary = useMemo(() => {
-    if (!isComplete || sources.length === 0) return null;
-    return verifyAnswerClaims(parsedMessage, sources);
-  }, [isComplete, parsedMessage, sources]);
 
   const { speechStatus, start, stop } = useSpeech({ text: speechMessage });
 
@@ -194,7 +192,7 @@ const MessageBox = ({
                 <Globe size={14} />
                 <span>Sources</span>
                 <span className="px-1.5 py-0.5 text-[11px] rounded-full bg-light-secondary dark:bg-dark-secondary text-pplx-muted-light dark:text-pplx-muted-dark tabular-nums">
-                  {sources.length}
+                  {sourceCount}
                 </span>
                 {activeTab === 'sources' && (
                   <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-pplx-teal dark:bg-pplx-cyan" />
@@ -244,18 +242,13 @@ const MessageBox = ({
                   }
                 />
                 <span>Citation matches</span>
-                {verificationSummary && (
-                  <span className="px-1.5 py-0.5 text-[10.5px] font-semibold rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 tabular-nums">
-                    {verificationSummary.overallScore}%
-                  </span>
-                )}
                 {activeTab === 'verify' && (
                   <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-pplx-teal dark:bg-pplx-cyan" />
                 )}
               </button>
             )}
 
-            {isComplete && (
+            {isComplete && !simpleTurn && (
               <button
                 type="button"
                 onClick={() => setActiveTab('study')}
@@ -356,6 +349,29 @@ const MessageBox = ({
                     )}
                   />
 
+                  {section.message.status === 'completed' &&
+                    (sources.length > 0 || researchSettings) && (
+                      <ResearchNotes
+                        question={section.message.query}
+                        text={rawText}
+                        sources={sources}
+                        settings={researchSettings}
+                        disabled={loading}
+                        investigate={() =>
+                          void sendMessage(
+                            section.message.query,
+                            undefined,
+                            false,
+                            undefined,
+                            {
+                              mode: 'quality',
+                              filters: researchSettings?.filters,
+                            },
+                          )
+                        }
+                      />
+                    )}
+
                   {/* Action Row */}
                   {!(loading && isLast) && (
                     <div className="flex flex-row flex-wrap items-center justify-between gap-2 w-full pt-4 mt-2 border-t border-light-200/70 dark:border-dark-200/70">
@@ -402,37 +418,24 @@ const MessageBox = ({
                       </div>
 
                       <div className="flex items-center gap-3">
-                        {verificationSummary && (
-                          <button
-                            type="button"
-                            onClick={() => setActiveTab('verify')}
-                            className="inline-flex items-center gap-1 text-[12px] font-medium text-emerald-700 dark:text-emerald-300 hover:underline"
-                          >
-                            <BookOpenCheck size={13} />
-                            <span>
-                              {verificationSummary.overallScore}% word overlap
-                            </span>
-                          </button>
-                        )}
                         {sources.length > 0 && (
                           <button
                             type="button"
                             onClick={() => setActiveTab('sources')}
                             className="text-[12px] text-pplx-muted-light dark:text-pplx-muted-dark hover:text-pplx-teal dark:hover:text-pplx-cyan transition-colors"
                           >
-                            {sources.length} {sources.length === 1 ? 'source' : 'sources'} cited
+                            {citedCount}{' '}
+                            {citedCount === 1 ? 'source' : 'sources'} cited
                           </button>
                         )}
                       </div>
                     </div>
                   )}
 
-                  {section.message.status === 'completed' && (
+                  {section.message.status === 'completed' && !simpleTurn && (
                     <AnswerTools
                       question={section.message.query}
-                      text={section.message.responseBlocks
-                        .flatMap((b) => (b.type === 'text' ? [b.data] : []))
-                        .join('\n\n')}
+                      text={rawText}
                       sources={sources}
                       disabled={loading}
                       ask={(q) => void sendMessage(q)}
@@ -483,58 +486,11 @@ const MessageBox = ({
 
           {/* TAB 2: EXPANDED SOURCES VIEW */}
           {activeTab === 'sources' && (
-            <div className="space-y-2.5">
-              {sources.map((source, i) => {
-                const isFile = source.metadata.url?.includes('file_id://');
-                const domain = isFile
-                  ? 'Uploaded File'
-                  : getCleanDomain(source.metadata.url);
-                return (
-                  <a
-                    key={i}
-                    href={attachmentURL(source.metadata.url || '')}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group block rounded-xl p-3.5 bg-white dark:bg-[#303030] border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 transition-all"
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-light-secondary dark:bg-[#383838] text-[11px] font-semibold text-pplx-muted-light dark:text-pplx-muted-dark shrink-0">
-                          {i + 1}
-                        </span>
-                        {isFile ? (
-                          <File size={14} className="text-pplx-teal shrink-0" />
-                        ) : (
-                          <img
-                            src={`https://s2.googleusercontent.com/s2/favicons?domain_url=${source.metadata.url}`}
-                            width={14}
-                            height={14}
-                            alt=""
-                            className="rounded-full h-3.5 w-3.5 shrink-0"
-                          />
-                        )}
-                        <span className="text-[12px] text-pplx-muted-light dark:text-pplx-muted-dark truncate">
-                          {domain}
-                        </span>
-                        <TrustTierBadge url={source.metadata.url} compact />
-                      </div>
-                      <ExternalLink
-                        size={13}
-                        className="text-pplx-muted-light dark:text-pplx-muted-dark opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-                      />
-                    </div>
-                    <h4 className="text-[14px] font-medium text-pplx-ink dark:text-pplx-offwhite group-hover:text-pplx-teal dark:group-hover:text-pplx-cyan transition-colors line-clamp-1">
-                      {source.metadata.title}
-                    </h4>
-                    {source.content && (
-                      <p className="text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark line-clamp-2 mt-1 leading-relaxed">
-                        {source.content}
-                      </p>
-                    )}
-                  </a>
-                );
-              })}
-            </div>
+            <SourceExplorer
+              question={section.message.query}
+              text={rawText}
+              sources={sources}
+            />
           )}
 
           {/* TAB 3: FULL PRO SEARCH STEPS */}
@@ -556,7 +512,7 @@ const MessageBox = ({
           {activeTab === 'verify' && (
             <EvidenceVerifier
               query={section.message.query}
-              markdownText={parsedMessage}
+              markdownText={rawText}
               sources={sources}
               disabled={loading}
               onRedTeam={(prompt) => {
@@ -570,14 +526,14 @@ const MessageBox = ({
           {activeTab === 'study' && (
             <StudyModePanel
               query={section.message.query}
-              markdownText={parsedMessage}
+              markdownText={rawText}
               sources={sources}
             />
           )}
         </div>
 
         {/* Right Rail Sticky Media Column */}
-        {isComplete && activeTab === 'answer' && (
+        {isComplete && !simpleTurn && activeTab === 'answer' && (
           <details className="q-media">
             <summary>Find related images and videos</summary>
             <div className="grid gap-3 pt-2 sm:grid-cols-2">

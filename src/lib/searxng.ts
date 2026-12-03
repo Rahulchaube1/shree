@@ -1,4 +1,5 @@
-import {readPublicURL} from './publicWeb';
+import { publicDomain } from './searchNotes';
+import { readPublicURL } from './publicWeb';
 import { getSearxngURL } from './config/serverRegistry';
 
 export interface SearxngSearchOptions {
@@ -6,6 +7,7 @@ export interface SearxngSearchOptions {
   engines?: string[];
   language?: string;
   pageno?: number;
+  time_range?: 'day' | 'week' | 'month' | 'year';
 }
 
 export interface SearxngSearchResult {
@@ -52,7 +54,7 @@ export const searchBingNews = async (
   limit = 6,
 ): Promise<SearxngSearchResult[]> => {
   try {
-    const cleanQuery = query.replace(/^site:\S+\s+/i, '').trim();
+    const cleanQuery = query.trim();
     const url = `https://www.bing.com/news/search?q=${encodeURIComponent(
       cleanQuery,
     )}&format=rss`;
@@ -105,7 +107,7 @@ export const searchGoogleNews = async (
   limit = 5,
 ): Promise<SearxngSearchResult[]> => {
   try {
-    const cleanQuery = query.replace(/^site:\S+\s+/i, '').trim();
+    const cleanQuery = query.trim();
     const url = `https://news.google.com/rss/search?q=${encodeURIComponent(
       cleanQuery,
     )}&hl=en-US&gl=US&ceid=US:en`;
@@ -167,7 +169,8 @@ export const searchCrossref = async (
       .filter((w) => w.title?.[0] && (w.URL || w.DOI))
       .map((w) => {
         const title = stripHtml(w.title[0]);
-        const journal = w['container-title']?.[0] || w.publisher || 'Peer-Reviewed Publication';
+        const journal =
+          w['container-title']?.[0] || w.publisher || 'the Crossref index';
         const year =
           w.published?.['date-parts']?.[0]?.[0] ||
           w.created?.['date-parts']?.[0]?.[0] ||
@@ -180,13 +183,22 @@ export const searchCrossref = async (
         const abstractText = w.abstract ? stripHtml(w.abstract) : '';
         const summary =
           abstractText ||
-          `Peer-reviewed paper "${title}" published in ${journal}${year ? ` (${year})` : ''}${authors ? ` by ${authors}` : ''}. Cited by ${w['is-referenced-by-count'] ?? 0} works.`;
+          `Research record "${title}" listed in ${journal}${year ? ` (${year})` : ''}${authors ? ` by ${authors}` : ''}. Cited by ${w['is-referenced-by-count'] ?? 0} works.`;
         return {
           title: `${title}${year ? ` (${year})` : ''}`,
           url: w.URL || `https://doi.org/${w.DOI}`,
           content: summary.slice(0, 700),
           author: authors || journal,
-          publishedDate: year ? String(year) : undefined,
+          publishedDate:
+            w.published?.['date-parts']?.[0]?.length === 3
+              ? w.published['date-parts'][0]
+                  .map((n: number, i: number) =>
+                    i ? String(n).padStart(2, '0') : String(n),
+                  )
+                  .join('-')
+              : w.published?.['date-parts']?.[0]?.[0]
+                ? String(w.published['date-parts'][0][0])
+                : undefined,
         };
       });
   } catch {
@@ -194,7 +206,9 @@ export const searchCrossref = async (
   }
 };
 
-const searchWikipedia = async (query: string): Promise<SearxngSearchResult[]> => {
+const searchWikipedia = async (
+  query: string,
+): Promise<SearxngSearchResult[]> => {
   try {
     const cleanQuery = query.replace(/^site:\S+\s+/i, '').trim();
     const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
@@ -236,7 +250,9 @@ const searchWikipedia = async (query: string): Promise<SearxngSearchResult[]> =>
   }
 };
 
-const searchHackerNews = async (query: string): Promise<SearxngSearchResult[]> => {
+const searchHackerNews = async (
+  query: string,
+): Promise<SearxngSearchResult[]> => {
   try {
     const cleanQuery = query.replace(/^site:\S+\s+/i, '').trim();
     const url = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(
@@ -257,7 +273,7 @@ const searchHackerNews = async (query: string): Promise<SearxngSearchResult[]> =
           stripHtml(h.story_text || '') ||
           `Community discussion on Hacker News (${h.points ?? 0} points, ${h.num_comments ?? 0} comments) analyzing "${h.title}" shared by ${h.author || 'contributor'}.`,
         author: h.author,
-        publishedDate: h.created_at,
+        publishedDate: h.url ? undefined : h.created_at,
       }));
   } catch {
     return [];
@@ -285,10 +301,16 @@ const searchArxiv = async (query: string): Promise<SearxngSearchResult[]> => {
         const authorMatch = entry.match(/<name>([\s\S]*?)<\/name>/);
         const title = titleMatch ? stripHtml(titleMatch[1]) : '';
         const content = summaryMatch ? stripHtml(summaryMatch[1]) : '';
-        const link = idMatch ? idMatch[1].trim() : '';
+        const link = idMatch
+          ? idMatch[1]
+              .trim()
+              .replace(/^http:\/\/arxiv\.org\//, 'https://arxiv.org/')
+          : '';
+        const published = entry.match(/<published>([^<]+)<\/published>/)?.[1];
         return {
           title,
           url: link,
+          publishedDate: published,
           content,
           author: authorMatch ? stripHtml(authorMatch[1]) : undefined,
         };
@@ -439,6 +461,76 @@ const interleaveDedup = (
     .slice(0, limit);
 };
 
+// A publisher's public index can find primary material absent from a news index.
+async function searchPublisher(
+  domain: string,
+  words: string,
+): Promise<SearxngSearchResult[]> {
+  const host = publicDomain(domain);
+  if (!host) return [];
+  const query = words
+    .replace(
+      /^(?:what (?:is|are)|how (?:does|do)|tell me about|explain)\s+/i,
+      '',
+    )
+    .replace(/[?.!]+$/, '')
+    .trim();
+  if (host === 'wikipedia.org' || host === 'en.wikipedia.org')
+    return searchWikipedia(query);
+  const mdn = host === 'developer.mozilla.org';
+  const url = new URL(
+    mdn
+      ? 'https://developer.mozilla.org/api/v1/search'
+      : 'https://' + host + '/wp-json/wp/v2/search',
+  );
+  url.searchParams.set(mdn ? 'q' : 'search', query);
+  if (mdn) {
+    url.searchParams.set('size', '7');
+    url.searchParams.set('locale', 'en-US');
+  } else {
+    url.searchParams.set('per_page', '7');
+    url.searchParams.set('_fields', 'title,url,subtype');
+  }
+  try {
+    const res = await readPublicURL(url, 360000, 2, AbortSignal.timeout(4500));
+    if (!res.ok || !res.headers.get('content-type')?.includes('json'))
+      return [];
+    const body = await res.json();
+    const records: {
+      title?: string;
+      url?: string;
+      mdn_url?: string;
+      summary?: string;
+      subtype?: string;
+    }[] = mdn ? body.documents : body;
+    if (!Array.isArray(records)) return [];
+    return records.flatMap((r) => {
+      const ref = mdn ? r.mdn_url : r.url;
+      if (!r.title || !ref || r.subtype === 'hdsnav') return [];
+      let link: URL;
+      try {
+        link = new URL(ref, url);
+      } catch {
+        return [];
+      }
+      if (
+        link.protocol !== 'https:' ||
+        (link.hostname !== host && !link.hostname.endsWith('.' + host))
+      )
+        return [];
+      return [
+        {
+          title: stripHtml(r.title),
+          url: link.href,
+          content: stripHtml(r.summary || ''),
+        },
+      ];
+    });
+  } catch {
+    return [];
+  }
+}
+
 const fallbackSearch = async (
   query: string,
   opts?: SearxngSearchOptions,
@@ -465,7 +557,16 @@ const fallbackSearch = async (
   if (categories.includes('news')) {
     const [bing, gnews] = await Promise.all([
       searchBingNews(query, 6),
-      searchGoogleNews(query, 5),
+      searchGoogleNews(
+        opts?.time_range
+          ? query +
+              ' when:' +
+              { day: '1d', week: '7d', month: '30d', year: '365d' }[
+                opts.time_range
+              ]
+          : query,
+        5,
+      ),
     ]);
     return { results: interleaveDedup([bing, gnews], 10), suggestions: [] };
   }
@@ -477,27 +578,30 @@ const fallbackSearch = async (
     ) ||
     categories.includes('science')
   ) {
-    const [crossref, arxiv, wiki] = await Promise.all([
+    const [crossref, arxiv] = await Promise.all([
       searchCrossref(query, 5),
       searchArxiv(query),
-      searchWikipedia(query),
     ]);
     return {
-      results: interleaveDedup([arxiv, crossref, wiki.slice(0, 2)], 10),
+      results: interleaveDedup([arxiv, crossref], 10),
       suggestions: [],
     };
   }
 
   if (engines.some((e) => e.includes('reddit') || e.includes('discussion'))) {
-    const [hn, bing, wiki] = await Promise.all([
-      searchHackerNews(query),
-      searchBingNews(query, 4),
-      searchWikipedia(query),
-    ]);
     return {
-      results: interleaveDedup([hn, bing, wiki.slice(0, 2)], 10),
+      results: await searchHackerNews(query),
       suggestions: [],
     };
+  }
+
+  const site = query.match(/^site:(\S+)\s+(.+)$/i);
+  if (site && publicDomain(site[1])) {
+    const [publisher, news] = await Promise.all([
+      searchPublisher(site[1], site[2]),
+      searchBingNews(query),
+    ]);
+    return { results: interleaveDedup([publisher, news], 12), suggestions: [] };
   }
 
   // General live web search: Real-time Bing News + Wikipedia + Crossref/arXiv (for research) + Hacker News
@@ -553,9 +657,10 @@ export const searchSearxng = async (
     const timeoutId = setTimeout(() => controller.abort(), 8000);
 
     try {
-      const res = searxngURL === process.env.SEARXNG_API_URL
-        ? await fetch(url,{signal:controller.signal,redirect:'error'})
-        : await readPublicURL(url);
+      const res =
+        searxngURL === process.env.SEARXNG_API_URL
+          ? await fetch(url, { signal: controller.signal, redirect: 'error' })
+          : await readPublicURL(url);
 
       if (!res.ok) {
         throw new Error(`SearXNG error: ${res.statusText}`);

@@ -1,5 +1,6 @@
 import { ResearcherOutput, SearchAgentInput } from './types';
 import SessionManager from '@/lib/session';
+import { socialReply } from '@/lib/searchNotes';
 import { classify } from './classifier';
 import Researcher from './researcher';
 import { getWriterPrompt } from '@/lib/prompts/search/writer';
@@ -7,6 +8,14 @@ import { WidgetExecutor } from './widgets';
 
 class APISearchAgent {
   async searchAsync(session: SessionManager, input: SearchAgentInput) {
+    const greeting =
+      !input.config.fileIds.length && socialReply(input.followUp);
+    if (greeting) {
+      session.emit('data', { type: 'researchComplete' });
+      session.emit('data', { type: 'response', data: greeting });
+      session.emit('end', {});
+      return;
+    }
     const classification = await classify({
       chatHistory: input.chatHistory,
       enabledSources: input.config.sources,
@@ -26,7 +35,10 @@ class APISearchAgent {
 
     let searchPromise: Promise<ResearcherOutput> | null = null;
 
-    if (!classification.classification.skipSearch) {
+    if (
+      input.config.sources.length &&
+      !classification.classification.skipSearch
+    ) {
       const researcher = new Researcher();
       searchPromise = researcher.research(SessionManager.createSession(), {
         chatHistory: input.chatHistory,

@@ -4,6 +4,11 @@ import { getResearcherPrompt } from '@/lib/prompts/search/researcher';
 import SessionManager from '@/lib/session';
 import { Message, ReasoningResearchBlock } from '@/lib/types';
 import formatChatHistoryAsString from '@/lib/utils/formatHistory';
+import { defaultFilters } from '@/lib/searchNotes';
+import { investigate } from '../investigate';
+import { searchSearxng, type SearxngSearchOptions } from '@/lib/searxng';
+import Scraper from '@/lib/scraper';
+import type { ResearchBlock } from '@/lib/types';
 import { ToolCall } from '@/lib/models/types';
 
 class Researcher {
@@ -11,7 +16,57 @@ class Researcher {
     session: SessionManager,
     input: ResearcherInput,
   ): Promise<ResearcherOutput> {
-    let actionOutput: ActionOutput[] = [];
+    const filters = input.config.searchFilters || defaultFilters;
+    const { sources, mode } = input.config;
+    const topic = input.classification.standaloneFollowUp || input.followUp;
+    if (
+      sources.length &&
+      (mode === 'quality' ||
+        filters.domains.length ||
+        filters.period !== 'any' ||
+        sources.includes('news') ||
+        /https?:\/\//i.test(input.followUp))
+    ) {
+      const block: ResearchBlock = {
+        id: crypto.randomUUID(),
+        type: 'research',
+        data: { subSteps: [], settings: { mode, filters } },
+      };
+      session.emitBlock(block);
+      const searchOptions: Record<string, SearxngSearchOptions> = {
+        academic: { engines: ['arxiv', 'google scholar', 'pubmed'] },
+        discussions: { engines: ['reddit'] },
+        news: { categories: ['news'] },
+      };
+      const result = await investigate(
+        topic,
+        sources,
+        filters,
+        mode === 'quality',
+        {
+          search: async (q, source) =>
+            (
+              await searchSearxng(q, {
+                ...searchOptions[source],
+                ...(filters.period !== 'any' && { time_range: filters.period }),
+              })
+            ).results,
+          read: (url) => Scraper.scrape(url, AbortSignal.timeout(7000)),
+          step: (step) => {
+            block.data.subSteps.push(step);
+            session.updateBlock(block.id, [
+              {
+                op: 'replace',
+                path: '/data/subSteps',
+                value: block.data.subSteps,
+              },
+            ]);
+          },
+        },
+      );
+      return { findings: [], searchFindings: result };
+    }
+    const actionOutput: ActionOutput[] = [];
     let maxIteration =
       input.config.mode === 'speed'
         ? 2
@@ -151,9 +206,18 @@ class Researcher {
         break;
       }
 
-      if (finalToolCalls[finalToolCalls.length - 1].name === 'done') {
+      const endAfterBatch = finalToolCalls.some((call) => call.name === 'done');
+      finalToolCalls = finalToolCalls.filter(
+        (call) =>
+          call.name !== 'done' &&
+          availableTools.some((tool) => tool.name === call.name),
+      );
+      if (
+        !finalToolCalls.length ||
+        (endAfterBatch &&
+          finalToolCalls.every((call) => call.name === '__reasoning_preamble'))
+      )
         break;
-      }
 
       agentMessageHistory.push({
         role: 'assistant',
@@ -180,6 +244,7 @@ class Researcher {
           content: JSON.stringify(action),
         });
       });
+      if (endAfterBatch) break;
     }
 
     const searchResults = actionOutput

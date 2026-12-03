@@ -1,4 +1,5 @@
 import { ToolCall } from './models/types';
+import type { SearchFilters } from './searchNotes';
 import type { AnswerFact } from './answerEvidence';
 
 export type SystemMessage = {
@@ -113,6 +114,7 @@ export type ResearchBlock = {
   type: 'research';
   data: {
     subSteps: ResearchBlockSubStep[];
+    settings?: { mode: string; filters: SearchFilters };
   };
 };
 

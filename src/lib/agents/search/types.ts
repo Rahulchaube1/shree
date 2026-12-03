@@ -1,10 +1,11 @@
 import z from 'zod';
+import type { SearchFilters } from '../../searchNotes';
 import BaseLLM from '../../models/base/llm';
 import BaseEmbedding from '@/lib/models/base/embedding';
 import SessionManager from '@/lib/session';
 import { ChatTurnMessage, Chunk } from '@/lib/types';
 
-export type SearchSources = 'web' | 'discussions' | 'academic';
+export type SearchSources = 'web' | 'discussions' | 'academic' | 'news';
 
 export type SearchAgentConfig = {
   sources: SearchSources[];
@@ -14,6 +15,7 @@ export type SearchAgentConfig = {
   mode: 'speed' | 'balanced' | 'quality';
   systemInstructions: string;
   financeSymbol?: string;
+  searchFilters?: SearchFilters;
   incognito?: boolean;
 };
 

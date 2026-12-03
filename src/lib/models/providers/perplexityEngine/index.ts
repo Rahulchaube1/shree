@@ -58,7 +58,7 @@ class PerplexityEngineProvider extends BaseModelProvider<PerplexityEngineConfig>
     if (!key || key === 'free-auto')
       return new PerplexityLLM({
         model: 'free-auto',
-        endpoint: await freeAutoEndpoint(),
+        resolveEndpoint: freeAutoEndpoint,
       });
     return new PerplexityLLM({ model: key });
   }

@@ -1,4 +1,5 @@
 import z from 'zod';
+import { searchTopic } from '@/lib/searchNotes';
 import { ClassifierInput } from './types';
 import { classifierPrompt } from '@/lib/prompts/search/classifier';
 import formatChatHistoryAsString from '@/lib/utils/formatHistory';
@@ -49,5 +50,7 @@ export const classify = async (input: ClassifierInput) => {
     schema,
   });
 
+  if (output.standaloneFollowUp.trim() === input.query.trim())
+    output.standaloneFollowUp = searchTopic(input.query, input.chatHistory);
   return output;
 };

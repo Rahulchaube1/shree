@@ -62,6 +62,9 @@ export const executeSearch = async (input: {
               metadata: {
                 title: r.title,
                 url: r.url,
+                access: 'snippet',
+                retrievedAt: new Date().toISOString(),
+                ...(r.publishedDate && { publishedAt: r.publishedDate }),
                 similarity: computeSimilarity(queryEmbedding, chunkEmbedding),
                 embedding: chunkEmbedding,
               },
@@ -85,6 +88,9 @@ export const executeSearch = async (input: {
             metadata: {
               title: r.title,
               url: r.url,
+                access: 'snippet',
+                retrievedAt: new Date().toISOString(),
+                ...(r.publishedDate && { publishedAt: r.publishedDate }),
               similarity: 1,
               embedding: [],
             },
@@ -196,6 +202,9 @@ export const executeSearch = async (input: {
           metadata: {
             title: r.title,
             url: r.url,
+                access: 'snippet',
+                retrievedAt: new Date().toISOString(),
+                ...(r.publishedDate && { publishedAt: r.publishedDate }),
             similarity: 1,
             embedding: [],
           },

@@ -6,6 +6,11 @@ import { getWriterPrompt } from '@/lib/prompts/search/writer';
 import { WidgetExecutor } from './widgets';
 import { workspaceStore } from '@/lib/account/service';
 import { TextBlock } from '@/lib/types';
+import {
+  defaultFilters,
+  relatedResearch,
+  socialReply,
+} from '@/lib/searchNotes';
 import { checkQuotations } from '@/lib/answerEvidence';
 import { financeAnswerFact } from '@/lib/finance/chatEvidence';
 import UploadStore from '@/lib/uploads/store';
@@ -42,6 +47,28 @@ class SearchAgent {
       }
     }
 
+    async function complete() {
+      if (!input.config.incognito)
+        await store.patch('messages', key, {
+          status: 'completed',
+          responseBlocks: session.getAllBlocks(),
+        });
+      session.emit('end', {});
+    }
+    const greeting =
+      !input.config.fileIds.length &&
+      !input.config.financeSymbol &&
+      socialReply(input.followUp);
+    if (greeting) {
+      session.emit('data', { type: 'researchComplete' });
+      session.emitBlock({
+        id: crypto.randomUUID(),
+        type: 'text',
+        data: greeting,
+      });
+      await complete();
+      return;
+    }
     const classification = await classify({
       chatHistory: input.chatHistory,
       enabledSources: input.config.sources,
@@ -61,8 +88,10 @@ class SearchAgent {
           Math.max(12, input.config.fileIds.length),
         )
       : Promise.resolve([]);
+    const filters = input.config.searchFilters || defaultFilters;
+    const restricted = filters.period !== 'any' || filters.domains.length > 0;
     const widgetPromise = (
-      external
+      external && !restricted
         ? WidgetExecutor.executeAll({
             classification,
             chatHistory: input.chatHistory,
@@ -86,7 +115,11 @@ class SearchAgent {
 
     let searchPromise: Promise<ResearcherOutput> | null = null;
 
-    if (external && !classification.classification.skipSearch) {
+    if (
+      external &&
+      input.config.sources.length &&
+      (!classification.classification.skipSearch || restricted)
+    ) {
       const researcher = new Researcher();
       searchPromise = researcher.research(session, {
         chatHistory: input.chatHistory,
@@ -100,7 +133,7 @@ class SearchAgent {
       await Promise.all([
         widgetPromise.catch(() => []),
         searchPromise?.catch(() => null),
-        external
+        external && !restricted && input.config.sources.length
           ? financeAnswerFact(input.followUp, input.config.financeSymbol).catch(
               () => null,
             )
@@ -131,6 +164,17 @@ class SearchAgent {
         data: findings,
       });
     session.emit('data', { type: 'researchComplete' });
+    if (searchPromise && !findings.length && !widgetOutputs.length) {
+      session.emitBlock({
+        id: crypto.randomUUID(),
+        type: 'text',
+        data: restricted
+          ? 'I couldn’t find a source that matched these search filters. Try a longer publication window or remove a website in Search options, then search again.'
+          : 'I couldn’t retrieve a usable source for this search. Try a more specific term, another source collection, or a link to the original page.',
+      });
+      await complete();
+      return;
+    }
     if (findings.length) {
       finalContext = findings
         .map(
@@ -218,12 +262,14 @@ class SearchAgent {
         type: 'evidence',
         data: facts,
       });
-    if (!input.config.incognito)
-      await store.patch('messages', key, {
-        status: 'completed',
-        responseBlocks: session.getAllBlocks(),
+    const suggestions = relatedResearch(input.followUp, answer.data, findings);
+    if (suggestions.length)
+      session.emitBlock({
+        id: crypto.randomUUID(),
+        type: 'suggestion',
+        data: suggestions,
       });
-    session.emit('end', {});
+    await complete();
   }
 }
 

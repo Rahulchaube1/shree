@@ -35,12 +35,12 @@ const getStepTitle = (
   isStreaming: boolean,
 ): string => {
   if (step.type === 'reasoning') {
-    return isStreaming && !step.reasoning ? 'Planning research...' : 'Reasoning';
+    return isStreaming && !step.reasoning ? 'Planning research...' : 'Research plan';
   } else if (step.type === 'searching') {
     const queries = Array.isArray(step.searching) ? step.searching : [];
     return `Searching ${queries.length} ${queries.length === 1 ? 'query' : 'queries'}`;
   } else if (step.type === 'search_results') {
-    return `Reviewed ${step.reading.length} ${step.reading.length === 1 ? 'source' : 'sources'}`;
+    return `Found ${step.reading.length} ${step.reading.length === 1 ? 'source' : 'sources'}`;
   } else if (step.type === 'reading') {
     return `Reading ${step.reading.length} ${step.reading.length === 1 ? 'page' : 'pages'}`;
   } else if (step.type === 'upload_searching') {
