@@ -5,7 +5,13 @@ import SessionManager from '@/lib/session';
 import { Message, ReasoningResearchBlock } from '@/lib/types';
 import formatChatHistoryAsString from '@/lib/utils/formatHistory';
 import { defaultFilters } from '@/lib/searchNotes';
-import { investigate } from '../investigate';
+import {
+  investigate,
+  linkedPages,
+  type ResearchServices,
+} from '../investigate';
+import { runDeepResearch } from '../deepResearch';
+import { researchDecisions } from '../researchDecisions';
 import { searchSearxng, type SearxngSearchOptions } from '@/lib/searxng';
 import Scraper from '@/lib/scraper';
 import type { ResearchBlock } from '@/lib/types';
@@ -18,7 +24,9 @@ class Researcher {
   ): Promise<ResearcherOutput> {
     const filters = input.config.searchFilters || defaultFilters;
     const { sources, mode } = input.config;
-    const topic = input.classification.standaloneFollowUp || input.followUp;
+    const topic = linkedPages(input.followUp).length
+      ? input.followUp
+      : input.classification.standaloneFollowUp || input.followUp;
     if (
       sources.length &&
       (mode === 'quality' ||
@@ -38,31 +46,50 @@ class Researcher {
         discussions: { engines: ['reddit'] },
         news: { categories: ['news'] },
       };
+      const services: ResearchServices = {
+        search: async (q, source) =>
+          (
+            await searchSearxng(q, {
+              ...searchOptions[source],
+              ...(filters.period !== 'any' && { time_range: filters.period }),
+            })
+          ).results,
+        read: (url) => Scraper.scrape(url, AbortSignal.timeout(7000)),
+        step: (step) => {
+          block.data.subSteps.push(step);
+          session.updateBlock(block.id, [
+            {
+              op: 'replace',
+              path: '/data/subSteps',
+              value: block.data.subSteps,
+            },
+          ]);
+        },
+      };
+      if (mode === 'quality') {
+        const { sources: found, run } = await runDeepResearch(
+          topic,
+          sources,
+          filters,
+          {
+            ...services,
+            decide: researchDecisions(input.config.llm),
+            update: (team) => {
+              session.updateBlock(block.id, [
+                { op: 'add', path: '/data/team', value: team },
+              ]);
+              input.onProgress?.();
+            },
+          },
+        );
+        return { findings: [], searchFindings: found, team: run };
+      }
       const result = await investigate(
         topic,
         sources,
         filters,
-        mode === 'quality',
-        {
-          search: async (q, source) =>
-            (
-              await searchSearxng(q, {
-                ...searchOptions[source],
-                ...(filters.period !== 'any' && { time_range: filters.period }),
-              })
-            ).results,
-          read: (url) => Scraper.scrape(url, AbortSignal.timeout(7000)),
-          step: (step) => {
-            block.data.subSteps.push(step);
-            session.updateBlock(block.id, [
-              {
-                op: 'replace',
-                path: '/data/subSteps',
-                value: block.data.subSteps,
-              },
-            ]);
-          },
-        },
+        false,
+        services,
       );
       return { findings: [], searchFindings: result };
     }

@@ -1,5 +1,5 @@
 import { workspaceStore } from '@/lib/account/service';
-export const maxDuration = 120;
+export const maxDuration = 240;
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -17,7 +17,8 @@ export async function POST(
         if (!cancelled)
           controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'));
       };
-      const deadline = Date.now() + 105000;
+      const deadline = Date.now() + 230000;
+      let seenRevision = 0;
       try {
         while (
           turn?.status === 'answering' &&
@@ -25,7 +26,12 @@ export async function POST(
           !req.signal.aborted &&
           !cancelled
         ) {
-          await new Promise((r) => setTimeout(r, 1200));
+          if (turn.progressRevision && turn.progressRevision !== seenRevision) {
+            for (const block of turn.responseBlocks || [])
+              send({ type: 'block', block });
+            seenRevision = turn.progressRevision;
+          }
+          await new Promise((r) => setTimeout(r, 1600));
           turn = await store.stream(id);
         }
         if (turn?.status === 'completed') {
@@ -35,7 +41,10 @@ export async function POST(
         } else
           send({
             type: 'error',
-            data: 'This answer was interrupted. Please retry it.',
+            data:
+              turn?.status === 'answering'
+                ? 'This answer is still running. Reopen the conversation to check its progress.'
+                : 'This answer was interrupted. Please retry it.',
           });
       } catch {
         send({ type: 'error', data: 'Could not reconnect to this answer.' });

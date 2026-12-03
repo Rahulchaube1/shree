@@ -1,4 +1,5 @@
 import z from 'zod';
+import type { DeepReport } from '../../deepReport';
 import type { SearchFilters } from '../../searchNotes';
 import BaseLLM from '../../models/base/llm';
 import BaseEmbedding from '@/lib/models/base/embedding';
@@ -73,6 +74,7 @@ export type AdditionalConfig = {
 };
 
 export type ResearcherInput = {
+  onProgress?: () => void;
   chatHistory: ChatTurnMessage[];
   followUp: string;
   classification: ClassifierOutput;
@@ -82,6 +84,7 @@ export type ResearcherInput = {
 export type ResearcherOutput = {
   findings: ActionOutput[];
   searchFindings: Chunk[];
+  team?: DeepReport;
 };
 
 export type SearchActionOutput = {

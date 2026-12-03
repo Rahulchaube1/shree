@@ -10,7 +10,7 @@ import {
 export const sourcesList = [
   {
     name: 'Web',
-    description: 'Search the web with citations',
+    description: 'Public websites, including research indexes, with citations',
     key: 'web',
     icon: <Globe className="h-[15px] w-[15px]" />,
   },

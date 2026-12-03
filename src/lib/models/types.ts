@@ -1,4 +1,5 @@
 import z from 'zod';
+import type { ResearchBrief } from '../deepReport';
 import { Message } from '../types';
 
 type Model = {
@@ -51,6 +52,8 @@ type ToolCall = {
 
 type GenerateTextInput = {
   messages: Message[];
+  signal?: AbortSignal;
+  researchBrief?: ResearchBrief;
   tools?: Tool[];
   options?: GenerateOptions;
 };

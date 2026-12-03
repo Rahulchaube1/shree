@@ -1,3 +1,4 @@
+import { writerBrief } from '../../deepReport';
 import { ResearcherOutput, SearchAgentInput } from './types';
 import SessionManager from '@/lib/session';
 import { socialReply } from '@/lib/searchNotes';
@@ -37,7 +38,8 @@ class APISearchAgent {
 
     if (
       input.config.sources.length &&
-      !classification.classification.skipSearch
+      (!classification.classification.skipSearch ||
+        input.config.mode === 'quality')
     ) {
       const researcher = new Researcher();
       searchPromise = researcher.research(SessionManager.createSession(), {
@@ -80,13 +82,19 @@ class APISearchAgent {
 
     const finalContextWithWidgets = `<search_results note="These are the search results and assistant can cite these">\n${finalContext}\n</search_results>\n<widgets_result noteForAssistant="Its output is already showed to the user, assistant can use this information to answer the query but do not CITE this as a souce">\n${widgetContext}\n</widgets_result>`;
 
+    const brief = searchResults?.team
+      ? writerBrief(searchResults.team, searchResults.searchFindings)
+      : undefined;
     const writerPrompt = getWriterPrompt(
       finalContextWithWidgets,
       input.config.systemInstructions,
       input.config.mode,
+      brief,
     );
 
     const answerStream = input.config.llm.streamText({
+      researchBrief: brief,
+      signal: brief ? AbortSignal.timeout(100000) : undefined,
       messages: [
         {
           role: 'system',

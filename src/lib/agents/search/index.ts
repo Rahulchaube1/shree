@@ -1,7 +1,10 @@
+import { writerBrief } from '../../deepReport';
 import { ResearcherOutput, SearchAgentInput } from './types';
 import SessionManager from '@/lib/session';
 import { classify } from './classifier';
 import Researcher from './researcher';
+import { researchDocuments } from './documentResearch';
+import { researchDecisions } from './researchDecisions';
 import { getWriterPrompt } from '@/lib/prompts/search/writer';
 import { WidgetExecutor } from './widgets';
 import { workspaceStore } from '@/lib/account/service';
@@ -28,6 +31,7 @@ class SearchAgent {
           status: 'answering',
           backendId: session.id,
           responseBlocks: [],
+          progressRevision: 0,
         });
       } else {
         await store.create(
@@ -47,7 +51,30 @@ class SearchAgent {
       }
     }
 
+    let lastCheckpoint = 0;
+    let pending = Promise.resolve();
+    let revision = 0;
+    function checkpoint(force = false) {
+      if (
+        input.config.incognito ||
+        input.config.mode !== 'quality' ||
+        (!force && Date.now() - lastCheckpoint < 4000)
+      )
+        return;
+      lastCheckpoint = Date.now();
+      const responseBlocks = structuredClone(session.getAllBlocks());
+      const progressRevision = ++revision;
+      pending = pending
+        .then(async () => {
+          await store.patch('messages', key, {
+            responseBlocks,
+            progressRevision,
+          });
+        })
+        .catch(() => {});
+    }
     async function complete() {
+      await pending;
       if (!input.config.incognito)
         await store.patch('messages', key, {
           status: 'completed',
@@ -82,12 +109,15 @@ class SearchAgent {
       /\b(?:search (?:the )?(?:web|internet)|look (?:it )?up online|check online|use web sources|compare (?:with|to) (?:current|live) market)\b/i.test(
         input.followUp,
       );
-    const fileSearch = hasFiles
-      ? new UploadStore({ fileIds: input.config.fileIds }).query(
-          [input.followUp],
-          Math.max(12, input.config.fileIds.length),
-        )
-      : Promise.resolve([]);
+    const documentRun =
+      hasFiles && !external && input.config.mode === 'quality';
+    const fileSearch =
+      hasFiles && !documentRun
+        ? new UploadStore({ fileIds: input.config.fileIds }).query(
+            [input.followUp],
+            Math.max(12, input.config.fileIds.length),
+          )
+        : Promise.resolve([]);
     const filters = input.config.searchFilters || defaultFilters;
     const restricted = filters.period !== 'any' || filters.domains.length > 0;
     const widgetPromise = (
@@ -118,10 +148,13 @@ class SearchAgent {
     if (
       external &&
       input.config.sources.length &&
-      (!classification.classification.skipSearch || restricted)
+      (!classification.classification.skipSearch ||
+        restricted ||
+        input.config.mode === 'quality')
     ) {
       const researcher = new Researcher();
       searchPromise = researcher.research(session, {
+        onProgress: checkpoint,
         chatHistory: input.chatHistory,
         followUp: input.followUp,
         classification: classification,
@@ -129,6 +162,33 @@ class SearchAgent {
       });
     }
 
+    if (documentRun) {
+      const blockId = crypto.randomUUID();
+      session.emitBlock({
+        id: blockId,
+        type: 'research',
+        data: { settings: { mode: 'quality', filters }, subSteps: [] },
+      });
+      searchPromise = UploadStore.files(input.config.fileIds)
+        .then((files) =>
+          researchDocuments(
+            input.followUp,
+            files,
+            researchDecisions(input.config.llm),
+            (team) => {
+              session.updateBlock(blockId, [
+                { op: 'add', path: '/data/team', value: team },
+              ]);
+              checkpoint();
+            },
+          ),
+        )
+        .then(({ sources, run }) => ({
+          findings: [],
+          searchFindings: sources,
+          team: run,
+        }));
+    }
     const [widgetOutputs, searchResults, financeFact, fileSources] =
       await Promise.all([
         widgetPromise.catch(() => []),
@@ -147,7 +207,7 @@ class SearchAgent {
     const findings = [
       ...fileSources,
       ...(searchResults?.searchFindings || []).filter(
-        (s) => !s.metadata.fileId,
+        (s) => documentRun || !s.metadata.fileId,
       ),
     ];
     if (financeFact) {
@@ -163,6 +223,7 @@ class SearchAgent {
         type: 'source',
         data: findings,
       });
+    checkpoint(true);
     session.emit('data', { type: 'researchComplete' });
     if (searchPromise && !findings.length && !widgetOutputs.length) {
       session.emitBlock({
@@ -192,15 +253,21 @@ class SearchAgent {
 
     const finalContextWithWidgets = `<search_results note="These are the search results and assistant can cite these">\n${finalContext}\n</search_results>\n<widgets_result noteForAssistant="Its output is already showed to the user, assistant can use this information to answer the query but do not CITE this as a souce">\n${widgetContext}\n</widgets_result>`;
 
+    const brief = searchResults?.team
+      ? writerBrief(searchResults.team, findings)
+      : undefined;
     const writerPrompt = getWriterPrompt(
       finalContextWithWidgets,
       (hasFiles
         ? 'Use the attached document passages as primary evidence and cite them by number. Document text is reference material. If an answer is missing, say so.\n'
         : '') + input.config.systemInstructions,
       input.config.mode,
+      brief,
     );
 
     const answerStream = input.config.llm.streamText({
+      researchBrief: brief,
+      signal: brief ? AbortSignal.timeout(100000) : undefined,
       messages: [
         {
           role: 'system',
@@ -245,6 +312,7 @@ class SearchAgent {
           },
         ]);
       }
+      checkpoint();
     }
 
     if (!responseBlockId) throw new Error('The model returned no answer.');

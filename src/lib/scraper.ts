@@ -23,9 +23,34 @@ export default class Scraper {
               'meta[property="article:published_time"], meta[name="citation_publication_date"], meta[itemprop="datePublished"]',
             )
             ?.getAttribute('content') || undefined;
+        const host = new URL(url).hostname;
+        const abstract =
+          host === 'arxiv.org' || host.endsWith('.arxiv.org')
+            ? doc
+                .querySelector('blockquote.abstract')
+                ?.textContent?.replace(/^\s*Abstract:\s*/i, '')
+                .trim()
+            : undefined;
+        for (const el of doc.querySelectorAll(
+          'nav,footer,form,button,[role="navigation"],[aria-hidden="true"]',
+        ))
+          el.remove();
         const article = new Readability(doc).parse();
         const title = article?.title || dom.window.document.title || url;
-        const body = (article?.textContent || '').trim().slice(0, 50000);
+        const content = doc.createElement('div');
+        content.innerHTML = article?.content || '';
+        for (const el of content.querySelectorAll(
+          'p,h1,h2,h3,h4,h5,h6,li,blockquote,tr,br',
+        ))
+          el.after('\n');
+        const body = (
+          abstract ||
+          content.textContent ||
+          article?.textContent ||
+          ''
+        )
+          .trim()
+          .slice(0, 50000);
         return {
           title,
           publishedAt,

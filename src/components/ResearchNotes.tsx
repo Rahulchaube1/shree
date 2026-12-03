@@ -125,7 +125,8 @@ function SourceDetail({
           </small>
         )}
       {text && <p className="q-reference-excerpt">{text}</p>}
-      {checkedAt && (
+      {file && original && <small>Passage from your attached document</small>}
+      {checkedAt && !file && (
         <SourceReceipt
           evidence={{
             label: 'Passage located',

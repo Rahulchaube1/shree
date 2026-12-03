@@ -4,7 +4,7 @@ import type { SearxngSearchResult } from '../../searxng';
 import type { SearchSources } from './types';
 
 type Article = { title: string; body: string; publishedAt?: string };
-type Services = {
+export type ResearchServices = {
   search: (
     query: string,
     source: SearchSources,
@@ -14,7 +14,7 @@ type Services = {
   now?: () => Date;
 };
 const noise = new Set(
-  'a an the in of on with for is are was were about from this that these those does what which when how have and or into compare explain research evidence official sources do to my question please latest recent news current today this week year month original data methodology'.split(
+  'a an the in of on with for is are was were about from this that these those does what which when how have and or into compare explain research evidence official sources do to my question please latest recent news current today this week year month original data methodology who where why many much most were should does their between difference differences'.split(
     ' ',
   ),
 );
@@ -51,7 +51,7 @@ function cleanUrl(raw: string) {
     return null;
   }
 }
-function linkedPages(question: string) {
+export function linkedPages(question: string) {
   return [
     ...new Set(
       (question.match(/https?:\/\/[^\s<>"\]]+/gi) || [])
@@ -67,6 +67,15 @@ function linkedPages(question: string) {
         .filter((v): v is string => !!v),
     ),
   ].slice(0, 4);
+}
+
+export function linkedOnly(question: string) {
+  return (
+    linkedPages(question).length > 0 &&
+    !/\b(other sources|broader web|across the web|independent sources|beyond these|search the web)\b/i.test(
+      question,
+    )
+  );
 }
 
 export function startingQueries(question: string, deep: boolean) {
@@ -111,6 +120,9 @@ export function originalPassage(body: string, query: string) {
     .filter(
       (p) =>
         p.length >= 60 &&
+        !/(?:\btoggle\b.{0,70}){2}|(?:jump to|skip to) (?:navigation|main content)|\bbibliographic and citation tools\b/i.test(
+          p,
+        ) &&
         !/^(?:accept cookies|sign in to continue|access denied|enable javascript|verify you are human)/i.test(
           p,
         ),
@@ -144,7 +156,9 @@ export async function investigate(
   channels: SearchSources[],
   filters: SearchFilters,
   deep: boolean,
-  io: Services,
+  io: ResearchServices,
+  searchQuery?: string,
+  sourceWeight?: (url: string) => number,
 ): Promise<Chunk[]> {
   const stamp = () => (io.now?.() || new Date()).toISOString();
   const start = stamp();
@@ -182,6 +196,30 @@ export async function investigate(
     urls.map((url) => ({ title: new URL(url).hostname, url, direct: true })),
   );
   const core = terms(question.replace(/https?:\/\/\S+/g, '')).slice(0, 18);
+  const comparison =
+    /(?:\bcompare\b|\bversus\b|\bvs\.?\s|differences? between)/i.test(question);
+  const qualifier =
+    searchQuery && comparison
+      ? terms(
+          question.match(/\b(?:for|in|during|among)\s+([^?.;!]+)/i)?.[1] || '',
+        )
+      : [];
+  const context = qualifier.filter(
+    (w) =>
+      ![
+        'generation',
+        'use',
+        'case',
+        'application',
+        'analysis',
+        'evaluation',
+        'performance',
+        'study',
+        'system',
+        'people',
+      ].includes(w),
+  );
+  const anchors = context.length ? context : qualifier;
   const ranked = () => {
     const score = (r: Result) => {
       const words = new Set(
@@ -189,6 +227,7 @@ export async function investigate(
       );
       return (
         (r.direct ? 100 : 0) +
+        (sourceWeight?.(r.url) || 0) +
         core.filter((w) => words.has(w)).length * 2 +
         (cutoff !== null && inPeriod(publicationDate(r.publishedDate)) ? 4 : 0)
       );
@@ -198,9 +237,29 @@ export async function investigate(
       const words = new Set(
         terms(r.title + ' ' + (r.content || '').slice(0, 1300)),
       );
-      return (
-        core.filter((w) => words.has(w)).length >= (core.length >= 6 ? 2 : 1)
-      );
+      const overlap = core.filter((w) => words.has(w)).length;
+      if (searchQuery && comparison) {
+        if (
+          anchors.length &&
+          !anchors.some(
+            (w) =>
+              words.has(w) ||
+              (w === 'electricity' &&
+                [
+                  'electric',
+                  'electrical',
+                  'grid',
+                  'twh',
+                  'kwh',
+                  'megawatt',
+                  'gigawatt',
+                ].some((term) => words.has(term))),
+          )
+        )
+          return false;
+        return overlap >= Math.min(3, Math.ceil(core.length / 2));
+      }
+      return overlap >= (core.length >= 6 ? 2 : 1);
     });
     const ordered = eligible.sort((a, b) => score(b) - score(a));
     const hosts = new Set<string>();
@@ -240,13 +299,10 @@ export async function investigate(
     for (let i = 0; i < 12; i++)
       for (const list of lists) if (list[i]) collect([list[i]]);
   };
-  const specificLinksOnly =
-    urls.length > 0 &&
-    !/\b(other sources|broader web|across the web|independent sources|beyond these|search the web)\b/i.test(
-      question,
-    );
-  if (!specificLinksOnly) {
-    const initial = startingQueries(question, deep);
+  if (!linkedOnly(question)) {
+    const initial = searchQuery
+      ? [searchQuery]
+      : startingQueries(question, deep);
     await searchBatch(initial);
     if (deep) {
       const lead = ranked()[0];
@@ -298,7 +354,9 @@ export async function investigate(
     const publishedAt =
       publicationDate(page?.publishedAt) || publicationDate(r.publishedDate);
     if (cutoff !== null && !inPeriod(publishedAt)) continue;
-    const passage = page ? originalPassage(page.body, question) : '';
+    const passage = page
+      ? originalPassage(page.body, searchQuery || question)
+      : '';
     const snippet = simple(r.content || '');
     if (!passage && !snippet) continue;
     findings.push({

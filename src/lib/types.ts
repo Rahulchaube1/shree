@@ -1,5 +1,6 @@
 import { ToolCall } from './models/types';
 import type { SearchFilters } from './searchNotes';
+import type { DeepReport } from './deepReport';
 import type { AnswerFact } from './answerEvidence';
 
 export type SystemMessage = {
@@ -115,6 +116,7 @@ export type ResearchBlock = {
   data: {
     subSteps: ResearchBlockSubStep[];
     settings?: { mode: string; filters: SearchFilters };
+    team?: DeepReport;
   };
 };
 

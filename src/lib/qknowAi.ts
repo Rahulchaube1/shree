@@ -66,20 +66,47 @@ export class ModelResponseError extends Error {}
 export async function* streamQknowAnswer(
   messages: QknowChatMessage[],
   selected?: ChatEndpoint,
+  signal?: AbortSignal,
+  firstTokenMs?: number,
 ) {
   if (selected?.alternatives?.length) {
     yield* streamModelChoices(
       [selected.model, ...selected.alternatives],
-      (model) => streamEndpoint(messages, { ...selected, model }),
+      async function* (model) {
+        const choice = { ...selected!, model };
+        if (
+          !firstTokenMs ||
+          !signal ||
+          model === selected!.alternatives!.at(-1)
+        ) {
+          yield* streamEndpoint(messages, choice, signal);
+          return;
+        }
+        const starting = new AbortController();
+        const timer = setTimeout(() => starting.abort(), firstTokenMs);
+        try {
+          for await (const part of streamEndpoint(
+            messages,
+            choice,
+            AbortSignal.any([signal, starting.signal]),
+          )) {
+            if (part.trim()) clearTimeout(timer);
+            yield part;
+          }
+        } finally {
+          clearTimeout(timer);
+        }
+      },
     );
     return;
   }
-  yield* streamEndpoint(messages, selected);
+  yield* streamEndpoint(messages, selected, signal);
 }
 
 async function* streamEndpoint(
   messages: QknowChatMessage[],
   selected?: ChatEndpoint,
+  signal?: AbortSignal,
 ): AsyncGenerator<string> {
   const direct = process.env.OPENAI_API_KEY;
   const connection =
@@ -108,7 +135,7 @@ async function* streamEndpoint(
         Accept: 'text/event-stream',
       },
       body: JSON.stringify({ model: connection.model, ...body, stream: true }),
-      signal: AbortSignal.timeout(110000),
+      signal: signal || AbortSignal.timeout(110000),
     });
   let response: Response;
   try {
