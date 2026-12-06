@@ -15,7 +15,6 @@ import {
   X,
 } from '@/components/brand/Icons';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
-import { ScanSearch } from 'lucide-react';
 import TextareaAutosize from 'react-textarea-autosize';
 import { toast } from 'sonner';
 import { accountStorage } from '@/lib/account/browser';
@@ -25,7 +24,7 @@ import { maxDocuments, omitFolderPath } from '@/lib/uploads/formats';
 import { Library as Folder } from '@/components/brand/Icons';
 import ModelSelector from './MessageInputActions/ChatModelSelector';
 import SearchOptions from './MessageInputActions/SearchOptions';
-import QknowsLens from './QknowsLens';
+import QknowsLens, { QknowsLensIcon } from './QknowsLens';
 import type { LensMode } from '@/lib/lens';
 import type { File as ChatFile } from './ChatWindow';
 
@@ -432,7 +431,7 @@ export default function MessageInput({
             setLensOpen(true);
           }}
         >
-          <ScanSearch size={15} />
+          <QknowsLensIcon size={16} />
           <span>Lens</span>
         </button>
         {voiceAvailable && (

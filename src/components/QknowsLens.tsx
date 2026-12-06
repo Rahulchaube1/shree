@@ -2,15 +2,20 @@
 
 /* eslint-disable @next/next/no-img-element */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
+  ArrowLeft,
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
   Code2,
   Copy,
   Crop,
   ExternalLink,
   FlipHorizontal2,
+  Image as ImageIcon,
   Languages,
   Loader2,
   Palette,
@@ -26,6 +31,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { QknowMark } from './PerplexityLogo';
 import {
   buildLensSearchPrompt,
   detectCodeOrError,
@@ -39,6 +45,61 @@ import {
   type LensEntity,
   type LensMode,
 } from '@/lib/lens';
+
+/**
+ * Custom Qknows Lens brand icon: Google Lens 4-corner viewfinder silhouette
+ * themed with Qknows's warm terracotta/copper brand accent.
+ */
+export function QknowsLensIcon({
+  size = 18,
+  className = '',
+}: {
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      {/* Top-left bracket */}
+      <path
+        d="M4.5 9V6.8C4.5 5.53 5.53 4.5 6.8 4.5H9"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      {/* Top-right bracket (Qknows copper accent) */}
+      <path
+        d="M15 4.5H17.2C18.47 4.5 19.5 5.53 19.5 6.8V9"
+        stroke="var(--ql-brand, #b77852)"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      {/* Bottom-left bracket */}
+      <path
+        d="M4.5 15V17.2C4.5 18.47 5.53 19.5 6.8 19.5H9"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      {/* Center aperture ring */}
+      <circle
+        cx="12"
+        cy="12"
+        r="3.2"
+        stroke="currentColor"
+        strokeWidth="1.9"
+      />
+      {/* Bottom-right Qknows focus dot */}
+      <circle cx="17.8" cy="17.8" r="2.1" fill="var(--ql-brand, #b77852)" />
+    </svg>
+  );
+}
 
 type OcrLineBox = {
   text: string;
@@ -75,11 +136,11 @@ type LensAnalysisResult = {
 
 const MODES: { id: LensMode; label: string; icon: React.ComponentType<{ size?: number | string }> }[] = [
   { id: 'translate', label: 'Translate', icon: Languages },
-  { id: 'search', label: 'Visual Search', icon: ScanSearch },
-  { id: 'text', label: 'Text & OCR', icon: Type },
-  { id: 'math', label: 'Math Solver', icon: Sigma },
+  { id: 'search', label: 'Search', icon: ScanSearch },
+  { id: 'text', label: 'Text', icon: Type },
+  { id: 'math', label: 'Math', icon: Sigma },
   { id: 'shopping', label: 'Shop & QR', icon: ShoppingBag },
-  { id: 'code', label: 'Code & UI', icon: Code2 },
+  { id: 'code', label: 'Code', icon: Code2 },
   { id: 'colors', label: 'Colors', icon: Palette },
 ];
 
@@ -248,6 +309,7 @@ export default function QknowsLens({
   const [barcode, setBarcode] = useState<{ rawValue: string; format: string } | null>(null);
   const [colors, setColors] = useState<ColorSwatch[]>([]);
   const [copiedId, setCopiedId] = useState('');
+  const [sheetState, setSheetState] = useState<'peek' | 'half' | 'full'>('peek');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -262,7 +324,9 @@ export default function QknowsLens({
   }, [busy]);
 
   useEffect(() => {
-    if (open) setMode(initialMode);
+    if (open) {
+      setMode(initialMode);
+    }
   }, [open, initialMode]);
 
   const stopCamera = useCallback(() => {
@@ -283,6 +347,8 @@ export default function QknowsLens({
       stopCamera();
       return;
     }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -303,6 +369,7 @@ export default function QknowsLens({
     window.addEventListener('keydown', onKey);
     window.addEventListener('paste', onPaste);
     return () => {
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('paste', onPaste);
     };
@@ -325,6 +392,7 @@ export default function QknowsLens({
       setImageUrl('');
       setCrop(null);
       setCameraActive(true);
+      setSheetState('peek');
       requestAnimationFrame(() => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -351,6 +419,7 @@ export default function QknowsLens({
       const url = typeof reader.result === 'string' ? reader.result : '';
       if (url) {
         setImageUrl(url);
+        setSheetState('half');
       }
     };
     reader.readAsDataURL(file);
@@ -576,6 +645,7 @@ export default function QknowsLens({
     const url = canvas.toDataURL('image/jpeg', 0.9);
     stopCamera();
     setImageUrl(url);
+    setSheetState('half');
   }
 
   function copyValue(id: string, value: string) {
@@ -657,91 +727,96 @@ export default function QknowsLens({
     onAskQknows(prompt);
   }
 
-  return (
+  const activeModeMeta = MODES.find((m) => m.id === mode) || MODES[0];
+  const ActiveModeIcon = activeModeMeta.icon;
+  const hasFindings = Boolean(
+    ocrText.trim() || translatedText.trim() || analysis?.subject || barcode?.rawValue || colors.length,
+  );
+
+  function cycleSheetState() {
+    setSheetState((prev) => (prev === 'peek' ? 'half' : prev === 'half' ? 'full' : 'peek'));
+  }
+
+  const overlay = (
     <div
-      className="q-lens-backdrop"
+      className="q-lens-overlay"
+      data-sheet={sheetState}
+      data-has-media={imageUrl || cameraActive ? 'true' : 'false'}
       role="dialog"
       aria-modal="true"
       aria-label="Qknows Lens — Visual Search and Real-Time Translation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          stopCamera();
-          onClose();
-        }
-      }}
     >
-      <div className="q-lens-modal">
-        {/* Header */}
+      <div className="q-lens-shell">
+        {/* Top Full-Screen Google Lens Bar (Qknows Brand Theme) */}
         <header className="q-lens-header">
-          <div className="q-lens-brand">
-            <span className="q-lens-logo">
-              <ScanSearch size={18} />
-            </span>
-            <div>
-              <h2>Qknows Lens</h2>
-              <p>Real-time translate, visual search, OCR, QR, math, code &amp; color inspector</p>
-            </div>
-          </div>
-          <div className="q-lens-head-actions">
+          <div className="q-lens-brand-group">
             <button
               type="button"
-              className="q-lens-btn"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload size={14} />
-              Upload image
-            </button>
-            <button
-              type="button"
-              className={`q-lens-btn ${cameraActive ? 'q-lens-btn-active' : ''}`}
-              onClick={() => (cameraActive ? stopCamera() : void startCamera())}
-            >
-              <Camera size={14} />
-              {cameraActive ? 'Stop camera' : 'Live camera'}
-            </button>
-            <button
-              type="button"
-              className="q-lens-close"
+              className="q-lens-icon-btn"
               aria-label="Close Qknows Lens"
+              title="Close Qknows Lens (Esc)"
               onClick={() => {
                 stopCamera();
                 onClose();
               }}
             >
-              <X size={18} />
+              <ArrowLeft size={18} className="q-lens-mobile-only" />
+              <X size={18} className="q-lens-desktop-only" />
             </button>
+            <div className="q-lens-brand">
+              <span className="q-lens-brand-mark">
+                <QknowMark size={22} />
+              </span>
+              <div className="q-lens-brand-text">
+                <h2>
+                  <span className="q-lens-word-q">Qknows</span>
+                  <span className="q-lens-word-lens">Lens</span>
+                </h2>
+                <p>Visual search · Live AR translate · OCR · Math · QR · Code</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="q-lens-head-actions">
+            <button
+              type="button"
+              className="q-lens-head-btn"
+              title="Upload image from gallery"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <ImageIcon size={15} />
+              <span>Gallery</span>
+            </button>
+            <button
+              type="button"
+              className={`q-lens-head-btn ${cameraActive ? 'q-lens-head-btn-active' : ''}`}
+              title={cameraActive ? 'Stop live camera' : 'Open live camera'}
+              onClick={() => (cameraActive ? stopCamera() : void startCamera())}
+            >
+              <Camera size={15} />
+              <span>{cameraActive ? 'Stop' : 'Camera'}</span>
+            </button>
+            {cameraActive && (
+              <button
+                type="button"
+                className="q-lens-icon-btn"
+                aria-label="Flip camera"
+                title="Switch front / rear camera"
+                onClick={() => {
+                  const next = facingMode === 'environment' ? 'user' : 'environment';
+                  setFacingMode(next);
+                  void startCamera(next);
+                }}
+              >
+                <FlipHorizontal2 size={16} />
+              </button>
+            )}
           </div>
         </header>
 
-        {/* 7 Lens Mode Tabs */}
-        <nav className="q-lens-modes" role="tablist" aria-label="Lens modes">
-          {MODES.map((m) => {
-            const Icon = m.icon;
-            const active = mode === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={active ? 'q-lens-mode-active' : ''}
-                onClick={() => {
-                  setMode(m.id);
-                  if (imageUrl || cameraActive) {
-                    void runScan(m.id, crop);
-                  }
-                }}
-              >
-                <Icon size={14} />
-                <span>{m.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Main 2-Column Interactive Workspace */}
+        {/* Main Full-Screen Interactive Workspace */}
         <div className="q-lens-body">
-          {/* Left: Visual Stage (Dropzone / Image + Crop + AR Overlays / Live Camera) */}
+          {/* Viewfinder Column (Full-screen on mobile/tablet, Left split on desktop) */}
           <div className="q-lens-stage-col">
             <input
               ref={fileInputRef}
@@ -765,38 +840,68 @@ export default function QknowsLens({
                   if (file && file.type.startsWith('image/')) loadImageFile(file);
                 }}
               >
-                <div className="q-lens-drop-icon">
-                  <ScanSearch size={30} />
+                {/* Google Lens-Style 4-Corner Viewfinder Reticle */}
+                <div className="q-lens-reticle" aria-hidden="true">
+                  <span className="q-lens-corner q-lens-tl" />
+                  <span className="q-lens-corner q-lens-tr" />
+                  <span className="q-lens-corner q-lens-bl" />
+                  <span className="q-lens-corner q-lens-br" />
+                  <div className="q-lens-reticle-core">
+                    <QknowsLensIcon size={34} />
+                  </div>
                 </div>
-                <h3>Drop an image, paste a screenshot (Ctrl+V), or open live camera</h3>
-                <p>
-                  Point at signs, menus, documents, equations, QR codes, products, or code screenshots for instant on-device OCR, live translation, and Qknows search.
-                </p>
-                <div className="q-lens-drop-actions">
+
+                <div className="q-lens-drop-copy">
+                  <h3>Search what you see</h3>
+                  <p>
+                    Point your camera, pick a photo, or paste a screenshot (Ctrl+V) for instant live AR translation, OCR, math, QR, code &amp; color inspection.
+                  </p>
+                </div>
+
+                {/* Google Lens Camera Shutter Bar */}
+                <div className="q-lens-shutter-bar">
                   <button
                     type="button"
-                    className="q-lens-primary"
-                    onClick={() => void startCamera()}
-                  >
-                    <Camera size={15} />
-                    Open Live Camera
-                  </button>
-                  <button
-                    type="button"
-                    className="q-lens-btn"
+                    className="q-lens-shutter-side"
+                    aria-label="Choose image from gallery"
+                    title="Upload image from gallery"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <Upload size={15} />
-                    Choose Image
+                    <ImageIcon size={20} />
+                    <span>Gallery</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="q-lens-shutter-main"
+                    aria-label="Open live camera"
+                    title="Open live camera"
+                    onClick={() => void startCamera()}
+                  >
+                    <span className="q-lens-shutter-inner">
+                      <Camera size={24} />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="q-lens-shutter-side"
+                    aria-label="Type or paste text to translate or solve"
+                    title="Open text / translate panel"
+                    onClick={() => setSheetState(sheetState === 'peek' ? 'full' : 'peek')}
+                  >
+                    <Type size={20} />
+                    <span>Type</span>
                   </button>
                 </div>
+
                 {cameraError && <p className="q-lens-err">{cameraError}</p>}
               </div>
             ) : (
               <div className="q-lens-canvas-wrap">
                 <div
                   ref={stageRef}
-                  className="q-lens-stage"
+                  className={`q-lens-stage ${busy ? 'q-lens-stage-scanning' : ''}`}
                   onPointerDown={onStagePointerDown}
                   onPointerMove={onStagePointerMove}
                   onPointerUp={onStagePointerUp}
@@ -819,6 +924,19 @@ export default function QknowsLens({
                       draggable={false}
                     />
                   )}
+
+                  {/* Subtle Viewfinder Corner Brackets over live camera / image */}
+                  {!crop && (
+                    <div className="q-lens-viewfinder-frame" aria-hidden="true">
+                      <span className="q-lens-corner q-lens-tl" />
+                      <span className="q-lens-corner q-lens-tr" />
+                      <span className="q-lens-corner q-lens-bl" />
+                      <span className="q-lens-corner q-lens-br" />
+                    </div>
+                  )}
+
+                  {/* Animated Qknows Copper Scan Sweep Line */}
+                  {busy && <div className="q-lens-scan-line" aria-hidden="true" />}
 
                   {/* Interactive Crop Selection Box */}
                   {crop && crop.w > 1 && crop.h > 1 && (
@@ -886,93 +1004,129 @@ export default function QknowsLens({
                 {/* Stage Controls Bar */}
                 <div className="q-lens-stage-bar">
                   {cameraActive ? (
-                    <>
+                    <div className="q-lens-cam-controls">
                       <button
                         type="button"
-                        className="q-lens-primary"
+                        className="q-lens-shutter-side"
+                        title="Choose image from gallery"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <Upload size={18} />
+                      </button>
+
+                      <button
+                        type="button"
+                        className="q-lens-shutter-main q-lens-shutter-snap"
+                        aria-label="Snap and analyze"
+                        title="Snap & Analyze"
                         onClick={freezeCameraFrame}
                       >
-                        <Camera size={14} />
-                        Snap &amp; Analyze
+                        <span className="q-lens-shutter-inner">
+                          <QknowsLensIcon size={24} />
+                        </span>
                       </button>
+
                       <button
                         type="button"
-                        className={`q-lens-btn ${liveAutoTranslate ? 'q-lens-btn-active' : ''}`}
+                        className={`q-lens-stage-pill ${liveAutoTranslate ? 'q-lens-stage-pill-active' : ''}`}
                         onClick={() => {
                           setMode('translate');
                           setLiveAutoTranslate((v) => !v);
                         }}
                       >
                         <Languages size={14} />
-                        {liveAutoTranslate ? 'Live AR Translate: ON' : 'Live AR Translate'}
+                        <span>{liveAutoTranslate ? 'Live AR: ON' : 'Live AR'}</span>
                       </button>
-                      <button
-                        type="button"
-                        className="q-lens-btn"
-                        onClick={() => {
-                          const next = facingMode === 'environment' ? 'user' : 'environment';
-                          setFacingMode(next);
-                          void startCamera(next);
-                        }}
-                      >
-                        <FlipHorizontal2 size={14} />
-                        Flip
-                      </button>
-                    </>
+                    </div>
                   ) : (
-                    <>
+                    <div className="q-lens-image-controls">
                       <span className="q-lens-hint">
-                        <Crop size={13} /> Drag on image to focus a region
+                        <Crop size={13} /> Drag to crop
                       </span>
-                      {crop && (
+                      <div className="q-lens-image-btns">
+                        {crop && (
+                          <button
+                            type="button"
+                            className="q-lens-stage-pill"
+                            onClick={() => {
+                              setCrop(null);
+                              void runScan(mode, null);
+                            }}
+                          >
+                            Full
+                          </button>
+                        )}
+                        {mode === 'translate' && (
+                          <button
+                            type="button"
+                            className={`q-lens-stage-pill ${showArOverlay ? 'q-lens-stage-pill-active' : ''}`}
+                            onClick={() => setShowArOverlay((v) => !v)}
+                          >
+                            AR {showArOverlay ? 'On' : 'Off'}
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className="q-lens-btn"
-                          onClick={() => {
-                            setCrop(null);
-                            void runScan(mode, null);
-                          }}
+                          className="q-lens-stage-pill"
+                          disabled={busy}
+                          onClick={() => void runScan(mode, crop)}
                         >
-                          Full image
+                          <RefreshCw size={12} />
+                          Rescan
                         </button>
-                      )}
-                      {mode === 'translate' && (
-                        <button
-                          type="button"
-                          className={`q-lens-btn ${showArOverlay ? 'q-lens-btn-active' : ''}`}
-                          onClick={() => setShowArOverlay((v) => !v)}
-                        >
-                          AR Overlay: {showArOverlay ? 'On' : 'Off'}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="q-lens-btn"
-                        disabled={busy}
-                        onClick={() => void runScan(mode, crop)}
-                      >
-                        <RefreshCw size={13} />
-                        Rescan
-                      </button>
-                    </>
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Right: Live Results, Real-Time Translation & Action Panel */}
+          {/* Results & Tools Sheet (Right column on desktop, Google Lens expandable bottom sheet on phone/tablet) */}
           <div className="q-lens-results-col">
-            {busy && (
-              <div className="q-lens-status" role="status">
-                <Loader2 size={15} className="animate-spin" />
-                <span>{statusMsg || 'Processing with Qknows Lens…'}</span>
-              </div>
-            )}
+            {/* Mobile & Portrait Tablet Google Lens Sheet Handle */}
+            <button
+              type="button"
+              className="q-lens-sheet-handle"
+              onClick={cycleSheetState}
+              aria-label={
+                sheetState === 'peek'
+                  ? 'Expand Lens results sheet'
+                  : sheetState === 'half'
+                    ? 'Expand Lens results full screen'
+                    : 'Collapse Lens results to viewfinder'
+              }
+            >
+              <span className="q-lens-grabber" aria-hidden="true" />
+              <span className="q-lens-sheet-bar">
+                <span className="q-lens-sheet-title">
+                  <ActiveModeIcon size={14} />
+                  <strong>{activeModeMeta.label}</strong>
+                  {busy && <Loader2 size={13} className="animate-spin" />}
+                  {!busy && hasFindings && <span className="q-lens-ready-dot" />}
+                </span>
+                <span className="q-lens-sheet-action">
+                  {sheetState === 'peek'
+                    ? 'Open panel'
+                    : sheetState === 'half'
+                      ? 'Expand'
+                      : 'Viewfinder'}
+                  {sheetState === 'full' ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+                </span>
+              </span>
+            </button>
 
-            {/* Barcode / QR Banner whenever detected */}
-            {barcode && (
-              <div className="q-lens-card q-lens-qr-card">
+            <div className="q-lens-results-scroll">
+              {busy && (
+                <div className="q-lens-status" role="status">
+                  <Loader2 size={15} className="animate-spin" />
+                  <span>{statusMsg || 'Processing with Qknows Lens…'}</span>
+                </div>
+              )}
+
+              {/* Barcode / QR Banner whenever detected */}
+              {barcode && (
+                <div className="q-lens-card q-lens-qr-card">
                 <div className="q-lens-card-head">
                   <QrCode size={15} />
                   <strong>Detected {barcode.format.toUpperCase()}</strong>
@@ -1423,7 +1577,9 @@ export default function QknowsLens({
               </div>
             )}
 
-            {/* Footer CTA: Send directly to Qknows Grounded Search */}
+            </div>
+
+            {/* Pinned Footer CTA: Send directly to Qknows Grounded Search */}
             <div className="q-lens-footer-cta">
               <button
                 type="button"
@@ -1437,7 +1593,38 @@ export default function QknowsLens({
             </div>
           </div>
         </div>
+
+        {/* Google Lens-Style Bottom Mode Dock (Safe-Area Aligned on Phone, Tablet & Desktop) */}
+        <nav className="q-lens-dock" role="tablist" aria-label="Lens modes">
+          <div className="q-lens-modes">
+            {MODES.map((m) => {
+              const Icon = m.icon;
+              const active = mode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={active ? 'q-lens-mode-active' : ''}
+                  onClick={() => {
+                    setMode(m.id);
+                    if (imageUrl || cameraActive) {
+                      void runScan(m.id, crop);
+                    }
+                  }}
+                >
+                  <Icon size={15} />
+                  <span>{m.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(overlay, document.body);
 }
