@@ -640,12 +640,14 @@ export default function MessageInput({
       </div>
     </form>
     <QknowsLens
+      welcome={Boolean(welcome)}
       open={lensOpen}
       initialMode={lensMode}
       onClose={closeLens}
       onAskQknows={(prompt) => void sendMessage(prompt)}
     />
     <QknowsVoiceAssistant
+      welcome={Boolean(welcome)}
       open={voiceCallOpen}
       onClose={closeVoice}
       onSendToMainChat={(prompt) => void sendMessage(prompt)}

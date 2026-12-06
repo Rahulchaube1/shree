@@ -3,9 +3,9 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { SearchToolBack, SearchToolDialog } from './SearchToolDialog';
 import Link from 'next/link';
 import {
-  ArrowLeft,
   Camera,
   Check,
   ChevronDown,
@@ -29,7 +29,6 @@ import {
   Type,
   Upload,
   Volume2,
-  X,
 } from 'lucide-react';
 import { QknowMark } from './PerplexityLogo';
 import {
@@ -226,11 +225,13 @@ async function runBrowserOcr(
 export default function QknowsLens({
   open,
   onClose,
+  welcome,
   onAskQknows,
   initialMode = 'translate',
 }: {
   open: boolean;
   onClose: () => void;
+  welcome: boolean;
   onAskQknows: (prompt: string) => void;
   initialMode?: LensMode;
 }) {
@@ -263,6 +264,7 @@ export default function QknowsLens({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const cameraRequest = useRef(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const liveTimerRef = useRef<number | null>(null);
@@ -279,6 +281,7 @@ export default function QknowsLens({
   }, [open, initialMode]);
 
   const stopCamera = useCallback(() => {
+    cameraRequest.current++;
     setLiveAutoTranslate(false);
     if (liveTimerRef.current) {
       window.clearInterval(liveTimerRef.current);
@@ -298,9 +301,6 @@ export default function QknowsLens({
     }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
     const onPaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
       if (!items) return;
@@ -315,18 +315,18 @@ export default function QknowsLens({
         }
       }
     };
-    window.addEventListener('keydown', onKey);
     window.addEventListener('paste', onPaste);
     return () => {
+      stopCamera();
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKey);
       window.removeEventListener('paste', onPaste);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onClose, stopCamera]);
+  }, [open, stopCamera]);
 
   async function startCamera(nextFacing: 'environment' | 'user' = facingMode) {
     stopCamera();
+    const request = cameraRequest.current;
     setCameraError('');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -337,6 +337,10 @@ export default function QknowsLens({
         },
         audio: false,
       });
+      if (request !== cameraRequest.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       setImageUrl('');
       setCrop(null);
@@ -349,6 +353,7 @@ export default function QknowsLens({
         }
       });
     } catch {
+      if (request !== cameraRequest.current) return;
       setCameraError(
         'Camera permission denied or no camera available. Upload or paste (Ctrl+V) any image instead.',
       );
@@ -686,32 +691,24 @@ export default function QknowsLens({
     setSheetState((prev) => (prev === 'peek' ? 'half' : prev === 'half' ? 'full' : 'peek'));
   }
 
+  const leaveTool = () => {
+    stopCamera();
+    onClose();
+  };
+
   const overlay = (
-    <div
+    <SearchToolDialog
+      onDismiss={leaveTool}
       className="q-lens-overlay"
       data-sheet={sheetState}
       data-has-media={imageUrl || cameraActive ? 'true' : 'false'}
-      role="dialog"
-      aria-modal="true"
       aria-label="Qknows Lens — Visual Search and Real-Time Translation"
     >
       <div className="q-lens-shell">
         {/* Top Full-Screen Google Lens Bar (Qknows Brand Theme) */}
         <header className="q-lens-header">
           <div className="q-lens-brand-group">
-            <button
-              type="button"
-              className="q-lens-icon-btn"
-              aria-label="Close Qknows Lens"
-              title="Close Qknows Lens (Esc)"
-              onClick={() => {
-                stopCamera();
-                onClose();
-              }}
-            >
-              <ArrowLeft size={18} className="q-lens-mobile-only" />
-              <X size={18} className="q-lens-desktop-only" />
-            </button>
+            <SearchToolBack welcome={welcome} onClick={leaveTool} />
             <div className="q-lens-brand">
               <span className="q-lens-brand-mark">
                 <QknowMark size={22} />
@@ -1576,7 +1573,7 @@ export default function QknowsLens({
           </div>
         </nav>
       </div>
-    </div>
+    </SearchToolDialog>
   );
 
   if (typeof document === 'undefined') return null;

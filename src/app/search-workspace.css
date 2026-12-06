@@ -229,7 +229,13 @@ html.dark[data-account] {
 /* Voice and Lens share the active Qknows palette, dialog width and toolbar rhythm. */
 .q-voice-overlay,
 .q-lens-overlay {
-  width: auto;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: clip;
   align-items: center;
   justify-content: center;
   background: var(--eq-bg);
@@ -248,6 +254,7 @@ html.dark[data-account] {
 .q-voice-shell,
 .q-lens-shell {
   width: min(100%, 88rem);
+  overflow: clip;
   background: var(--eq-bg);
 }
 .q-voice-header,
@@ -640,5 +647,36 @@ html.dark :is(.q-voice-end, .q-voice-error) {
 @media (max-width: 359px) {
   .q-search-home .q-focus-bar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Keep the return action outside the independently scrollable tool panels. */
+.q-tool-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--eq-line);
+  border-radius: 0.65rem;
+  background: var(--eq-panel);
+  color: var(--eq-ink);
+  font: 600 0.86rem/1.2 var(--eq-sans);
+  white-space: nowrap;
+}
+.q-tool-back svg {
+  color: var(--q-copper);
+}
+.q-tool-back:is(:hover, :focus-visible) {
+  border-color: var(--q-copper);
+}
+@media (max-width: 600px) {
+  .q-back-destination {
+    display: none;
+  }
+  .q-tool-back {
+    padding-inline: 0.65rem;
   }
 }
