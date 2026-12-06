@@ -13,6 +13,9 @@ import Mortgage from './Mortgage';
 import Planner from './travel/Planner';
 import Discussion from '../finance/Discussion';
 import { SavedList } from './Saved';
+import { SourceLogo, VerifiedBadge } from './SourceBadge';
+import SectorIntelligence from './SectorIntelligence';
+import SectorLab from './SectorLab';
 
 function searchPath(s: Sector, m: Mode, values: Record<string, string> = {}) {
   const p = new URLSearchParams({
@@ -62,7 +65,11 @@ function SupportingPanel({ sector, mode }: { sector: Sector; mode: Mode }) {
           <ArrowRight size={18} />
         </Link>
       </div>
-      <p className="qs-publisher">{mode.source}</p>
+      <p className="qs-publisher qs-publisher-row">
+        <SourceLogo source={mode.source} size={16} />
+        <span>{mode.source}</span>
+        <VerifiedBadge source={mode.source} compact />
+      </p>
       {state.error && (
         <p className="qs-notice" role="status">
           {state.error} <button onClick={refresh}>Retry</button>
@@ -126,7 +133,11 @@ export default function Overview({ sector: s }: { sector: Sector }) {
         ) : (
           <section className="qs-lead" aria-label={m.label}>
             <div className="qs-lead-copy">
-              <div className="qs-publisher">{m.source}</div>
+              <div className="qs-publisher qs-publisher-row">
+                <SourceLogo source={m.source} size={18} />
+                <span>{m.source}</span>
+                <VerifiedBadge source={m.source} />
+              </div>
               <h2>{m.label}</h2>
               <p className="qs-lead-note">{m.note}</p>
               <Link className="qs-open" href={href}>
@@ -177,6 +188,15 @@ export default function Overview({ sector: s }: { sector: Sector }) {
           )}
           {lead ? (
             <>
+              <div className="qs-publisher-row qs-brief-source">
+                <SourceLogo url={lead.url} source={lead.source} size={18} />
+                <span>{lead.source}</span>
+                <VerifiedBadge
+                  url={lead.url}
+                  source={lead.source}
+                  checkable={!!lead.snapshot}
+                />
+              </div>
               <button
                 className="qs-brief-title"
                 type="button"
@@ -187,6 +207,16 @@ export default function Overview({ sector: s }: { sector: Sector }) {
               <div className="qs-record-time">
                 <RecordDate item={lead} />
               </div>
+              {lead.image && (
+                <img
+                  className="qs-brief-photo"
+                  src={lead.image}
+                  alt=""
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => (e.currentTarget.hidden = true)}
+                />
+              )}
               {lead.description && (
                 <p className="qs-abstract">{lead.description}</p>
               )}
@@ -243,6 +273,8 @@ export default function Overview({ sector: s }: { sector: Sector }) {
             />
           ))}
         </div>
+        <SectorLab slug={s.slug} />
+        <SectorIntelligence sector={s} />
       </div>
       <aside className="qs-rail" aria-label={s.name + ' research guide'}>
         <section>
@@ -301,7 +333,10 @@ export default function Overview({ sector: s }: { sector: Sector }) {
           <h2>Explore this sector ({s.modes.length} tools)</h2>
           {s.modes.map((tool) => (
             <Link key={tool.id} href={searchPath(s, tool)}>
-              <strong>{tool.label}</strong>
+              <div className="qs-coverage-row">
+                <SourceLogo source={tool.source} size={16} />
+                <strong>{tool.label}</strong>
+              </div>
               <span>{tool.source}</span>
             </Link>
           ))}

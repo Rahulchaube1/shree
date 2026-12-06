@@ -298,3 +298,110 @@ test('BibTeX export, Markdown summary, and mortgage loanSummary compute accurate
   assert.equal(loan.monthly.toFixed(2), '1798.65');
   assert.ok(loan.totalInterest > 340000);
 });
+
+test('all 24 sectors expose researched painSolutions, valid tool targets, benchmark authorities and verification checklists', async () => {
+  const { sectorIntelligence } =
+    await import('../src/lib/sectors/intelligence.ts');
+  for (const s of sectors) {
+    const intel = sectorIntelligence[s.slug];
+    assert.ok(intel, `missing sectorIntelligence for ${s.slug}`);
+    assert.equal(
+      intel.painSolutions.length,
+      3,
+      `${s.slug} should have 3 painSolutions`,
+    );
+    assert.ok(
+      intel.benchmarks.length >= 2,
+      `${s.slug} should have >= 2 benchmark authorities`,
+    );
+    assert.ok(
+      intel.verifyChecklist.length >= 3,
+      `${s.slug} should have >= 3 verification rules`,
+    );
+    for (const ps of intel.painSolutions) {
+      const m = s.modes.find((x) => x.id === ps.tool);
+      assert.ok(m, `${s.slug}: painSolution references missing tool ${ps.tool}`);
+      if (ps.values) {
+        readFields(m, new URLSearchParams(ps.values), now);
+      }
+    }
+    for (const b of intel.benchmarks) {
+      assert.match(b.url, /^https:\/\//);
+    }
+  }
+});
+
+test('source trust classification grants verified marks strictly to official/institutional domains and never to unverified or community sites', async () => {
+  const { classifySource, faviconUrl } =
+    await import('../src/lib/sectors/trust.ts');
+
+  const fda = classifySource('https://api.fda.gov/drug/enforcement.json', 'US FDA');
+  assert.equal(fda.tier, 'official');
+  assert.equal(fda.verified, true);
+  assert.equal(fda.badge, 'Verified official');
+
+  const sec = classifySource('https://www.sec.gov/edgar/browse/?CIK=0000320193', 'US SEC EDGAR');
+  assert.equal(sec.tier, 'official');
+  assert.equal(sec.verified, true);
+
+  const osv = classifySource('https://osv.dev/vulnerability/GHSA-1', 'OSV.dev · OpenSSF');
+  assert.equal(osv.tier, 'institutional');
+  assert.equal(osv.verified, true);
+
+  const osm = classifySource('https://www.openstreetmap.org/node/1', 'OpenStreetMap');
+  assert.equal(osm.tier, 'community');
+  assert.equal(osm.verified, false);
+
+  const unknown = classifySource('https://random-blog.example.com/post', 'Random Blog');
+  assert.equal(unknown.tier, 'community');
+  assert.equal(unknown.verified, false);
+
+  assert.match(
+    faviconUrl('fda.gov'),
+    /^https:\/\/s2\.googleusercontent\.com\/s2\/favicons\?domain=fda\.gov&sz=64$/,
+  );
+  assert.equal(faviconUrl('javascript:alert(1)'), '');
+});
+
+test('interactive domain calculators compute accurate scientific, financial, legal and engineering outputs', async () => {
+  const calc = await import('../src/lib/sectors/calculators.ts');
+
+  const health = calc.calcHealthMetrics(70, 175, 90);
+  assert.equal(health.bmi.toFixed(1), '22.9');
+  assert.equal(health.glucoseMmol.toFixed(2), '4.99');
+
+  const ai = calc.calcAiInfra(70, 4, 100, 1.5);
+  assert.equal(ai.weightsGb, 35);
+  assert.equal(ai.monthlyApiUsd, 150);
+
+  const deadline = calc.calcLegalDeadline('2026-12-04', 2, true); // Fri + 2 business days = Tue
+  assert.equal(deadline.deadline, '2026-12-08');
+
+  const real = calc.calcEconomicsReal(10000, 5, 2.5, 10);
+  assert.equal(real.realRate.toFixed(2), '2.44');
+
+  const heat = calc.calcWeatherComfort(34, 70, 10);
+  assert.equal(heat.mode, 'Heat index');
+  assert.ok(heat.feelsLikeC > 40);
+
+  const chill = calc.calcWeatherComfort(0, 60, 25);
+  assert.equal(chill.mode, 'Wind chill');
+  assert.ok(chill.feelsLikeC < -5);
+
+  const agro = calc.calcAgroIrrigation(5, 1.1, 1, 2);
+  assert.equal(agro.netIrrigationMm.toFixed(1), '4.5');
+  assert.equal(agro.cubicMetersPerDay, 90);
+
+  const iss = calc.calcOrbitalMechanics(408);
+  assert.ok(iss.orbitalSpeedKmS > 7.6 && iss.orbitalSpeedKmS < 7.75);
+  assert.ok(iss.periodMin > 92 && iss.periodMin < 93.5);
+
+  const cidr = calc.calcCidrSubnet('10.24.0.0/22');
+  assert.equal(cidr.network, '10.24.0.0');
+  assert.equal(cidr.broadcast, '10.24.3.255');
+  assert.equal(cidr.usableHosts, 1022);
+  assert.equal(calc.calcCidrSubnet('999.0.0.1/24'), null);
+
+  assert.equal(calc.calcSampleSize('95', 5, 0), 385);
+});
+

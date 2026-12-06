@@ -20,6 +20,8 @@ import SourceCheck from './SourceCheck';
 import { AirlineLogo } from './travel/Fares';
 import Discussion from '../finance/Discussion';
 import { SaveSearch } from './Saved';
+import { SourceLogo, VerifiedBadge } from './SourceBadge';
+import ResultsInsights from './ResultsInsights';
 function download(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type })),
     a = document.createElement('a');
@@ -167,9 +169,18 @@ export function Details({
   }
   return (
     <Modal title="Record details" close={close}>
-      <p className="qs-attribution">
-        <AirlineLogo airline={p.carrier} />
-        {p.source}
+      <p className="qs-attribution qs-publisher-row">
+        {p.carrier ? (
+          <AirlineLogo airline={p.carrier} />
+        ) : (
+          <SourceLogo url={p.url} source={p.source} size={18} />
+        )}
+        <span>{p.source}</span>
+        <VerifiedBadge
+          url={p.url}
+          source={p.source}
+          checkable={!!p.snapshot}
+        />
       </p>
       <h3 className="qs-modal-title">{p.title}</h3>
       {p.date && (
@@ -471,6 +482,7 @@ export default function Records({
           available under Saved records.
         </p>
       )}
+      <ResultsInsights items={items} onSelect={(p) => show(p)} />
       <div className="qs-refine">
         <label>
           Filter these records
@@ -522,8 +534,18 @@ export default function Records({
           <li key={p.id} className="qs-record">
             <article>
               <div className="qs-record-top">
-                <AirlineLogo airline={p.carrier} />
+                {p.carrier ? (
+                  <AirlineLogo airline={p.carrier} />
+                ) : (
+                  <SourceLogo url={p.url} source={p.source} size={17} />
+                )}
                 <span className="qs-attribution">{p.source}</span>
+                <VerifiedBadge
+                  url={p.url}
+                  source={p.source}
+                  compact
+                  checkable={!!p.snapshot}
+                />
                 {p.status === 'in-play' && (
                   <span className="qs-inplay">In play</span>
                 )}

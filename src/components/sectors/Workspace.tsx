@@ -24,6 +24,7 @@ import DestinationTime from './travel/DestinationTime';
 import FlightResults from './travel/FlightResults';
 import ExploreFlights from './travel/ExploreFlights';
 import { fareKeys } from '@/lib/sectors/travel/compare';
+import { SourceLogo, VerifiedBadge } from './SourceBadge';
 const TravelMap = dynamic(() => import('./travel/TravelMap'), { ssr: false });
 
 function Form({
@@ -336,8 +337,10 @@ function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
         aria-label={mode.label + ' results'}
       >
         <div className="qs-line qs-source-line">
-          <div>
+          <div className="qs-publisher-row">
+            <SourceLogo source={mode.source} size={18} />
             <strong>{mode.source}</strong>
+            <VerifiedBadge source={mode.source} />
             {typeof stamp === 'number' && Number.isFinite(stamp) && (
               <span>
                 Checked{' '}
