@@ -265,6 +265,20 @@ export default function Overview({ sector: s }: { sector: Sector }) {
               <ArrowRight size={15} />
             </Link>
           ))}
+          {(guide.deepShortcuts || []).map((q) => {
+            const target = s.modes.find((x) => x.id === q.tool);
+            if (!target) return null;
+            return (
+              <Link
+                className="qs-shortcut"
+                key={q.tool + q.label}
+                href={searchPath(s, target, q.values)}
+              >
+                {q.label}
+                <ArrowRight size={15} />
+              </Link>
+            );
+          })}
           {guide.companions.map((id) => {
             const tool = s.modes.find((x) => x.id === id)!;
             return (
@@ -284,7 +298,7 @@ export default function Overview({ sector: s }: { sector: Sector }) {
         )}
         <SavedList sector={s.slug} />
         <section className="qs-coverage">
-          <h2>Explore this sector</h2>
+          <h2>Explore this sector ({s.modes.length} tools)</h2>
           {s.modes.map((tool) => (
             <Link key={tool.id} href={searchPath(s, tool)}>
               <strong>{tool.label}</strong>

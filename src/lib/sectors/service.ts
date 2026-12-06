@@ -20,10 +20,12 @@ import { groundTickets, railJourneys } from './travel/ground';
 import { stationBoard } from './travel/boards';
 import { placeMap, roadTraffic } from './travel/maps';
 import { travelStories } from './travel/stories';
+import { deepTools } from './deep-tools';
 const newSources = {
   ...publisherFeeds,
   ...publicRecords,
   ...indicators,
+  ...deepTools,
   'trip-essentials': essentials,
   'fare-calendar': fareCalendar,
   'airport-board': airportBoard,
@@ -65,6 +67,7 @@ const checkable = new Set([
   'books',
   'medicines',
   'conditions',
+  'edu-spending',
 ]);
 export async function verify(
   m: Mode,

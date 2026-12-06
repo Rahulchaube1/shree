@@ -1221,3 +1221,83 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   }
 }
+
+.qs-sector-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.qs-sector-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.qs-tool-count {
+  font-size: 0.75rem;
+  color: var(--qs-accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.qs-tool-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-inline: 2px;
+}
+.qs-tool-pills a {
+  font-size: 0.78rem;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--qs-line);
+  background: var(--qs-wash);
+  color: var(--qs-ink);
+  text-decoration: none;
+}
+.qs-tool-pills a:hover {
+  border-color: var(--qs-accent);
+  color: var(--qs-accent);
+}
+.qs-series-area {
+  fill: var(--qs-accent);
+  opacity: 0.1;
+}
+.qs-mortgage-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 14px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--qs-line);
+  border-radius: 10px;
+  background: var(--qs-wash);
+}
+.qs-mortgage-stats dt {
+  font-size: 0.78rem;
+  color: var(--qs-muted);
+}
+.qs-mortgage-stats dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+.qs-compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0;
+}
+.qs-compare-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--qs-muted);
+  cursor: pointer;
+}
+.qs-diff-row td {
+  background: color-mix(in srgb, var(--qs-accent) 10%, transparent);
+}
+

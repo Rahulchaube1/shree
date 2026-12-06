@@ -430,7 +430,14 @@ function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
           <Chart
             key={'chart:' + endpoint}
             series={data.series}
-            forecast={['air-quality', 'forecast'].includes(mode.id)}
+            forecast={[
+              'air-quality',
+              'forecast',
+              'uv-extremes',
+              'marine-forecast',
+              'agro-weather',
+              'carbon-intensity',
+            ].includes(mode.id)}
           />
         )}
         {mode.id === 'mortgages' && (

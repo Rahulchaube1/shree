@@ -18,3 +18,21 @@ export function monthlyPayment(
     ? principal / months
     : (principal * rate) / -Math.expm1(-months * Math.log1p(rate));
 }
+
+export function loanSummary(
+  principal: number,
+  annualRate: number,
+  years: number,
+) {
+  const monthly = monthlyPayment(principal, annualRate, years);
+  if (monthly === null) return null;
+  const months = years * 12;
+  const totalPaid = monthly * months;
+  const totalInterest = Math.max(0, totalPaid - principal);
+  return {
+    monthly,
+    totalPaid,
+    totalInterest,
+    interestRatio: principal > 0 ? (totalInterest / principal) * 100 : 0,
+  };
+}

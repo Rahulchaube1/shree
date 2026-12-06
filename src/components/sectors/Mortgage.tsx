@@ -1,6 +1,14 @@
 'use client';
 import { useState } from 'react';
-import { monthlyPayment } from '@/lib/sectors/mortgage';
+import { loanSummary } from '@/lib/sectors/mortgage';
+
+const usd = (n: number, digits = 0) =>
+  n.toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: digits,
+  });
+
 export default function Mortgage({
   benchmark,
   years = 30,
@@ -8,26 +16,49 @@ export default function Mortgage({
   benchmark?: number;
   years?: number;
 }) {
-  const [amount, setAmount] = useState('250000'),
+  const [price, setPrice] = useState('350000'),
+    [downPct, setDownPct] = useState('20'),
     [rate, setRate] = useState<string | null>(null),
     [chosenTerm, setTerm] = useState<string | null>(null);
   const term = chosenTerm ?? String(years);
-  const shown = rate ?? (benchmark === undefined ? '' : String(benchmark)),
-    payment =
-      shown.trim() && term.trim()
-        ? monthlyPayment(Number(amount), Number(shown), Number(term))
-        : null;
+  const shown = rate ?? (benchmark === undefined ? '' : String(benchmark));
+  const homePrice = Number(price);
+  const downRatio = Math.max(0, Math.min(95, Number(downPct) || 0)) / 100;
+  const principal = Number.isFinite(homePrice)
+    ? Math.max(0, homePrice * (1 - downRatio))
+    : NaN;
+  const summary =
+    shown.trim() && term.trim()
+      ? loanSummary(principal, Number(shown), Number(term))
+      : null;
+  const altTerm = Number(term) === 15 ? 30 : 15;
+  const altSummary =
+    shown.trim() && summary
+      ? loanSummary(principal, Number(shown), altTerm)
+      : null;
+
   return (
     <section className="qs-estimator">
-      <h3>Mortgage payment estimate</h3>
+      <h3>Mortgage & amortization estimate</h3>
       <div className="qs-query">
         <label>
-          Loan amount (USD)
+          Home price (USD)
           <input
             type="number"
             min="1"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+        </label>
+        <label>
+          Down payment (%)
+          <input
+            type="number"
+            min="0"
+            max="95"
+            step="1"
+            value={downPct}
+            onChange={(e) => setDownPct(e.target.value)}
           />
         </label>
         <label>
@@ -53,17 +84,40 @@ export default function Mortgage({
         </label>
       </div>
       <output aria-live="polite">
-        {typeof payment === 'number'
-          ? payment.toLocaleString('en-US', {
-              style: 'currency',
-              currency: 'USD',
-              maximumFractionDigits: 2,
-            }) + ' / month'
-          : 'Enter an amount, rate and term.'}
+        {summary
+          ? `${usd(summary.monthly, 2)} / month`
+          : 'Enter a price, rate and term.'}
       </output>
+      {summary && (
+        <dl className="qs-mortgage-stats">
+          <div>
+            <dt>Loan principal</dt>
+            <dd>{usd(principal)}</dd>
+          </div>
+          <div>
+            <dt>Total interest</dt>
+            <dd>{usd(summary.totalInterest)}</dd>
+          </div>
+          <div>
+            <dt>Total paid ({term}y)</dt>
+            <dd>{usd(summary.totalPaid)}</dd>
+          </div>
+          {altSummary && (
+            <div>
+              <dt>{altTerm}-year comparison</dt>
+              <dd>
+                {usd(altSummary.monthly, 2)}/mo ·{' '}
+                {altSummary.totalInterest < summary.totalInterest
+                  ? `saves ${usd(summary.totalInterest - altSummary.totalInterest)} interest`
+                  : `+${usd(altSummary.totalInterest - summary.totalInterest)} interest`}
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
       <p>
-        Monthly principal and interest on a fixed-rate loan. Taxes, insurance
-        and fees are additional.
+        Monthly principal and interest on a fixed-rate loan. Property taxes,
+        homeowners insurance, HOA and PMI are additional.
       </p>
       {rate !== null && benchmark !== undefined && (
         <button className="qs-action" onClick={() => setRate(null)}>

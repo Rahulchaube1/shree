@@ -18,6 +18,10 @@ const benchmarks: Record<string, [string, string, string]> = {
   PMAIZMTUSDM: ['Global maize price', 'USD per metric tonne', 'IMF via FRED'],
   PWHEAMTUSDM: ['Global wheat price', 'USD per metric tonne', 'IMF via FRED'],
   PSOYBUSDM: ['Global soybean price', 'USD per metric tonne', 'IMF via FRED'],
+  PRICENPQUSDM: ['Global rice price (Thai 5%)', 'USD per metric tonne', 'IMF via FRED'],
+  PCOFFOTMUSDM: ['Global Arabica coffee price', 'US cents per pound', 'IMF via FRED'],
+  PSUGAISAUSDM: ['Global sugar price (ISA)', 'US cents per pound', 'IMF via FRED'],
+  PCOCOUSDM: ['Global cocoa price', 'USD per metric tonne', 'IMF via FRED'],
   GASREGW: [
     'US regular gasoline retail price',
     'USD per gallon',

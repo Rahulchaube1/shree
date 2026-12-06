@@ -7,6 +7,8 @@ import {
   MessageSquareText,
 } from '@/components/brand/Icons';
 import {
+  bibtexText,
+  recordMarkdown,
   recordQuestion,
   citationText,
   csv,
@@ -136,6 +138,7 @@ export function Details({
   endpoint?: string;
   allowCheck?: boolean;
 }) {
+  const [copied, setCopied] = useState(false);
   const path = endpoint?.replace(/^\/api/, '');
   const sector = path?.split('?')[0].split('/').at(-1);
   let tracker = '';
@@ -257,20 +260,50 @@ export function Details({
           <MessageSquareText size={17} />
           Ask Qknows
         </a>
-        {p.citation && (
-          <button
-            className="qs-action"
-            onClick={() =>
-              download(
-                p.id + '.ris',
-                citationText(p),
-                'application/x-research-info-systems',
-              )
+        <button
+          type="button"
+          className="qs-action"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(recordMarkdown(p));
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            } catch {
+              // ignore clipboard denial
             }
-          >
-            <Download size={16} />
-            Export citation
-          </button>
+          }}
+        >
+          {copied ? 'Copied Markdown' : 'Copy Markdown'}
+        </button>
+        {p.citation && (
+          <>
+            <button
+              className="qs-action"
+              onClick={() =>
+                download(
+                  p.id + '.ris',
+                  citationText(p),
+                  'application/x-research-info-systems',
+                )
+              }
+            >
+              <Download size={16} />
+              Export RIS
+            </button>
+            <button
+              className="qs-action"
+              onClick={() =>
+                download(
+                  p.id + '.bib',
+                  bibtexText(p),
+                  'application/x-bibtex;charset=utf-8',
+                )
+              }
+            >
+              <Download size={16} />
+              Export BibTeX
+            </button>
+          </>
         )}
       </div>
       {sector === 'travel' && endpoint?.includes('tool=travel-stories') && (
@@ -295,11 +328,53 @@ function Comparison({
   items: RecordItem[];
   close: () => void;
 }) {
+  const [diffOnly, setDiffOnly] = useState(false);
   const labels = [
     ...new Set(items.flatMap((p) => p.facts.map((f) => f.label))),
   ];
+  const allRows = ['Source', 'Source date', ...labels].map((label) => {
+    const values = items.map(
+      (p) =>
+        (label === 'Source'
+          ? p.source
+          : label === 'Source date'
+            ? p.date
+            : p.facts.find((f) => f.label === label)?.value) || '—',
+    );
+    const differs = new Set(values).size > 1;
+    return { label, values, differs };
+  });
+  const rows = diffOnly ? allRows.filter((r) => r.differs) : allRows;
   return (
     <Modal title="Compare records" close={close}>
+      <div className="qs-compare-bar">
+        <label className="qs-compare-toggle">
+          <input
+            type="checkbox"
+            checked={diffOnly}
+            onChange={(e) => setDiffOnly(e.target.checked)}
+          />
+          Only show differences
+        </label>
+        <button
+          type="button"
+          className="qs-action"
+          onClick={() =>
+            download(
+              'sector-comparison.csv',
+              csv([
+                ['Field', ...items.map((p) => p.title)],
+                ['URL', ...items.map((p) => p.url)],
+                ...allRows.map((r) => [r.label, ...r.values]),
+              ]),
+              'text/csv;charset=utf-8',
+            )
+          }
+        >
+          <Download size={16} />
+          Export comparison CSV
+        </button>
+      </div>
       <div className="qs-table-scroll">
         <table>
           <thead>
@@ -315,17 +390,11 @@ function Comparison({
             </tr>
           </thead>
           <tbody>
-            {['Source', 'Source date', ...labels].map((l) => (
-              <tr key={l}>
-                <th>{l}</th>
-                {items.map((p) => (
-                  <td key={p.id}>
-                    {(l === 'Source'
-                      ? p.source
-                      : l === 'Source date'
-                        ? p.date
-                        : p.facts.find((f) => f.label === l)?.value) || '—'}
-                  </td>
+            {rows.map((r) => (
+              <tr key={r.label} className={r.differs ? 'qs-diff-row' : ''}>
+                <th>{r.label}</th>
+                {r.values.map((val, idx) => (
+                  <td key={items[idx].id}>{val}</td>
                 ))}
               </tr>
             ))}
@@ -388,7 +457,12 @@ export default function Records({
         .includes(term),
   );
   if (order === 'title') shown.sort((a, b) => a.title.localeCompare(b.title));
+  else if (order === 'date-desc')
+    shown.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  else if (order === 'date-asc')
+    shown.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
   const chosen = selected.map((x) => x.id);
+  const hasDates = items.some((p) => p.date);
   return (
     <>
       {recordId && !linked && (
@@ -414,6 +488,8 @@ export default function Records({
           Order
           <select value={order} onChange={(e) => setOrder(e.target.value)}>
             <option value="source">Publisher order</option>
+            {hasDates && <option value="date-desc">Newest date first</option>}
+            {hasDates && <option value="date-asc">Oldest date first</option>}
             <option value="title">Title A–Z</option>
           </select>
         </label>
@@ -430,7 +506,7 @@ export default function Records({
           onClick={() => compare(true)}
         >
           <Compare size={17} />
-          Compare{selected.length > 0 ? ' (' + selected.length + '/3)' : ''}
+          Compare{selected.length > 0 ? ' (' + selected.length + '/4)' : ''}
         </button>
       </div>
       {!shown.length && (
@@ -496,7 +572,7 @@ export default function Records({
                   <input
                     type="checkbox"
                     checked={chosen.includes(p.id)}
-                    disabled={!chosen.includes(p.id) && selected.length === 3}
+                    disabled={!chosen.includes(p.id) && selected.length === 4}
                     aria-label={'Compare ' + p.title}
                     onChange={(e) =>
                       set(

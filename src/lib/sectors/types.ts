@@ -145,6 +145,44 @@ export function citationText(r: RecordItem) {
   );
 }
 
+export function bibtexText(r: RecordItem) {
+  const c = r.citation;
+  if (!c) return '';
+  const lead = (c.authors[0] || 'work')
+    .split(/[,\s]+/)[0]
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toLowerCase();
+  const key = (lead || 'ref') + (c.year || '') + '_' + r.id.slice(0, 6);
+  const esc = (s: string) => s.replace(/[{}]/g, '');
+  return (
+    [
+      `@article{${key},`,
+      `  title = {${esc(r.title)}},`,
+      c.authors.length ? `  author = {${esc(c.authors.join(' and '))}},` : '',
+      c.year ? `  year = {${esc(c.year)}},` : '',
+      c.journal ? `  journal = {${esc(c.journal)}},` : '',
+      c.doi ? `  doi = {${esc(c.doi)}},` : '',
+      `  url = {${r.url}}`,
+      '}',
+    ]
+      .filter(Boolean)
+      .join('\n') + '\n'
+  );
+}
+
+export function recordMarkdown(p: RecordItem) {
+  const lines = [
+    `### ${p.title}`,
+    `**Source:** ${p.source}${p.date ? ` · ${p.dateLabel || 'Date'}: ${p.date}` : ''}`,
+    `**URL:** ${p.url}`,
+  ];
+  if (p.description) lines.push('', p.description);
+  if (p.facts.length) {
+    lines.push('', ...p.facts.map((f) => `- **${f.label}:** ${f.value}`));
+  }
+  return lines.join('\n');
+}
+
 export function recordQuestion(p: RecordItem) {
   const context = [
     p.title,

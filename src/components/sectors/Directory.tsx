@@ -8,12 +8,17 @@ import { SavedList } from './Saved';
 export default function Directory() {
   const [query, setQuery] = useState(''),
     [group, setGroup] = useState('All sectors');
-  const terms = query.trim().toLowerCase().split(/\s+/);
+  const totalTools = sectors.reduce((sum, s) => sum + s.modes.length, 0);
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = sectors.filter(
     (s) =>
       (group === 'All sectors' || s.group === group) &&
       terms.every((t) =>
-        [s.name, s.summary, ...s.modes.map((m) => m.label + ' ' + m.source)]
+        [
+          s.name,
+          s.summary,
+          ...s.modes.map((m) => m.label + ' ' + m.source + ' ' + m.note),
+        ]
           .join(' ')
           .toLowerCase()
           .includes(t),
@@ -26,8 +31,10 @@ export default function Directory() {
           <p className="qs-kicker">Qknows</p>
           <h1>Sectors</h1>
           <p>
-            Find the right source for your question. Explore publications, live
-            observations and public records across 24 sectors.
+            Find the right source for your question. Explore {totalTools} live,
+            source-backed tools across {sectors.length} sectors — from SEC XBRL
+            filings and CISA CVEs to arXiv preprints, crash ratings and grid
+            carbon intensity.
           </p>
         </div>
         <img
@@ -43,7 +50,7 @@ export default function Directory() {
           <input
             type="search"
             aria-label="Find a sector or source"
-            placeholder="Find a sector, topic or source"
+            placeholder="Find a sector, tool or source (e.g. CVE, VIN, arXiv, XBRL, flood)"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -65,31 +72,61 @@ export default function Directory() {
             <section key={g} className="qs-dir-group">
               <h2>{g}</h2>
               <div className="qs-dir-grid">
-                {found.map((s) => (
-                  <Link
-                    key={s.slug}
-                    href={'/sectors/' + s.slug}
-                    prefetch={false}
-                    className="qs-sector-link"
-                  >
-                    <img
-                      src={'/brand/qknows/sectors/' + s.slug + '-icon.webp'}
-                      width="36"
-                      height="36"
-                      alt=""
-                    />
-                    <div>
-                      <h3>{s.name}</h3>
-                      <p>
-                        {s.modes
-                          .map((m) => m.label)
-                          .slice(0, 3)
-                          .join(' · ')}
-                      </p>
+                {found.map((s) => {
+                  const matchingModes = terms.length
+                    ? s.modes.filter((m) =>
+                        terms.some((t) =>
+                          (m.label + ' ' + m.source + ' ' + m.note)
+                            .toLowerCase()
+                            .includes(t),
+                        ),
+                      )
+                    : [];
+                  return (
+                    <div key={s.slug} className="qs-sector-card">
+                      <Link
+                        href={'/sectors/' + s.slug}
+                        prefetch={false}
+                        className="qs-sector-link"
+                      >
+                        <img
+                          src={'/brand/qknows/sectors/' + s.slug + '-icon.webp'}
+                          width="36"
+                          height="36"
+                          alt=""
+                        />
+                        <div>
+                          <div className="qs-sector-title-row">
+                            <h3>{s.name}</h3>
+                            <span className="qs-tool-count">
+                              {s.modes.length} tools
+                            </span>
+                          </div>
+                          <p>
+                            {s.modes
+                              .map((m) => m.label)
+                              .slice(0, 4)
+                              .join(' · ')}
+                          </p>
+                        </div>
+                        <ArrowRight size={15} />
+                      </Link>
+                      {matchingModes.length > 0 && (
+                        <div className="qs-tool-pills">
+                          {matchingModes.slice(0, 3).map((m) => (
+                            <Link
+                              key={m.id}
+                              href={'/sectors/' + s.slug + '?tool=' + m.id}
+                              prefetch={false}
+                            >
+                              {m.label} ↗
+                            </Link>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    <ArrowRight size={15} />
-                  </Link>
-                ))}
+                  );
+                })}
               </div>
             </section>
           )

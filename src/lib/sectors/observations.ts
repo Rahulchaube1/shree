@@ -34,6 +34,7 @@ const units: Record<string, string> = {
   'NY.GDP.PCAP.CD': 'current US$ per person',
   'AG.YLD.CREL.KG': 'kg per hectare',
   'AG.PRD.CREL.MT': 'metric tonnes',
+  'SE.PRM.ENRL.TC.ZS': 'pupils per teacher',
 };
 const bank: Lookup = async ({ country, indicator }) => {
   const url =
@@ -115,6 +116,7 @@ export const observationsDesk: Record<string, Lookup> = {
   forests: bank,
   yields: bank,
   renewables: bank,
+  'edu-spending': bank,
   agprices: commodities,
   oil: commodities,
   async rates({ base }) {

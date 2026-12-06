@@ -194,13 +194,67 @@ const prices = (id: string, label: string, choices: Record<string, string>) =>
     'Exchange-traded futures with the publication time and contract unit. Exchange delays can apply.',
     120,
   );
+const fredPeriod = select(
+  'period',
+  'History',
+  { '1': '1 year', '5': '5 years', '10': '10 years' },
+  '5',
+);
+const arxivMode = (term: string, defaultCat = 'all') =>
+  mode(
+    'preprints',
+    'arXiv preprints',
+    'arXiv',
+    [
+      q(term, 'Topic, author or title'),
+      select(
+        'category',
+        'Subject area',
+        {
+          all: 'All fields',
+          'cs.AI': 'Computer Science · AI',
+          'cs.LG': 'Machine Learning',
+          'astro-ph': 'Astrophysics',
+          'quant-ph': 'Quantum Physics',
+          math: 'Mathematics',
+          'q-bio': 'Quantitative Biology',
+          'q-fin': 'Quantitative Finance',
+          'stat.ML': 'Statistics · ML',
+        },
+        defaultCat,
+      ),
+      select('sort', 'Order', {
+        recent: 'Newest submissions',
+        relevance: 'Relevance',
+      }),
+    ],
+    'Open-access scientific preprints with abstracts, categories, citation export and direct PDF links.',
+    300,
+  );
+const deviceRecallsMode = (label = 'Medical device recalls') =>
+  mode(
+    'device-recalls',
+    label,
+    'US FDA',
+    [
+      select('risk', 'Classification', {
+        all: 'All classes',
+        'Class I': 'Class I',
+        'Class II': 'Class II',
+        'Class III': 'Class III',
+      }),
+      q('', 'Device, model or firm'),
+    ],
+    'FDA medical and health device enforcement reports with classification, firm, distribution and reason.',
+    300,
+  );
 export const sectors: Sector[] = [
   desk(
     'health',
     'Health',
     'People & public life',
     'ShieldCheck',
-    'Look up health conditions, medicine labels, and registered medical studies.',
+    'Look up health conditions, medicine labels, adverse event signals, device recalls and registered medical studies.',
     [
       mode(
         'conditions',
@@ -216,6 +270,15 @@ export const sectors: Sector[] = [
         [q('ibuprofen', 'Generic or brand name')],
         'US drug labels supplied by manufacturers to FDA. Open the full label for its complete contents.',
       ),
+      mode(
+        'adverse-events',
+        'Adverse event signals',
+        'US FDA FAERS',
+        [q('ibuprofen', 'Generic or brand medicine')],
+        'Most frequently reported MedDRA adverse reactions submitted to the FDA Adverse Event Reporting System.',
+        300,
+      ),
+      deviceRecallsMode(),
       mode(
         'trials',
         'Medical studies',
@@ -237,7 +300,7 @@ export const sectors: Sector[] = [
     'Technology',
     'Science & technology',
     'BrainCog',
-    'Explore AI models, software releases and hardware you can look up by product.',
+    'Explore AI models and datasets, actively exploited vulnerabilities, software releases and hardware.',
     [
       mode(
         'models',
@@ -245,6 +308,35 @@ export const sectors: Sector[] = [
         'Hugging Face',
         [q('whisper', 'Model or organisation')],
         'Public model cards with publisher tags and download counts.',
+      ),
+      mode(
+        'ai-datasets',
+        'AI datasets',
+        'Hugging Face',
+        [
+          q('medical', 'Dataset or benchmark'),
+          select('sort', 'Sort by', {
+            downloads: 'Most downloaded',
+            likes: 'Most liked',
+            lastModified: 'Recently updated',
+          }),
+        ],
+        'Public training and evaluation datasets with download counts, tasks, languages and licence tags.',
+        300,
+      ),
+      mode(
+        'known-exploits',
+        'Known exploited CVEs',
+        'US CISA KEV',
+        [
+          select('ransomware', 'Ransomware campaign', {
+            all: 'All exploited CVEs',
+            known: 'Known ransomware use',
+          }),
+          q('', 'Vendor, product or CVE ID'),
+        ],
+        'Authoritative CISA catalogue of vulnerabilities under active exploitation, with required actions and due dates.',
+        300,
       ),
       mode(
         'software',
@@ -262,7 +354,7 @@ export const sectors: Sector[] = [
     'Science',
     'Science & technology',
     'Atom',
-    'Read scientific publications and inspect observations behind current discoveries.',
+    'Read scientific publications, arXiv preprints and live observations behind current discoveries.',
     [
       mode(
         'quakes',
@@ -278,6 +370,7 @@ export const sectors: Sector[] = [
         'USGS event times, magnitudes and depths. Preliminary measurements can be revised.',
         60,
       ),
+      arxivMode('quantum'),
       research('astronomy'),
       releases('scientific discovery'),
     ],
@@ -287,7 +380,7 @@ export const sectors: Sector[] = [
     'Education',
     'People & public life',
     'GraduationCap',
-    'Find courses, universities and scholarship guidance from education providers and registries.',
+    'Find courses, universities, scholarship guidance and international education spending indicators.',
     [
       mode(
         'courses',
@@ -303,6 +396,12 @@ export const sectors: Sector[] = [
         [q('Delhi', 'Institution or location')],
         'Education organisations with their ROR identifiers, locations and official websites.',
       ),
+      wb('edu-spending', 'Education & R&D spending', {
+        'SE.XPD.TOTL.GD.ZS': 'Government education spend · % of GDP',
+        'SE.XPD.TOTL.GB.ZS': 'Education share of govt expenditure · %',
+        'GB.XPD.RSDV.GD.ZS': 'Research & development spend · % of GDP',
+        'SE.PRM.ENRL.TC.ZS': 'Primary pupil–teacher ratio',
+      }),
       gov('scholarships', 'Scholarships', 'scholarship'),
     ],
   ),
@@ -311,7 +410,7 @@ export const sectors: Sector[] = [
     'Legal',
     'People & public life',
     'Landmark',
-    'Read legal texts and court decisions with their jurisdiction and original citation.',
+    'Read legal texts, executive orders, statutory instruments and court decisions with original citations.',
     [
       mode(
         'regulations',
@@ -319,6 +418,35 @@ export const sectors: Sector[] = [
         'US eCFR',
         [q('privacy', 'Regulatory text')],
         'Search the current US Code of Federal Regulations by section and subject.',
+      ),
+      mode(
+        'executive-orders',
+        'Executive orders',
+        'US Federal Register',
+        [
+          select('kind', 'Presidential document', {
+            executive_order: 'Executive orders',
+            proclamation: 'Proclamations',
+            determination: 'Presidential determinations',
+          }),
+          q('', 'Subject or agency'),
+        ],
+        'Published US presidential executive orders and proclamations with signing dates, citations and official PDFs.',
+        300,
+      ),
+      mode(
+        'uk-legislation',
+        'UK acts & SIs',
+        'legislation.gov.uk',
+        [
+          select('type', 'Legislation series', {
+            uksi: 'UK Statutory Instruments',
+            ukpga: 'UK Public General Acts',
+          }),
+          q('', 'Title or topic'),
+        ],
+        'Newly published UK Public General Acts and Statutory Instruments from The National Archives.',
+        300,
       ),
       mode(
         'statutes',
@@ -365,8 +493,25 @@ export const sectors: Sector[] = [
     'Business',
     'Markets & industry',
     'Portfolio',
-    'Research registered entities, startup cohorts and published funding opportunities.',
+    'Research registered entities, audited SEC XBRL financials, startup cohorts and published funding opportunities.',
     [
+      mode(
+        'company-financials',
+        'Audited financials (XBRL)',
+        'US SEC EDGAR XBRL',
+        [
+          field('ticker', 'US stock ticker', 'AAPL', true),
+          select('metric', 'Financial line item', {
+            revenue: 'Annual revenue',
+            net_income: 'Annual net income',
+            assets: 'Total assets',
+            cash: 'Cash & cash equivalents',
+            eps: 'Diluted EPS',
+          }),
+        ],
+        'Chart multi-year audited annual 10-K / 20-F line items directly from US SEC EDGAR XBRL company facts for any public ticker.',
+        300,
+      ),
       mode(
         'entities',
         'Company register',
@@ -406,7 +551,7 @@ export const sectors: Sector[] = [
     'Economics',
     'Markets & industry',
     'Economy',
-    'Compare growth, inflation and labour indicators across countries and reporting years.',
+    'Compare growth, central bank rates, yield curves, currency history and labour indicators across reporting periods.',
     [
       wb('macro', 'Economic indicators', {
         'NY.GDP.MKTP.CD': 'GDP · current US dollars',
@@ -415,6 +560,77 @@ export const sectors: Sector[] = [
         'SL.UEM.TOTL.ZS': 'Unemployment · %',
         'NY.GDP.PCAP.CD': 'GDP per person · current US dollars',
       }),
+      mode(
+        'macro-benchmarks',
+        'Policy rates & yield curve',
+        'Federal Reserve / BLS via FRED',
+        [
+          select('series', 'Macro benchmark', {
+            FEDFUNDS: 'Federal Funds Effective Rate (%)',
+            DGS10: '10-Year US Treasury Yield (%)',
+            T10Y2Y: '10Y–2Y Treasury Yield Spread',
+            CPIAUCSL: 'US Consumer Price Index (CPI)',
+            PCEPI: 'PCE Inflation Price Index',
+            UNRATE: 'US Unemployment Rate (%)',
+          }),
+          fredPeriod,
+        ],
+        'Track policy interest rates, bond yield spreads, inflation indices and unemployment over 1 to 10 years.',
+        300,
+      ),
+      mode(
+        'fx-history',
+        'Currency history',
+        'Frankfurter · ECB',
+        [
+          select('base', 'Base currency', {
+            USD: 'US dollar (USD)',
+            EUR: 'Euro (EUR)',
+            GBP: 'British pound (GBP)',
+            INR: 'Indian rupee (INR)',
+            JPY: 'Japanese yen (JPY)',
+          }),
+          select(
+            'target',
+            'Quote currency',
+            {
+              INR: 'Indian rupee (INR)',
+              EUR: 'Euro (EUR)',
+              GBP: 'British pound (GBP)',
+              JPY: 'Japanese yen (JPY)',
+              USD: 'US dollar (USD)',
+              CHF: 'Swiss franc (CHF)',
+              CAD: 'Canadian dollar (CAD)',
+              AUD: 'Australian dollar (AUD)',
+            },
+            'EUR',
+          ),
+          select(
+            'days',
+            'History window',
+            { '30': '30 days', '90': '90 days', '365': '1 year' },
+            '90',
+          ),
+        ],
+        'Historical daily European Central Bank reference exchange rates with interactive trend chart.',
+        300,
+      ),
+      mode(
+        'treasury-rates',
+        'US Treasury rates',
+        'US Treasury Fiscal Data',
+        [
+          select('security', 'Security type', {
+            'Treasury Bills': 'Treasury Bills',
+            'Treasury Notes': 'Treasury Notes',
+            'Treasury Bonds': 'Treasury Bonds',
+            'Treasury Inflation-Protected Securities (TIPS)': 'TIPS',
+            all: 'All securities',
+          }),
+        ],
+        'Monthly average interest rates on US Treasury marketable and non-marketable securities.',
+        300,
+      ),
       mode(
         'rates',
         'Exchange rates',
@@ -439,7 +655,7 @@ export const sectors: Sector[] = [
     'News',
     'People & public life',
     'News',
-    'Track current headlines, compare reporting, and open the original investigations.',
+    'Track current headlines, international wires, global disaster alerts and original fact-check investigations.',
     [
       mode(
         'headlines',
@@ -468,6 +684,37 @@ export const sectors: Sector[] = [
         90,
       ),
       mode(
+        'global-wires',
+        'Global news wires',
+        'NPR · Al Jazeera · Deutsche Welle',
+        [
+          select('publisher', 'Newsroom wire', {
+            npr: 'NPR News',
+            aljazeera: 'Al Jazeera',
+            dw: 'Deutsche Welle',
+          }),
+          q('', 'Filter dispatches'),
+        ],
+        'Live international newsroom dispatches directly from each broadcaster’s published RSS feed.',
+        90,
+      ),
+      mode(
+        'disaster-alerts',
+        'Global disaster alerts',
+        'GDACS · UN/EC',
+        [
+          select('level', 'Alert level', {
+            all: 'All alert levels',
+            red: 'Red alerts',
+            orange: 'Orange alerts',
+            green: 'Green alerts',
+          }),
+          q('', 'Country or hazard'),
+        ],
+        'Real-time UN and European Commission Global Disaster Alert and Coordination System bulletins.',
+        120,
+      ),
+      mode(
         'checks',
         'Fact checks',
         'Qknows Discover',
@@ -490,7 +737,7 @@ export const sectors: Sector[] = [
     'Travel',
     'Places & daily life',
     'Globe',
-    'Compare fares, follow departures and find your way around a destination.',
+    'Compare fares, follow departures, check public holidays and find your way around a destination.',
     [
       mode(
         'destinations',
@@ -523,6 +770,28 @@ export const sectors: Sector[] = [
         ],
         'Check arrival airports, local time, languages, money and the next three days of weather.',
         300,
+      ),
+      mode(
+        'public-holidays',
+        'Public holidays',
+        'Nager.Date',
+        [
+          {
+            key: 'country',
+            label: 'Destination country (ISO code)',
+            initial: 'US',
+            kind: 'country',
+            required: true,
+          },
+          {
+            key: 'year',
+            label: 'Calendar year',
+            initial: '2026',
+            kind: 'year',
+            required: true,
+          },
+        ],
+        'Check official national and regional public holidays before booking flights, banks or local travel.',
       ),
       mode(
         'explore',
@@ -787,9 +1056,28 @@ export const sectors: Sector[] = [
     'Shopping',
     'Places & daily life',
     'Compare',
-    'Search retailer catalogues, inspect variants, and compare published prices.',
+    'Search retailer catalogues, track consumer price trends, inspect recalls and compare published offers.',
     [
       products('offers', 'Product offers'),
+      mode(
+        'consumer-prices',
+        'Consumer price trends',
+        'US BLS via FRED',
+        [
+          select('series', 'Spending category', {
+            CUSR0000SAF11: 'Groceries (food at home)',
+            CUSR0000SEFV: 'Dining out (food away from home)',
+            CUSR0000SAA: 'Apparel & clothing',
+            CUSR0000SEEE01: 'Computers & smart home devices',
+            CUSR0000SETA02: 'Used cars & trucks',
+            CUSR0000SETB01: 'Motor fuel & gasoline',
+          }),
+          fredPeriod,
+        ],
+        'Track official Bureau of Labor Statistics CPI category indices over 1 to 10 years.',
+        300,
+      ),
+      deviceRecallsMode('Health & personal device recalls'),
       mode(
         'books',
         'Books',
@@ -804,7 +1092,7 @@ export const sectors: Sector[] = [
     'Sports',
     'Culture & leisure',
     'Gauge',
-    'Follow scoreboards, team statistics and standings by competition.',
+    'Follow live scoreboards, Formula 1 championships, team statistics and standings by competition.',
     [
       mode(
         'scores',
@@ -830,6 +1118,20 @@ export const sectors: Sector[] = [
         'Competition standings with the ranking, record and statistics supplied for each team.',
         120,
       ),
+      mode(
+        'formula1',
+        'Formula 1',
+        'Jolpica F1',
+        [
+          select('board', 'Championship view', {
+            drivers: 'Driver standings',
+            constructors: 'Constructor standings',
+            races: 'Season race calendar',
+          }),
+        ],
+        'Current Formula 1 World Championship standings, wins, points and Grand Prix circuit calendar.',
+        300,
+      ),
     ],
   ),
   desk(
@@ -837,7 +1139,7 @@ export const sectors: Sector[] = [
     'Real Estate',
     'Markets & industry',
     'Landmark',
-    'Look up recorded property sales and follow housing prices across reporting periods.',
+    'Look up recorded property sales, follow house price indices, housing supply, rents and mortgage benchmarks.',
     [
       mode(
         'sales',
@@ -873,6 +1175,23 @@ export const sectors: Sector[] = [
         ],
         'Published index levels across time; each series links to its frequency and methodology.',
       ),
+      mode(
+        'housing-supply',
+        'Housing supply & rent',
+        'US Census / BLS via FRED',
+        [
+          select('series', 'Market metric', {
+            MSPUS: 'Median sales price of US homes (USD)',
+            HOUST: 'New housing starts (thousands SAAR)',
+            MSACSR: 'Monthly supply of new houses',
+            ACTLISCOUUS: 'Active residential listings',
+            CUSR0000SEHA: 'Rent of primary residence CPI',
+          }),
+          fredPeriod,
+        ],
+        'Compare US housing supply, construction starts, active inventory, median sales prices and rent inflation.',
+        300,
+      ),
       wb('housing', 'Urban housing context', {
         'SP.URB.TOTL.IN.ZS': 'Urban population · % of population',
         'EN.POP.SLUM.UR.ZS': 'Urban population living in slums · %',
@@ -884,7 +1203,7 @@ export const sectors: Sector[] = [
     'Weather',
     'Earth & resources',
     'CloudSun',
-    'Explore local forecasts, hour-by-hour conditions and satellite imagery.',
+    'Explore local forecasts, severe alerts, 7-day UV & rain extremes, marine swell and satellite imagery.',
     [
       mode(
         'forecast',
@@ -896,6 +1215,50 @@ export const sectors: Sector[] = [
         ],
         'Locationforecast model times are UTC; the latest model issue and selected location appear with the forecast.',
         600,
+      ),
+      mode(
+        'weather-alerts',
+        'Severe alerts (US)',
+        'US National Weather Service',
+        [
+          select('severity', 'Severity', {
+            'Extreme,Severe': 'Extreme & Severe',
+            all: 'All active alerts',
+            Extreme: 'Extreme only',
+            Severe: 'Severe only',
+            Moderate: 'Moderate',
+          }),
+          field('area', 'US state code (optional, e.g. CA)', ''),
+        ],
+        'Live active warnings and watches issued by US National Weather Service forecast offices.',
+        120,
+      ),
+      mode(
+        'uv-extremes',
+        '7-day UV & extremes',
+        'Open-Meteo',
+        [
+          ...forecastFields,
+          select('measure', 'Chart measure', {
+            uv_index_max: 'Peak UV index',
+            precipitation_sum: 'Daily precipitation (mm)',
+            wind_speed_10m_max: 'Max wind speed (km/h)',
+            temperature_2m_max: 'Daily high temperature (°C)',
+          }),
+        ],
+        'Seven-day modelled UV index, rainfall totals, peak wind gusts and daily temperature range.',
+        300,
+      ),
+      mode(
+        'marine-forecast',
+        'Marine & waves',
+        'Open-Meteo Marine',
+        [
+          field('place', 'Coastal city or port', 'Mumbai', true),
+          field('region', 'Country code (optional)', 'IN'),
+        ],
+        'Hourly significant wave height, swell height and wave period forecast for coastal waters.',
+        300,
       ),
       mode(
         'satellite',
@@ -918,7 +1281,7 @@ export const sectors: Sector[] = [
     'Environment',
     'Earth & resources',
     'Droplets',
-    'Explore biodiversity records, atmospheric observations and land-use indicators.',
+    'Explore biodiversity records, flood warnings, global hazard alerts, atmospheric observations and land-use indicators.',
     [
       mode(
         'species',
@@ -926,6 +1289,37 @@ export const sectors: Sector[] = [
         'GBIF',
         [q('orchid', 'Species or common name')],
         'GBIF taxonomic records with accepted names, rank and classification.',
+      ),
+      mode(
+        'flood-warnings',
+        'Flood warnings (UK)',
+        'UK Environment Agency',
+        [
+          select('severity', 'Minimum severity', {
+            all: 'All active warnings & alerts',
+            '2': 'Flood warnings & severe',
+            '1': 'Severe flood warnings only',
+          }),
+          q('', 'River, county or area'),
+        ],
+        'Live flood warnings, severe flood warnings and flood alerts published by the UK Environment Agency.',
+        120,
+      ),
+      mode(
+        'disaster-alerts',
+        'Global hazard alerts',
+        'GDACS · UN/EC',
+        [
+          select('level', 'Alert level', {
+            all: 'All alert levels',
+            red: 'Red alerts',
+            orange: 'Orange alerts',
+            green: 'Green alerts',
+          }),
+          q('', 'Country or hazard'),
+        ],
+        'Global Disaster Alert and Coordination System bulletins for cyclones, floods, earthquakes, volcanoes and droughts.',
+        120,
       ),
       mode(
         'climate',
@@ -937,6 +1331,7 @@ export const sectors: Sector[] = [
       wb('forests', 'Land indicators', {
         'AG.LND.FRST.ZS': 'Forest area · % of land area',
         'AG.LND.ARBL.ZS': 'Arable land · % of land area',
+        'ER.LND.PTLD.ZS': 'Terrestrial protected areas · % of land',
       }),
     ],
   ),
@@ -945,8 +1340,25 @@ export const sectors: Sector[] = [
     'Agriculture',
     'Earth & resources',
     'Resources',
-    'Research crops and farming, chart production indicators and follow commodity contracts.',
+    'Research crops, soil moisture & evapotranspiration forecasts, production indicators and global commodity benchmarks.',
     [
+      mode(
+        'agro-weather',
+        'Soil & evapotranspiration',
+        'Open-Meteo Agro',
+        [
+          field('place', 'Farming region or city', 'Ludhiana', true),
+          field('region', 'Country code (optional)', 'IN'),
+          select('measure', 'Chart measure', {
+            et0_fao_evapotranspiration: 'FAO Evapotranspiration ET₀ (mm)',
+            precipitation_sum: 'Daily rainfall (mm)',
+            shortwave_radiation_sum: 'Solar radiation (MJ/m²)',
+            temperature_2m_max: 'Daily max temp (°C)',
+          }),
+        ],
+        'Seven-day agronomy forecast with FAO reference evapotranspiration, surface soil moisture, soil temperature and rainfall.',
+        300,
+      ),
       mode(
         'crops',
         'Crops & farming',
@@ -973,7 +1385,7 @@ export const sectors: Sector[] = [
     'Energy',
     'Earth & resources',
     'Plug2',
-    'Inspect electricity prices, generation mix and energy markets.',
+    'Inspect electricity prices, grid carbon intensity, European renewable generation mix and energy markets.',
     [
       mode(
         'power',
@@ -992,8 +1404,33 @@ export const sectors: Sector[] = [
         'Day-ahead wholesale prices by delivery interval in the selected market.',
       ),
       mode(
+        'carbon-intensity',
+        'Grid carbon intensity',
+        'NESO Carbon Intensity API',
+        [],
+        'Half-hourly Great Britain electricity grid carbon intensity in gCO₂/kWh with actual and forecast intervals.',
+        300,
+      ),
+      mode(
+        'eu-power-mix',
+        'European power mix',
+        'Fraunhofer ISE · Energy-Charts',
+        [
+          select('country', 'Grid market', {
+            de: 'Germany',
+            fr: 'France',
+            ch: 'Switzerland',
+            nl: 'Netherlands',
+            at: 'Austria',
+            be: 'Belgium',
+          }),
+        ],
+        'Live net public electricity generation by technology and renewable share of load.',
+        300,
+      ),
+      mode(
         'generation',
-        'Generation mix',
+        'Generation mix (GB)',
         'National Energy System Operator',
         [],
         'Great Britain’s electricity generation mix for the provider’s published half-hour interval.',
@@ -1015,8 +1452,27 @@ export const sectors: Sector[] = [
     'Automotive',
     'Markets & industry',
     'Gauge',
-    'Compare vehicle specifications, electric efficiency and manufacturer recalls.',
+    'Decode VINs, inspect 5-star crash ratings, compare EV efficiency, recalls and owner complaints.',
     [
+      mode(
+        'safety-ratings',
+        '5-Star crash ratings',
+        'US NHTSA NCAP',
+        [
+          year,
+          field('make', 'Make', 'Tesla', true),
+          field('model', 'Model', 'Model 3', true),
+        ],
+        'Official US NHTSA New Car Assessment Program overall, frontal, side and rollover crash test ratings.',
+        300,
+      ),
+      mode(
+        'vin-decoder',
+        'VIN decoder',
+        'US NHTSA vPIC',
+        [field('vin', '17-character VIN', '5YJ3E1EA1PF000001', true)],
+        'Decode a 17-character Vehicle Identification Number into plant, body, powertrain, electrification and safety specs.',
+      ),
       mode(
         'efficiency',
         'Vehicle & EV specs',
@@ -1049,8 +1505,24 @@ export const sectors: Sector[] = [
     'Space',
     'Science & technology',
     'Atom',
-    'Explore mission imagery, upcoming launches and satellite orbital records.',
+    'Track solar storms and Kp indices, upcoming launches, spaceflight events, orbital records and exoplanets.',
     [
+      mode(
+        'space-weather',
+        'Space weather & Kp',
+        'NOAA SWPC',
+        [],
+        'Live 3-hour Planetary Kp geomagnetic index chart and active NOAA solar flare and storm alerts.',
+        180,
+      ),
+      mode(
+        'space-events',
+        'Spaceflight events',
+        'The Space Devs · Launch Library',
+        [q('', 'Mission, station or agency')],
+        'Upcoming spacewalks, dockings, undockings, landings and mission broadcasts.',
+        300,
+      ),
       mode(
         'missions',
         'NASA imagery',
@@ -1086,8 +1558,28 @@ export const sectors: Sector[] = [
     'Developer',
     'Science & technology',
     'Code2',
-    'Find code repositories, package releases and API documentation.',
+    'Audit package vulnerabilities (OSV), explore GitHub repositories, npm/PyPI/Rust registries and MDN docs.',
     [
+      mode(
+        'vuln-scanner',
+        'Vulnerability audit (OSV)',
+        'OSV.dev · OpenSSF',
+        [
+          select('ecosystem', 'Ecosystem', {
+            npm: 'npm (JavaScript)',
+            PyPI: 'PyPI (Python)',
+            Go: 'Go modules',
+            'crates.io': 'crates.io (Rust)',
+            Maven: 'Maven (Java)',
+            NuGet: 'NuGet (.NET)',
+            RubyGems: 'RubyGems',
+            Packagist: 'Packagist (PHP)',
+          }),
+          field('pkg', 'Package name', 'lodash', true),
+        ],
+        'Query the OpenSSF OSV database for published CVEs, GHSAs, severity scores and patched versions.',
+        300,
+      ),
       mode(
         'repos',
         'Repositories',
@@ -1100,6 +1592,21 @@ export const sectors: Sector[] = [
           }),
         ],
         'Public repositories with language, licence, activity and source code.',
+      ),
+      mode(
+        'rust-crates',
+        'Rust crates',
+        'crates.io',
+        [
+          q('tokio', 'Crate or keyword'),
+          select('sort', 'Sort by', {
+            downloads: 'All-time downloads',
+            'recent-downloads': 'Recent downloads',
+            'recent-updates': 'Recently updated',
+          }),
+        ],
+        'Official Rust package registry metadata with versions, downloads, docs.rs and repository links.',
+        300,
       ),
       mode(
         'docs',
@@ -1122,9 +1629,10 @@ export const sectors: Sector[] = [
     'Academic',
     'Science & technology',
     'BookOpenCheck',
-    'Find publications and journals, inspect citation counts and export references.',
+    'Find peer-reviewed publications, arXiv preprints, journals, retractions and export RIS/BibTeX citations.',
     [
       research('renewable energy'),
+      arxivMode('large language model', 'cs.AI'),
       mode(
         'journals',
         'Journals',
@@ -1146,7 +1654,7 @@ export const sectors: Sector[] = [
     'Entertainment',
     'Culture & leisure',
     'Clapperboard',
-    'Search films, recordings and people with links to the original catalogues.',
+    'Search films, recordings, podcasts, museum artworks, television guides and creator profiles.',
     [
       mode(
         'movies',
@@ -1161,6 +1669,21 @@ export const sectors: Sector[] = [
         'Apple Music · MusicBrainz',
         [q('Adele', 'Artist or recording')],
         'Recording credits and release dates from the US Apple Music storefront or the international MusicBrainz catalogue.',
+      ),
+      mode(
+        'podcasts',
+        'Podcasts',
+        'Apple Podcasts',
+        [q('technology', 'Podcast, host or topic')],
+        'Podcast shows with publisher, genre, episode count, artwork and original RSS feed links.',
+        300,
+      ),
+      mode(
+        'artworks',
+        'Museum artworks',
+        'Art Institute of Chicago',
+        [q('monet', 'Artist, work or movement')],
+        'Open-access museum catalogue records with artist, medium, provenance and high-resolution IIIF imagery.',
       ),
       mode(
         'people',
@@ -1183,7 +1706,7 @@ export const sectors: Sector[] = [
     'Food',
     'Culture & leisure',
     'BookOpen',
-    'Look up packaged-food nutrition, find recipes and locate restaurants.',
+    'Look up nutrition labels, full world recipes, grocery price inflation, food recalls and mapped restaurants.',
     [
       mode(
         'nutrition',
@@ -1193,8 +1716,33 @@ export const sectors: Sector[] = [
         'Community-submitted product label data per 100 g or 100 ml, as specified by the product.',
       ),
       mode(
+        'dish-recipes',
+        'World dishes',
+        'TheMealDB',
+        [q('curry', 'Dish or main ingredient')],
+        'Measured ingredient lists, step-by-step preparation instructions, cuisine origin and recipe photos.',
+      ),
+      mode(
+        'food-prices',
+        'Grocery price index',
+        'US BLS via FRED',
+        [
+          select('series', 'Food category', {
+            CUSR0000SAF11: 'All groceries (food at home)',
+            CUSR0000SAF111: 'Cereals & bakery products',
+            CUSR0000SAF112: 'Meats, poultry, fish & eggs',
+            CUSR0000SEFJ: 'Dairy & related products',
+            CUSR0000SAF113: 'Fruits & vegetables',
+            CUSR0000SEFV: 'Dining out (food away from home)',
+          }),
+          fredPeriod,
+        ],
+        'Compare official monthly consumer food price inflation across grocery categories.',
+        300,
+      ),
+      mode(
         'recipes',
-        'Recipes',
+        'Cookbook reference',
         'Wikibooks Cookbook',
         [q('rice', 'Ingredient or dish')],
         'Cookbook recipes and ingredient pages with links to the original instructions.',
@@ -1216,9 +1764,40 @@ export const sectors: Sector[] = [
     'Careers',
     'People & public life',
     'Portfolio',
-    'Find employer-posted roles and internships and check published salary ranges.',
+    'Search live remote and employer job boards, labour-market wage benchmarks, internships and occupation profiles.',
     [
-      jobs('jobs', 'Jobs'),
+      mode(
+        'remote-jobs',
+        'Remote & global jobs',
+        'Remotive · Arbeitnow',
+        [
+          select('board', 'Job board', {
+            remotive: 'Remotive · global remote',
+            arbeitnow: 'Arbeitnow · tech & Europe',
+          }),
+          q('engineer', 'Role, stack or company'),
+        ],
+        'Live remote and international vacancies with company, location requirements, salary when listed and direct links.',
+        180,
+      ),
+      mode(
+        'labor-market',
+        'Wages & job openings',
+        'US BLS via FRED',
+        [
+          select('series', 'Labour indicator', {
+            CES0500000003: 'Average hourly earnings (USD/hr)',
+            JTSJOL: 'Total nonfarm job openings (JOLTS)',
+            UNRATE: 'Unemployment rate (%)',
+            CIVPART: 'Labor force participation rate (%)',
+            ICSA: 'Weekly initial jobless claims',
+          }),
+          fredPeriod,
+        ],
+        'Official Bureau of Labor Statistics macro wage growth, hiring demand and unemployment time series.',
+        300,
+      ),
+      jobs('jobs', 'Employer boards'),
       jobs('internships', 'Internships', true),
       mode(
         'salary',
@@ -1242,8 +1821,24 @@ export const sectors: Sector[] = [
     'Government',
     'People & public life',
     'Filings',
-    'Look up public services, agency notices and released government records.',
+    'Inspect federal agency budgets, open government datasets, public services, agency notices and parliamentary answers.',
     [
+      mode(
+        'federal-spending',
+        'US agency budgets',
+        'USAspending.gov',
+        [q('', 'Agency name or code')],
+        'Top-tier US federal agencies ranked by budget authority, obligated amounts, outlays and budget share.',
+        300,
+      ),
+      mode(
+        'open-datasets',
+        'Open datasets',
+        'data.gov.uk',
+        [q('transport', 'Dataset topic or publisher')],
+        'Official public-sector datasets with publisher, licence, format metadata and direct resource links.',
+        300,
+      ),
       gov('services', 'Public services', 'passport'),
       mode(
         'rules',
@@ -1319,7 +1914,14 @@ export function readFields(m: Mode, p: URLSearchParams, now = Date.now()) {
   const submitted = fieldValues(m, p, now);
   for (const f of m.fields) {
     let v = submitted[f.key].trim();
-    if (f.kind === 'airport' || f.kind === 'country' || f.key === 'region')
+    if (
+      f.kind === 'airport' ||
+      f.kind === 'country' ||
+      f.key === 'region' ||
+      f.key === 'ticker' ||
+      f.key === 'vin' ||
+      (m.id === 'weather-alerts' && f.key === 'area')
+    )
       v = v.toUpperCase();
     if (v.length > 120 || /[\u0000-\u001f<>]/.test(v) || (f.required && !v))
       throw Error('Enter a valid ' + f.label.toLowerCase() + '.');
@@ -1329,6 +1931,7 @@ export function readFields(m: Mode, p: URLSearchParams, now = Date.now()) {
       [
         'conditions',
         'medicines',
+        'adverse-events',
         'papers',
         'biomed',
         'universities',
@@ -1338,6 +1941,10 @@ export function readFields(m: Mode, p: URLSearchParams, now = Date.now()) {
         'destinations',
         'courses',
         'journals',
+        'rust-crates',
+        'podcasts',
+        'artworks',
+        'dish-recipes',
       ].includes(m.id)
     )
       throw Error('Enter a search term.');
@@ -1361,7 +1968,8 @@ export function readFields(m: Mode, p: URLSearchParams, now = Date.now()) {
     if (
       (f.kind === 'airport' && !/^[A-Z]{3}$/.test(v)) ||
       (f.kind === 'country' && !/^[A-Z]{2}$/.test(v)) ||
-      (f.key === 'region' && v && !/^[A-Z]{2}$/.test(v))
+      (f.key === 'region' && v && !/^[A-Z]{2}$/.test(v)) ||
+      (m.id === 'weather-alerts' && f.key === 'area' && v && !/^[A-Z]{2}$/.test(v))
     )
       throw Error('Enter a valid ' + f.label.toLowerCase() + '.');
     values[f.key] = v;
@@ -1427,6 +2035,20 @@ export function readFields(m: Mode, p: URLSearchParams, now = Date.now()) {
     !/^[a-zA-Z0-9](?:[a-zA-Z0-9._-]{0,98}[a-zA-Z0-9])?$/.test(values.package)
   )
     throw Error('Enter a Python package name.');
+  if (
+    m.id === 'vuln-scanner' &&
+    !/^[a-zA-Z0-9@._/:-]{1,100}$/.test(values.pkg)
+  )
+    throw Error('Enter a valid package identifier.');
+  if (
+    m.id === 'company-financials' &&
+    !/^[A-Z0-9.-]{1,10}$/.test(values.ticker)
+  )
+    throw Error('Enter a valid US stock ticker such as AAPL or NVDA.');
+  if (m.id === 'vin-decoder' && !/^[A-HJ-NPR-Z0-9]{17}$/.test(values.vin))
+    throw Error('Enter a 17-character VIN (letters I, O, and Q are not used).');
+  if (m.id === 'fx-history' && values.base === values.target)
+    throw Error('Choose two different currencies.');
   if (m.id === 'nutrition' && !/^\d{8,14}$/.test(values.barcode))
     throw Error('Enter the 8–14 digits printed under the barcode.');
   return values;
