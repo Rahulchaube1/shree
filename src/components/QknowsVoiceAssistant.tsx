@@ -3,8 +3,8 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { SearchToolBack, SearchToolDialog } from './SearchToolDialog';
 import {
-  ArrowLeft,
   AudioLines,
   Captions,
   Check,
@@ -56,10 +56,12 @@ function formatCallDuration(totalSeconds: number): string {
 export default function QknowsVoiceAssistant({
   open,
   onClose,
+  welcome,
   onSendToMainChat,
 }: {
   open: boolean;
   onClose: () => void;
+  welcome: boolean;
   onSendToMainChat: (prompt: string) => void;
 }) {
   const {
@@ -98,7 +100,7 @@ export default function QknowsVoiceAssistant({
   const historyRef = useRef<[string, string][]>([]);
   const callChatIdRef = useRef<string>('');
   const mountedRef = useRef(true);
-  const transcriptEndRef = useRef<HTMLDivElement>(null);
+  const transcriptListRef = useRef<HTMLDivElement>(null);
   const continuousRef = useRef(continuousCall);
   const mutedRef = useRef(muted);
   const personaRef = useRef(personaId);
@@ -125,12 +127,13 @@ export default function QknowsVoiceAssistant({
   }, []);
 
   const stopListening = useCallback(() => {
-    try {
-      recognitionRef.current?.abort();
-    } catch {
-      // ignore
-    }
+    const recognition = recognitionRef.current;
     recognitionRef.current = null;
+    try {
+      recognition?.abort();
+    } catch {
+      // Recognition may already have stopped.
+    }
   }, []);
 
   const stopAll = useCallback(() => {
@@ -181,7 +184,7 @@ export default function QknowsVoiceAssistant({
     setVoiceNameUsed(chosen?.name || '');
   }, [personaId]);
 
-  // Call timer + body scroll lock + Escape key while open
+  // Keep the call timer and background scroll lock scoped to the open tool.
   useEffect(() => {
     if (!open) {
       stopAll();
@@ -201,25 +204,17 @@ export default function QknowsVoiceAssistant({
       setCallSeconds((s) => s + 1);
     }, 1000);
 
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        stopAll();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-
     return () => {
       window.clearInterval(timer);
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKey);
       stopAll();
     };
-  }, [open, chatId, onClose, stopAll]);
+  }, [open, chatId, stopAll]);
 
   // Auto-scroll transcript list
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const list = transcriptListRef.current;
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'instant' });
   }, [turns, captionSentences, activeSentenceIdx]);
 
   // Speak sentences sequentially with cute female voice + real-time synced captions
@@ -566,14 +561,14 @@ export default function QknowsVoiceAssistant({
       let finalCaptured = '';
 
       rec.onstart = () => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || recognitionRef.current !== rec) return;
         setLiveUserTranscript('');
         setPhase('listening');
         setStatusLabel('Listening… speak naturally');
       };
 
       rec.onresult = (event: any) => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || recognitionRef.current !== rec) return;
         let interim = '';
         let finals = '';
         for (let i = 0; i < event.results.length; i++) {
@@ -587,7 +582,7 @@ export default function QknowsVoiceAssistant({
       };
 
       rec.onerror = (event: { error: string }) => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || recognitionRef.current !== rec) return;
         if (event.error === 'aborted') return;
         if (event.error === 'no-speech') {
           setPhase('idle');
@@ -604,7 +599,7 @@ export default function QknowsVoiceAssistant({
       };
 
       rec.onend = () => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || recognitionRef.current !== rec) return;
         recognitionRef.current = null;
         if (finalCaptured.trim()) {
           void askVoiceQuestion(finalCaptured.trim());
@@ -662,32 +657,24 @@ export default function QknowsVoiceAssistant({
     void askVoiceQuestion(q);
   };
 
+  const leaveTool = () => {
+    stopAll();
+    onClose();
+  };
+
   const overlay = (
-    <div
+    <SearchToolDialog
+      onDismiss={leaveTool}
       className="q-voice-overlay"
       data-phase={phase}
       data-transcript-open={showTranscriptMobile ? 'true' : 'false'}
-      role="dialog"
-      aria-modal="true"
       aria-label="Qknows Voice Assistant Call"
     >
       <div className="q-voice-shell">
         {/* Top Bar: Safe-area aligned across Phone, Tablet, Laptop, Desktop */}
         <header className="q-voice-header">
           <div className="q-voice-brand-group">
-            <button
-              type="button"
-              className="q-voice-icon-btn"
-              aria-label="Exit voice call"
-              title="Close Voice Call (Esc)"
-              onClick={() => {
-                stopAll();
-                onClose();
-              }}
-            >
-              <ArrowLeft size={18} className="q-voice-mobile-only" />
-              <X size={18} className="q-voice-desktop-only" />
-            </button>
+            <SearchToolBack welcome={welcome} onClick={leaveTool} />
             <div className="q-voice-brand">
               <span className="q-voice-brand-mark">
                 <QknowMark size={20} />
@@ -891,7 +878,7 @@ export default function QknowsVoiceAssistant({
               </button>
             </div>
 
-            <div className="q-voice-transcript-list">
+            <div ref={transcriptListRef} className="q-voice-transcript-list">
               {turns.length === 0 ? (
                 <div className="q-voice-transcript-empty">
                   <p>
@@ -948,7 +935,6 @@ export default function QknowsVoiceAssistant({
                   </div>
                 ))
               )}
-              <div ref={transcriptEndRef} />
             </div>
           </aside>
         </div>
@@ -1049,7 +1035,7 @@ export default function QknowsVoiceAssistant({
           </div>
         </footer>
       </div>
-    </div>
+    </SearchToolDialog>
   );
 
   if (typeof document === 'undefined') return null;
