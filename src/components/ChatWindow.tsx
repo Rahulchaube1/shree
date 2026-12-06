@@ -28,6 +28,8 @@ export interface File {
   fileName: string;
   fileExtension: string;
   fileId: string;
+  previewUrl?: string;
+  fileSize?: number;
 }
 
 export interface Widget {

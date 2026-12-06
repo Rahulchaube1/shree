@@ -81,6 +81,8 @@ export interface File {
   fileName: string;
   fileExtension: string;
   fileId: string;
+  previewUrl?: string;
+  fileSize?: number;
 }
 
 interface ChatModelProvider {

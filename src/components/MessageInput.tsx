@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   Check,
-  FileText,
   EyeOff,
   Globe,
   LoaderCircle,
@@ -15,16 +14,23 @@ import {
   X,
 } from '@/components/brand/Icons';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
+import { AudioLines } from 'lucide-react';
 import TextareaAutosize from 'react-textarea-autosize';
 import { toast } from 'sonner';
 import { accountStorage } from '@/lib/account/browser';
 import { useChat } from '@/lib/hooks/useChat';
 import { uploadDocument } from '@/lib/uploads/browser';
-import { maxDocuments, omitFolderPath } from '@/lib/uploads/formats';
+import {
+  classifyAttachmentKind,
+  formatAttachmentSize,
+  maxAttachments,
+  omitFolderPath,
+} from '@/lib/uploads/formats';
 import { Library as Folder } from '@/components/brand/Icons';
 import ModelSelector from './MessageInputActions/ChatModelSelector';
 import SearchOptions from './MessageInputActions/SearchOptions';
 import QknowsLens, { QknowsLensIcon } from './QknowsLens';
+import QknowsVoiceAssistant from './QknowsVoiceAssistant';
 import type { LensMode } from '@/lib/lens';
 import type { File as ChatFile } from './ChatWindow';
 
@@ -54,6 +60,8 @@ export default function MessageInput({
   const [voiceAvailable, setVoiceAvailable] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   const [lensMode, setLensMode] = useState<LensMode>('translate');
+  const [voiceCallOpen, setVoiceCallOpen] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const folder = useRef<HTMLInputElement | null>(null);
   const [progress, setProgress] = useState('');
@@ -127,11 +135,14 @@ export default function MessageInput({
       if (detail) setLensMode(detail);
       setLensOpen(true);
     };
+    const openVoice = () => setVoiceCallOpen(true);
     window.addEventListener('qknow:edit-prompt', editPrompt);
     window.addEventListener('qknow:open-lens', openLens);
+    window.addEventListener('qknow:open-voice', openVoice);
     return () => {
       window.removeEventListener('qknow:edit-prompt', editPrompt);
       window.removeEventListener('qknow:open-lens', openLens);
+      window.removeEventListener('qknow:open-voice', openVoice);
     };
   }, [draftKey]);
 
@@ -171,20 +182,25 @@ export default function MessageInput({
     }
   }
 
-  async function attach(selection: FileList | null) {
+  async function attach(selection: FileList | File[] | null) {
     if (!selection?.length || uploading) return;
     const chosen = Array.from(selection).filter(
       (f) => !f.webkitRelativePath || !omitFolderPath(f.webkitRelativePath),
     );
     if (picker.current) picker.current.value = '';
     if (folder.current) folder.current.value = '';
-    const room = Math.max(0, maxDocuments - files.length);
+    const room = Math.max(0, maxAttachments - files.length);
     const issues: string[] = [];
+    if (room === 0) {
+      issues.push(
+        `Maximum of ${maxAttachments} attachments reached. Remove a file to add another.`,
+      );
+      setUploadIssues(issues);
+      return;
+    }
     if (chosen.length > room)
       issues.push(
-        'A conversation supports ' +
-          maxDocuments +
-          ' documents. Select the remaining files in a new thread.',
+        `You can attach up to ${maxAttachments} files at a time. Attaching the first ${room} file${room > 1 ? 's' : ''}.`,
       );
     if (!chosen.length) issues.push('No readable files were selected.');
     setUploading(true);
@@ -229,8 +245,16 @@ export default function MessageInput({
     setFiles(next);
     setFileIds(next.map((file) => file.fileId));
   }
-  function submit() {
-    const value = message.trim();
+
+  function submit(overridePrompt?: string) {
+    const typed = (overridePrompt ?? message).trim();
+    const fallbackPrompt =
+      !typed && files.length > 0
+        ? files.length === 1
+          ? `Analyze and provide a well-structured summary and key insights for the attached file (${files[0].fileName}).`
+          : `Analyze all ${files.length} attached files (${files.map((f) => f.fileName).join(', ')}). Provide a well-structured executive overview, file-by-file breakdown, comparison table where relevant, and key takeaways.`
+        : '';
+    const value = typed || fallbackPrompt;
     if (loading || uploading || !value) return;
     recognition.current?.abort();
     edit('');
@@ -239,13 +263,37 @@ export default function MessageInput({
   return (
     <>
     <form
-      className="q-composer"
+      className={`q-composer ${dragActive ? 'q-composer-drag' : ''}`}
       aria-label="Chat composer"
+      onDragOver={(e) => {
+        if (Array.from(e.dataTransfer.types || []).includes('Files')) {
+          e.preventDefault();
+          if (!dragActive) setDragActive(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragActive(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragActive(false);
+        if (e.dataTransfer.files?.length) {
+          void attach(e.dataTransfer.files);
+        }
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
+      {dragActive && (
+        <div className="q-drop-overlay" aria-hidden="true">
+          <Paperclip size={18} />
+          <span>
+            Drop up to {maxAttachments} PDFs, photos, screenshots, docs, or files
+          </span>
+        </div>
+      )}
       {(incognito || activeSpace) && (
         <div className="q-attached">
           {incognito && (
@@ -287,23 +335,102 @@ export default function MessageInput({
         </p>
       )}
       {!!files.length && (
-        <div className="q-attached">
-          {files.map((f) => (
-            <span key={f.fileId}>
-              <FileText size={15} />
-              {f.fileName}
+        <div className="q-attach-tray">
+          <div className="q-attach-tray-head">
+            <span className="q-attach-counter">
+              <Paperclip size={13} />
+              {files.length} / {maxAttachments} attached
+            </span>
+            <div className="q-attach-tray-actions">
+              {files.length < maxAttachments && (
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => picker.current?.click()}
+                >
+                  + Add more
+                </button>
+              )}
               <button
                 type="button"
                 disabled={uploading}
-                aria-label={'Remove ' + f.fileName}
-                onClick={() =>
-                  updateFiles(files.filter((x) => x.fileId !== f.fileId))
-                }
+                onClick={() => updateFiles([])}
               >
-                <X size={14} />
+                Clear all
               </button>
-            </span>
-          ))}
+            </div>
+          </div>
+          <div className="q-attach-grid">
+            {files.map((f) => {
+              const kind = classifyAttachmentKind(f.fileName);
+              const sizeLabel = formatAttachmentSize(f.fileSize);
+              return (
+                <div key={f.fileId} className="q-attach-chip">
+                  {f.previewUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={f.previewUrl}
+                      alt={f.fileName}
+                      className="q-attach-thumb"
+                    />
+                  ) : (
+                    <span className={`q-attach-kind q-attach-kind-${kind}`}>
+                      {kind === 'pdf'
+                        ? 'PDF'
+                        : kind === 'image'
+                          ? 'IMG'
+                          : kind === 'doc'
+                            ? 'DOC'
+                            : kind === 'sheet'
+                              ? 'XLS'
+                              : kind === 'slide'
+                                ? 'PPT'
+                                : kind === 'code'
+                                  ? 'CODE'
+                                  : kind === 'text'
+                                    ? 'TXT'
+                                    : 'FILE'}
+                    </span>
+                  )}
+                  <div className="q-attach-meta">
+                    <strong title={f.fileName}>{f.fileName}</strong>
+                    {sizeLabel && <small>{sizeLabel}</small>}
+                  </div>
+                  <button
+                    type="button"
+                    className="q-attach-remove"
+                    disabled={uploading}
+                    aria-label={'Remove ' + f.fileName}
+                    onClick={() =>
+                      updateFiles(files.filter((x) => x.fileId !== f.fileId))
+                    }
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          {!message.trim() && !loading && !uploading && (
+            <div className="q-attach-prompts">
+              {[
+                files.length > 1
+                  ? 'Summarize & compare all attached files in a structured report'
+                  : 'Summarize this file with key points and takeaways',
+                'Extract key facts, figures, dates & tables',
+                'Explain what is shown and highlight action items',
+              ].map((quick) => (
+                <button
+                  key={quick}
+                  type="button"
+                  className="q-attach-prompt-pill"
+                  onClick={() => submit(quick)}
+                >
+                  {quick}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
       <TextareaAutosize
@@ -312,9 +439,30 @@ export default function MessageInput({
         maxRows={7}
         maxLength={24000}
         aria-label="Message Qknows"
-        placeholder={welcome ? 'Message Qknows…' : 'Ask a follow-up…'}
+        placeholder={
+          files.length
+            ? `Ask anything about your ${files.length} attached file${files.length > 1 ? 's' : ''}…`
+            : welcome
+              ? 'Ask anything, drop up to 15 files/photos, or start Voice…'
+              : 'Ask a follow-up…'
+        }
         value={message}
         onChange={(e) => edit(e.target.value)}
+        onPaste={(e) => {
+          const items = e.clipboardData?.items;
+          if (!items) return;
+          const pastedFiles: File[] = [];
+          for (const item of Array.from(items)) {
+            if (item.kind === 'file') {
+              const f = item.getAsFile();
+              if (f) pastedFiles.push(f);
+            }
+          }
+          if (pastedFiles.length) {
+            e.preventDefault();
+            void attach(pastedFiles);
+          }
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
@@ -341,26 +489,26 @@ export default function MessageInput({
                 <button
                   type="button"
                   className="q-tool-action"
-                  disabled={uploading}
+                  disabled={uploading || files.length >= maxAttachments}
                   onClick={() => {
                     picker.current?.click();
                     close();
                   }}
                 >
                   <Paperclip size={17} />
-                  Attach documents
+                  Attach PDFs, photos &amp; files ({files.length}/{maxAttachments})
                 </button>
                 <button
                   type="button"
                   className="q-tool-action"
-                  disabled={uploading}
+                  disabled={uploading || files.length >= maxAttachments}
                   onClick={() => {
                     folder.current?.click();
                     close();
                   }}
                 >
                   <Folder size={17} />
-                  Attach folder
+                  Attach folder (up to {maxAttachments})
                 </button>
                 {welcome && (
                   <button
@@ -399,7 +547,8 @@ export default function MessageInput({
           type="file"
           hidden
           multiple
-          aria-label="Attach documents"
+          accept="*/*"
+          aria-label="Attach up to 15 PDFs, photos, screenshots, docs, or files"
           onChange={(e) => void attach(e.target.files)}
         />
         <input
@@ -413,11 +562,26 @@ export default function MessageInput({
           aria-label="Choose a folder"
           onChange={(e) => void attach(e.target.files)}
         />
+        <button
+          type="button"
+          className={`q-attach-trigger ${files.length ? 'q-attach-trigger-active' : ''}`}
+          disabled={uploading || files.length >= maxAttachments}
+          aria-label={`Attach up to ${maxAttachments} files, PDFs, photos, or screenshots`}
+          title={`Attach up to ${maxAttachments} PDFs, photos, screenshots, docs or any file`}
+          onClick={() => picker.current?.click()}
+        >
+          <Paperclip size={15} />
+          {files.length > 0 && (
+            <span>
+              {files.length}/{maxAttachments}
+            </span>
+          )}
+        </button>
         <ModelSelector />
         <SearchOptions buttonRef={searchButton} welcome={welcome} />
         <span className="q-composer-spacer" />
         {uploading && (
-          <span role="status" aria-label="Attaching documents">
+          <span role="status" aria-label="Attaching files">
             <LoaderCircle className="animate-spin" size={16} />
           </span>
         )}
@@ -434,12 +598,23 @@ export default function MessageInput({
           <QknowsLensIcon size={16} />
           <span>Lens</span>
         </button>
+        <button
+          type="button"
+          className="q-voice-trigger"
+          aria-label="Start Qknows Voice Call Assistant with live female voice and captions"
+          title="Qknows Voice Call — Talk live with female voice & real-time captions"
+          onClick={() => setVoiceCallOpen(true)}
+        >
+          <AudioLines size={15} />
+          <span>Voice</span>
+        </button>
         {voiceAvailable && (
           <button
             type="button"
             className="q-icon-button"
             aria-label={listening ? 'Stop dictation' : 'Dictate a message'}
             aria-pressed={listening}
+            title="Dictate text into search box"
             onClick={voice}
           >
             {listening ? <MicOff size={18} /> : <Mic size={18} />}
@@ -450,7 +625,7 @@ export default function MessageInput({
           className="q-send"
           aria-label="Send message"
           title="Send message"
-          disabled={!message.trim() || loading || uploading}
+          disabled={(!message.trim() && files.length === 0) || loading || uploading}
         >
           {loading ? (
             <LoaderCircle className="animate-spin" size={17} />
@@ -465,6 +640,11 @@ export default function MessageInput({
       initialMode={lensMode}
       onClose={() => setLensOpen(false)}
       onAskQknows={(prompt) => void sendMessage(prompt)}
+    />
+    <QknowsVoiceAssistant
+      open={voiceCallOpen}
+      onClose={() => setVoiceCallOpen(false)}
+      onSendToMainChat={(prompt) => void sendMessage(prompt)}
     />
     </>
   );

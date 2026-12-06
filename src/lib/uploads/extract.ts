@@ -113,14 +113,23 @@ export async function extractText(buffer: Buffer, name: string) {
     }
   }
   if (office.has(ext)) return officeText(buffer, ext);
-  if (
-    /^(?:jpg|jpeg|png|gif|webp|bmp|tif|tiff|zip|exe|mp4|mov|mp3|doc|xls|ppt)$/.test(
-      ext,
-    )
-  )
+  if (ext === 'rtf') {
+    const raw = buffer.toString('utf8');
+    const cleaned = raw
+      .replace(/\\par[d]?/g, '\n')
+      .replace(/\\tab/g, '\t')
+      .replace(/\\'[0-9a-fA-F]{2}/g, ' ')
+      .replace(/\\[a-z]+-?\d* ?/gi, '')
+      .replace(/[{}]/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    if (cleaned) return cleaned.slice(0, maxText);
+  }
+  if (/^(?:exe|dll|so|dylib|dmg|pkg|msi|bat|cmd)$/i.test(ext)) {
     throw new InvalidUpload(
-      'Choose text, PDF or a modern Office document. Extract archives before attaching a folder.',
+      'Executable binaries cannot be attached for security reasons.',
     );
+  }
   try {
     const utf16 =
       buffer[0] === 255 && buffer[1] === 254
@@ -129,9 +138,28 @@ export async function extractText(buffer: Buffer, name: string) {
           ? 'utf-16be'
           : 'utf-8';
     const text = new TextDecoder(utf16, { fatal: true }).decode(buffer);
-    if (/[\u0000-\u0008\u000e-\u001f]/.test(text)) throw new Error();
-    return text;
+    if (!/[\u0000-\u0008\u000e-\u001f]/.test(text) && text.trim()) {
+      return text;
+    }
   } catch {
-    throw new InvalidUpload('This file has no readable document text.');
+    // Fall through to legacy Office / readable text extraction below
   }
+
+  // Fallback for legacy .doc/.xls/.ppt or arbitrary binary attachments: extract printable runs + metadata
+  const latin = buffer.toString('latin1');
+  const runs = latin.match(/[A-Za-z0-9][A-Za-z0-9\s.,:;!?@#$%&*()_+=\-/'"[\]{}]{5,}/g) || [];
+  const extracted = runs
+    .map((r) => r.replace(/\s+/g, ' ').trim())
+    .filter((r) => r.length >= 6 && /[A-Za-z]{3,}/.test(r))
+    .slice(0, 600)
+    .join('\n')
+    .slice(0, maxText - 400);
+
+  return [
+    `Attached File: ${name}`,
+    `Extension: .${ext || 'file'} · Size: ${buffer.length} bytes`,
+    extracted
+      ? `\nExtracted Readable Content:\n${extracted}`
+      : '\nNote: Binary or media file with no embedded plain-text layer.',
+  ].join('\n');
 }

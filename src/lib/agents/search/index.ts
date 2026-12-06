@@ -115,7 +115,7 @@ class SearchAgent {
       hasFiles && !documentRun
         ? new UploadStore({ fileIds: input.config.fileIds }).query(
             [input.followUp],
-            Math.max(12, input.config.fileIds.length),
+            Math.min(60, Math.max(24, input.config.fileIds.length * 4)),
           )
         : Promise.resolve([]);
     const filters = input.config.searchFilters || defaultFilters;
