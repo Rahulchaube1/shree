@@ -192,7 +192,7 @@ export function scoreFemaleVoice(
   }
 
   // Strongly penalize clearly male voices
-  if (MALE_VOICE_KEYWORDS.some((kw) => name.includes(kw))) {
+  if (MALE_VOICE_KEYWORDS.some((kw) => kw === 'male' ? /\bmale\b/.test(name) : name.includes(kw))) {
     score -= 140;
   }
 
@@ -214,7 +214,9 @@ export function pickCuteFemaleVoice<T extends MinimalVoice>(
     VOICE_PERSONAS.find((p) => p.id === personaId) || VOICE_PERSONAS[0];
   let best: T | null = null;
   let bestScore = -Infinity;
+  const language = langPrefix.toLowerCase().split(/[-_]/)[0];
   for (const voice of voices) {
+    if (voice.lang.toLowerCase().split(/[-_]/)[0] !== language) continue;
     const s = scoreFemaleVoice(voice, persona, langPrefix);
     if (s > bestScore) {
       bestScore = s;

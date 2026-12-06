@@ -53,6 +53,13 @@ test('pickCuteFemaleVoice prioritizes natural female voices and avoids male voic
   assert.match(chosenMac.name, /Samantha/i);
 });
 
+test('English calls select an English voice even if another locale has a preferred name', () => {
+  const otherLocale = { name: 'Aria (Natural)', lang: 'es-ES' };
+  const english = { name: 'System voice', lang: 'en_GB' };
+  assert.equal(pickCuteFemaleVoice([otherLocale, english]), english);
+  assert.equal(pickCuteFemaleVoice([otherLocale]), null);
+});
+
 test('cleanTextForSpeech and splitIntoCaptionSentences produce clean synced captions without markdown noise', () => {
   const md = `## Overview\n**Qknows** answers with live sources [1][2]. Check [docs](https://qknow.everestqai.com) or run:\n\`\`\`js\nconsole.log('hi');\n\`\`\`\n- Fast grounded search\n- Live captions synced smoothly!`;
   const clean = cleanTextForSpeech(md);

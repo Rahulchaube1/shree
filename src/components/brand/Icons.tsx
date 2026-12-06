@@ -140,3 +140,8 @@ export const Compare = paperIcon('Compare');
 export const Financials = paperIcon('Financials');
 export const Filings = paperIcon('Filings');
 export const Exposure = paperIcon('Exposure');
+
+export const Newspaper = paperIcon('Newspaper');
+export const ShoppingBag = paperIcon('ShoppingBag');
+export const MapPin = paperIcon('MapPin');
+export const ShortVideo = paperIcon('ShortVideo');

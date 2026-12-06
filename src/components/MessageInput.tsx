@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   Check,
@@ -14,7 +14,6 @@ import {
   X,
 } from '@/components/brand/Icons';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
-import { AudioLines } from 'lucide-react';
 import TextareaAutosize from 'react-textarea-autosize';
 import { toast } from 'sonner';
 import { accountStorage } from '@/lib/account/browser';
@@ -61,6 +60,8 @@ export default function MessageInput({
   const [lensOpen, setLensOpen] = useState(false);
   const [lensMode, setLensMode] = useState<LensMode>('translate');
   const [voiceCallOpen, setVoiceCallOpen] = useState(false);
+  const closeVoice = useCallback(() => setVoiceCallOpen(false), []);
+  const closeLens = useCallback(() => setLensOpen(false), []);
   const [dragActive, setDragActive] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const folder = useRef<HTMLInputElement | null>(null);
@@ -443,7 +444,7 @@ export default function MessageInput({
           files.length
             ? `Ask anything about your ${files.length} attached file${files.length > 1 ? 's' : ''}…`
             : welcome
-              ? 'Ask anything, drop up to 15 files/photos, or start Voice…'
+              ? 'Ask Qknows or drop up to 15 files…'
               : 'Ask a follow-up…'
         }
         value={message}
@@ -471,6 +472,7 @@ export default function MessageInput({
         }}
       />
       <div className="q-composer-controls">
+        <div className="q-composer-group q-composer-options">
         <Popover className="relative shrink-0">
           <PopoverButton
             type="button"
@@ -579,7 +581,8 @@ export default function MessageInput({
         </button>
         <ModelSelector />
         <SearchOptions buttonRef={searchButton} welcome={welcome} />
-        <span className="q-composer-spacer" />
+        </div>
+        <div className="q-composer-group q-composer-actions">
         {uploading && (
           <span role="status" aria-label="Attaching files">
             <LoaderCircle className="animate-spin" size={16} />
@@ -601,11 +604,11 @@ export default function MessageInput({
         <button
           type="button"
           className="q-voice-trigger"
-          aria-label="Start Qknows Voice Call Assistant with live female voice and captions"
-          title="Qknows Voice Call — Talk live with female voice & real-time captions"
+          aria-label="Start Qknows Voice Call Assistant with English voice and captions"
+          title="Talk with Qknows in English"
           onClick={() => setVoiceCallOpen(true)}
         >
-          <AudioLines size={15} />
+          <img className="q-tool-art" src="/brand/qknows/art/voice-microphone.webp" alt="" width="20" height="20" />
           <span>Voice</span>
         </button>
         {voiceAvailable && (
@@ -633,17 +636,18 @@ export default function MessageInput({
             <ArrowUp size={19} />
           )}
         </button>
+        </div>
       </div>
     </form>
     <QknowsLens
       open={lensOpen}
       initialMode={lensMode}
-      onClose={() => setLensOpen(false)}
+      onClose={closeLens}
       onAskQknows={(prompt) => void sendMessage(prompt)}
     />
     <QknowsVoiceAssistant
       open={voiceCallOpen}
-      onClose={() => setVoiceCallOpen(false)}
+      onClose={closeVoice}
       onSendToMainChat={(prompt) => void sendMessage(prompt)}
     />
     </>

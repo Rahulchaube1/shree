@@ -7,19 +7,17 @@ import {
   GitBranch,
   Globe,
   GraduationCap,
-} from './brand/Icons';
-import {
   BookOpen,
   ChevronDown,
-  Clapperboard,
+  ShortVideo,
   Globe2,
   Image as ImageIcon,
   MapPin,
-  MessageSquare,
+  MessageSquareText,
   Newspaper,
   ShoppingBag,
-  Video,
-} from 'lucide-react';
+  VideoIcon,
+} from './brand/Icons';
 import { QknowMark } from './PerplexityLogo';
 import type { VerticalConfig, VerticalKey } from '@/lib/verticalIntent';
 
@@ -33,15 +31,15 @@ export type AnswerView =
   | VerticalKey;
 
 const VERTICAL_ICONS: Record<VerticalKey, React.ReactNode> = {
-  photos: <ImageIcon size={14} />,
-  videos: <Video size={14} />,
-  news: <Newspaper size={14} />,
-  'short-videos': <Clapperboard size={14} />,
-  shopping: <ShoppingBag size={14} />,
-  forums: <MessageSquare size={14} />,
-  books: <BookOpen size={14} />,
-  web: <Globe2 size={14} />,
-  maps: <MapPin size={14} />,
+  photos: <ImageIcon size={17} />,
+  videos: <VideoIcon size={17} />,
+  news: <Newspaper size={17} />,
+  'short-videos': <ShortVideo size={17} />,
+  shopping: <ShoppingBag size={17} />,
+  forums: <MessageSquareText size={17} />,
+  books: <BookOpen size={17} />,
+  web: <Globe2 size={17} />,
+  maps: <MapPin size={17} />,
 };
 
 export default function AnswerTabs({
@@ -163,84 +161,96 @@ export default function AnswerTabs({
       role="tablist"
       aria-label="Answer, vertical search and research tools"
     >
-      {visibleLeft.map((t) => (
-        <button
-          type="button"
-          role="tab"
-          id={id + '-' + t.key}
-          key={t.key}
-          aria-selected={selected === t.key}
-          aria-controls={id + '-panel'}
-          onClick={() => {
-            setMoreOpen(false);
-            select(t.key);
-          }}
-        >
-          {t.icon}
-          <span>{t.name}</span>
-          {t.recommended && selected !== t.key && (
-            <i className="q-tab-dot" aria-hidden="true" />
-          )}
-        </button>
-      ))}
-
-      {!simple && moreVerticals.length > 0 && (
-        <div ref={moreRef} className="q-more-tabs-wrap">
+      <div className="q-answer-search-row" role="presentation">
+        {visibleLeft.map((t) => (
           <button
             type="button"
-            className="q-more-tabs-btn"
-            aria-expanded={moreOpen}
-            aria-haspopup="menu"
-            aria-selected={Boolean(activeMore)}
-            onClick={() => setMoreOpen((v) => !v)}
+            role="tab"
+            id={id + '-' + t.key}
+            key={t.key}
+            aria-selected={selected === t.key}
+            aria-controls={id + '-panel'}
+            onClick={() => {
+              setMoreOpen(false);
+              select(t.key);
+            }}
           >
-            {activeMore ? VERTICAL_ICONS[activeMore.key] : null}
-            <span>{activeMore ? activeMore.label : 'More'}</span>
-            <ChevronDown size={13} />
+            {t.icon}
+            <span>{t.name}</span>
+            {t.recommended && selected !== t.key && (
+              <i className="q-tab-dot" aria-hidden="true" />
+            )}
           </button>
-          {moreOpen && (
-            <div className="q-more-tabs-menu" role="menu">
-              {moreVerticals.map((m) => (
-                <button
-                  key={m.key}
-                  type="button"
-                  role="menuitem"
-                  className={selected === m.key ? 'q-more-item-active' : ''}
-                  onClick={() => {
-                    setMoreOpen(false);
-                    select(m.key);
-                  }}
-                >
-                  {VERTICAL_ICONS[m.key]}
-                  <span>{m.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
+        ))}
+
+        {!simple && moreVerticals.length > 0 && (
+          <div
+            ref={moreRef}
+            className="q-more-tabs-wrap"
+            onKeyDown={(event) => {
+              if (moreOpen && event.key === 'Escape') {
+                setMoreOpen(false);
+                moreRef.current?.querySelector('button')?.focus();
+              }
+            }}
+          >
+            <button
+              type="button"
+              className="q-more-tabs-btn"
+              aria-expanded={moreOpen}
+              aria-haspopup="menu"
+              aria-selected={Boolean(activeMore)}
+              onClick={() => setMoreOpen((v) => !v)}
+            >
+              {activeMore ? VERTICAL_ICONS[activeMore.key] : null}
+              <span>{activeMore ? activeMore.label : 'More'}</span>
+              <ChevronDown size={13} />
+            </button>
+            {moreOpen && (
+              <div className="q-more-tabs-menu" role="menu">
+                {moreVerticals.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    role="menuitem"
+                    className={selected === m.key ? 'q-more-item-active' : ''}
+                    onClick={() => {
+                      setMoreOpen(false);
+                      select(m.key);
+                    }}
+                  >
+                    {VERTICAL_ICONS[m.key]}
+                    <span>{m.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {visibleRight.length > 0 && (
+        <div className="q-answer-research-row" role="presentation">
+          {visibleRight.map((t) => (
+            <button
+              type="button"
+              role="tab"
+              id={id + '-' + t.key}
+              key={t.key}
+              aria-selected={selected === t.key}
+              aria-controls={id + '-panel'}
+              data-active-run={(running && t.key === 'deep') || undefined}
+              onClick={() => {
+                setMoreOpen(false);
+                select(t.key);
+              }}
+            >
+              {t.icon}
+              <span>{t.name}</span>
+              {t.count > 0 && <small>{t.count}</small>}
+            </button>
+          ))}
         </div>
       )}
-
-      {visibleRight.length > 0 && <span className="q-tab-divider" aria-hidden="true" />}
-
-      {visibleRight.map((t) => (
-        <button
-          type="button"
-          role="tab"
-          id={id + '-' + t.key}
-          key={t.key}
-          aria-selected={selected === t.key}
-          aria-controls={id + '-panel'}
-          data-active-run={(running && t.key === 'deep') || undefined}
-          onClick={() => {
-            setMoreOpen(false);
-            select(t.key);
-          }}
-        >
-          {t.icon}
-          <span>{t.name}</span>
-          {t.count > 0 && <small>{t.count}</small>}
-        </button>
-      ))}
     </div>
   );
 }
