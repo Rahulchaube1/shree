@@ -15,6 +15,7 @@ import {
   X,
 } from '@/components/brand/Icons';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
+import { ScanSearch } from 'lucide-react';
 import TextareaAutosize from 'react-textarea-autosize';
 import { toast } from 'sonner';
 import { accountStorage } from '@/lib/account/browser';
@@ -24,6 +25,8 @@ import { maxDocuments, omitFolderPath } from '@/lib/uploads/formats';
 import { Library as Folder } from '@/components/brand/Icons';
 import ModelSelector from './MessageInputActions/ChatModelSelector';
 import SearchOptions from './MessageInputActions/SearchOptions';
+import QknowsLens from './QknowsLens';
+import type { LensMode } from '@/lib/lens';
 import type { File as ChatFile } from './ChatWindow';
 
 export default function MessageInput({
@@ -50,6 +53,8 @@ export default function MessageInput({
   const [uploading, setUploading] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
+  const [lensOpen, setLensOpen] = useState(false);
+  const [lensMode, setLensMode] = useState<LensMode>('translate');
   const input = useRef<HTMLTextAreaElement>(null);
   const folder = useRef<HTMLInputElement | null>(null);
   const [progress, setProgress] = useState('');
@@ -118,8 +123,17 @@ export default function MessageInput({
       input.current?.focus();
       input.current?.scrollIntoView({ block: 'nearest' });
     };
+    const openLens = (event: Event) => {
+      const detail = (event as CustomEvent<LensMode | undefined>).detail;
+      if (detail) setLensMode(detail);
+      setLensOpen(true);
+    };
     window.addEventListener('qknow:edit-prompt', editPrompt);
-    return () => window.removeEventListener('qknow:edit-prompt', editPrompt);
+    window.addEventListener('qknow:open-lens', openLens);
+    return () => {
+      window.removeEventListener('qknow:edit-prompt', editPrompt);
+      window.removeEventListener('qknow:open-lens', openLens);
+    };
   }, [draftKey]);
 
   function voice() {
@@ -224,6 +238,7 @@ export default function MessageInput({
     void sendMessage(value);
   }
   return (
+    <>
     <form
       className="q-composer"
       aria-label="Chat composer"
@@ -407,6 +422,19 @@ export default function MessageInput({
             <LoaderCircle className="animate-spin" size={16} />
           </span>
         )}
+        <button
+          type="button"
+          className="q-lens-trigger"
+          aria-label="Open Qknows Lens for visual search, live translation, OCR, QR and math"
+          title="Qknows Lens — Visual search, live translate, OCR, QR & math solver"
+          onClick={() => {
+            setLensMode('translate');
+            setLensOpen(true);
+          }}
+        >
+          <ScanSearch size={15} />
+          <span>Lens</span>
+        </button>
         {voiceAvailable && (
           <button
             type="button"
@@ -433,5 +461,12 @@ export default function MessageInput({
         </button>
       </div>
     </form>
+    <QknowsLens
+      open={lensOpen}
+      initialMode={lensMode}
+      onClose={() => setLensOpen(false)}
+      onAskQknows={(prompt) => void sendMessage(prompt)}
+    />
+    </>
   );
 }

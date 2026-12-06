@@ -243,6 +243,19 @@ const EmptyChat = () => {
               </button>
             ))}
 
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent('qknow:open-lens', { detail: 'translate' }),
+                )
+              }
+              className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-medium text-pplx-teal dark:text-pplx-cyan bg-pplx-teal/10 dark:bg-pplx-cyan/15 border border-pplx-teal/35 dark:border-pplx-cyan/35 hover:border-pplx-teal/70 dark:hover:border-pplx-cyan/70 transition-all duration-150"
+            >
+              <Sparkles size={13} className="shrink-0" />
+              <span>Qknows Lens (Live Translate &amp; Camera)</span>
+            </button>
+
             <Link
               href="/sectors"
               className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-medium text-pplx-teal dark:text-pplx-cyan bg-pplx-teal/8 dark:bg-pplx-cyan/12 border border-pplx-teal/25 dark:border-pplx-cyan/25 hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 transition-all duration-150"
