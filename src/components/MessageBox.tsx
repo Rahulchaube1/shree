@@ -5,9 +5,17 @@ import { AnswerActivity, AnswerTools } from './AnswerActivity';
 import ResearchNotes, { SourceExplorer } from './ResearchNotes';
 import { citedSourceIds, sourceCounts, socialReply } from '@/lib/searchNotes';
 import AnswerEvidence from './AnswerEvidence';
-import React, { useId, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import AnswerTabs, { type AnswerView } from './AnswerTabs';
 import DeepResearchPanel from './DeepResearchPanel';
+import MessageSources from './MessageSources';
+import {
+  AnswerKeyFigures,
+  AnswerMetaBar,
+  AnswerSectorBridge,
+  SelectionAskWrapper,
+} from './AnswerIntelligence';
+import { analyzeAnswer, slugifyHeading } from '@/lib/answerInsights';
 
 import {
   Volume2,
@@ -24,7 +32,7 @@ import SearchVideos from './SearchVideos';
 import { useSpeech } from 'react-text-to-speech';
 import ThinkBox from './ThinkBox';
 import { useChat, Section } from '@/lib/hooks/useChat';
-import Citation from './MessageRenderer/Citation';
+import Citation, { CitationSourcesContext } from './MessageRenderer/Citation';
 import AssistantSteps from './AssistantSteps';
 import { ResearchBlock } from '@/lib/types';
 import Renderer from './Widgets/Renderer';
@@ -43,6 +51,16 @@ const ThinkTagProcessor = ({
     <ThinkBox content={children as string} thinkingEnded={thinkingEnded} />
   );
 };
+
+function textFromChildren(node: React.ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textFromChildren).join('');
+  if (React.isValidElement(node)) {
+    const props = node.props as { children?: React.ReactNode };
+    return textFromChildren(props.children);
+  }
+  return '';
+}
 
 const MessageBox = ({
   section,
@@ -100,7 +118,27 @@ const MessageBox = ({
   const hasContent = section.parsedTextBlocks.length > 0;
   const isComplete = hasContent && !(loading && isLast);
 
+  const analysis = useMemo(
+    () => analyzeAnswer(section.message.query, rawText, sources),
+    [section.message.query, rawText, sources],
+  );
+
   const { speechStatus, start, stop } = useSpeech({ text: speechMessage });
+
+  const headingSlugCounts = new Map<string, number>();
+  const makeHeading =
+    (Tag: 'h2' | 'h3' | 'h4') =>
+    ({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => {
+      const base = slugifyHeading(textFromChildren(children));
+      const seen = headingSlugCounts.get(base) || 0;
+      headingSlugCounts.set(base, seen + 1);
+      const id = seen ? `${base}-${seen + 1}` : base;
+      return (
+        <Tag id={id} {...props}>
+          {children}
+        </Tag>
+      );
+    };
 
   const markdownOverrides: MarkdownToJSX.Options = {
     renderRule(next, node, _renderChildren, state) {
@@ -128,6 +166,9 @@ const MessageBox = ({
       citation: {
         component: Citation,
       },
+      h2: { component: makeHeading('h2') },
+      h3: { component: makeHeading('h3') },
+      h4: { component: makeHeading('h4') },
     },
   };
 
@@ -216,12 +257,14 @@ const MessageBox = ({
                 }
               >
                 {hasContent && (
-                  <Markdown
-                    className="pplx-prose max-w-none break-words"
-                    options={markdownOverrides}
-                  >
-                    {parsedMessage}
-                  </Markdown>
+                  <CitationSourcesContext.Provider value={sources}>
+                    <Markdown
+                      className="pplx-prose max-w-none break-words"
+                      options={markdownOverrides}
+                    >
+                      {parsedMessage}
+                    </Markdown>
+                  </CitationSourcesContext.Provider>
                 )}
                 {hasContent && (
                   <AnswerEvidence
@@ -257,6 +300,13 @@ const MessageBox = ({
                     />
                   ))}
 
+                {/* Top Visual Source Strip with Publisher Logos & Verified Badges */}
+                {sources.length > 0 && (
+                  <div className="mb-4">
+                    <MessageSources sources={sources} />
+                  </div>
+                )}
+
                 {/* Live Widgets (Weather, Stock, Calculation) */}
                 {section.widgets.length > 0 && (
                   <Renderer widgets={section.widgets} />
@@ -265,12 +315,33 @@ const MessageBox = ({
                 {/* Synthesized Cited Markdown Answer */}
                 {hasContent && (
                   <div className="flex flex-col">
-                    <Markdown
-                      className="pplx-prose max-w-none break-words"
-                      options={markdownOverrides}
-                    >
-                      {parsedMessage}
-                    </Markdown>
+                    {isComplete && !simpleTurn && (
+                      <AnswerMetaBar
+                        analysis={analysis}
+                        onOpenSources={() => setActiveTab('sources')}
+                        onOpenVerify={() => setActiveTab('verify')}
+                      />
+                    )}
+
+                    <CitationSourcesContext.Provider value={sources}>
+                      <SelectionAskWrapper
+                        question={section.message.query}
+                        disabled={loading}
+                        onAsk={(prompt) => void sendMessage(prompt)}
+                      >
+                        <Markdown
+                          className="pplx-prose max-w-none break-words"
+                          options={markdownOverrides}
+                        >
+                          {parsedMessage}
+                        </Markdown>
+                      </SelectionAskWrapper>
+                    </CitationSourcesContext.Provider>
+
+                    {isComplete && !simpleTurn && (
+                      <AnswerKeyFigures analysis={analysis} />
+                    )}
+
                     <AnswerEvidence
                       facts={section.message.responseBlocks.flatMap((block) =>
                         block.type === 'evidence' ? block.data : [],
@@ -368,6 +439,10 @@ const MessageBox = ({
                         disabled={loading}
                         ask={(q) => void sendMessage(q)}
                       />
+                    )}
+
+                    {isComplete && !simpleTurn && (
+                      <AnswerSectorBridge analysis={analysis} />
                     )}
                     {/* Related Follow-Ups */}
                     {isLast &&

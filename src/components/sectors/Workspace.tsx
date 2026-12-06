@@ -438,6 +438,7 @@ function Tool({ s, base, mode }: { s: Sector; base: string; mode: Mode }) {
               'forecast',
               'uv-extremes',
               'marine-forecast',
+              'river-discharge',
               'agro-weather',
               'carbon-intensity',
             ].includes(mode.id)}

@@ -18,6 +18,9 @@ import { useChat } from '@/lib/hooks/useChat';
 import { defaultFilters } from '@/lib/searchNotes';
 import { TrustTierBadge } from './EvidenceVerifier';
 
+import { citedBibtex } from '@/lib/answerInsights';
+import { classifySourceTrust, type SourceTrustTier } from '@/lib/trustScore';
+
 const formatTime = (v: string) =>
   new Date(v).toLocaleString(undefined, {
     dateStyle: 'medium',
@@ -87,6 +90,15 @@ function SourceDetail({
     <article className="q-reference">
       <div className="q-reference-line">
         <span className="q-ref-number">{index}</span>
+        {!file && (
+          <img
+            src={`https://s2.googleusercontent.com/s2/favicons?domain_url=${encodeURIComponent(href)}`}
+            width={14}
+            height={14}
+            alt=""
+            className="rounded-sm shrink-0 bg-white"
+          />
+        )}
         <span>{host}</span>
         <TrustTierBadge url={href} compact />
         <span>{cited ? 'Cited in answer' : 'Retrieved'}</span>
@@ -162,6 +174,14 @@ function SourceDetail({
   );
 }
 
+const TIER_LABELS: Record<SourceTrustTier, string> = {
+  academic: 'Academic',
+  official: 'Primary Ref',
+  editorial: 'Editorial',
+  community: 'Community',
+  web: 'Web',
+};
+
 export function SourceExplorer({
   sources,
   text,
@@ -172,6 +192,7 @@ export function SourceExplorer({
   question: string;
 }) {
   const [filter, setFilter] = useState<'all' | 'cited' | 'read'>('all');
+  const [tierFilter, setTierFilter] = useState<SourceTrustTier | 'all'>('all');
   const { sendMessage, loading } = useChat();
   const [pair, setPair] = useState<string[]>([]);
   const distinct = [
@@ -195,27 +216,55 @@ export function SourceExplorer({
     () => new Set(citedSourceIds(text, sources)),
     [text, sources],
   );
-  function exportReferences() {
-    const data = citedBibliography(text, sources);
+  const tierCounts = useMemo(() => {
+    const counts: Record<SourceTrustTier, number> = {
+      academic: 0,
+      official: 0,
+      editorial: 0,
+      community: 0,
+      web: 0,
+    };
+    for (const s of sources) {
+      const href = validSourceLink(s.metadata?.url);
+      if (!href) continue;
+      counts[classifySourceTrust(href).tier]++;
+    }
+    return counts;
+  }, [sources]);
+
+  function exportReferences(format: 'ris' | 'bib') {
+    const data =
+      format === 'bib'
+        ? citedBibtex(text, sources)
+        : citedBibliography(text, sources);
     if (!data) return;
     const url = URL.createObjectURL(
       new Blob([data], {
-        type: 'application/x-research-info-systems;charset=utf-8',
+        type:
+          format === 'bib'
+            ? 'application/x-bibtex;charset=utf-8'
+            : 'application/x-research-info-systems;charset=utf-8',
       }),
     );
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'Qknows-cited-sources.ris';
+    link.download =
+      format === 'bib'
+        ? 'Qknows-cited-sources.bib'
+        : 'Qknows-cited-sources.ris';
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const entries = sources
     .map((source, i) => ({ source, id: i + 1 }))
     .filter(({ source, id }) => {
+      const href = validSourceLink(source.metadata?.url);
+      if (!href) return false;
       return (
-        validSourceLink(source.metadata?.url) &&
         (filter !== 'cited' || refs.has(id)) &&
         (filter !== 'read' || source.metadata.sourcePassage) &&
+        (tierFilter === 'all' ||
+          classifySourceTrust(href).tier === tierFilter) &&
         (!query ||
           [source.metadata.title, source.metadata.url, source.content].some(
             (v) =>
@@ -227,6 +276,43 @@ export function SourceExplorer({
     });
   return (
     <div className="q-source-explorer">
+      <div className="q-tier-filter-bar" role="group" aria-label="Filter sources by authority tier">
+        <button
+          type="button"
+          className={tierFilter === 'all' ? 'q-tier-active' : ''}
+          aria-pressed={tierFilter === 'all'}
+          onClick={() => {
+            setTierFilter('all');
+            setLimit(5);
+          }}
+        >
+          All ({sources.length})
+        </button>
+        {(Object.keys(tierCounts) as SourceTrustTier[])
+          .filter((t) => tierCounts[t] > 0)
+          .map((t) => (
+            <button
+              key={t}
+              type="button"
+              className={tierFilter === t ? 'q-tier-active' : ''}
+              aria-pressed={tierFilter === t}
+              onClick={() => {
+                setTierFilter(tierFilter === t ? 'all' : t);
+                setLimit(5);
+              }}
+            >
+              {(t === 'academic' || t === 'official') && (
+                <img
+                  src="/brand/qknows/verified.webp"
+                  width={11}
+                  height={11}
+                  alt=""
+                />
+              )}
+              {TIER_LABELS[t]} ({tierCounts[t]})
+            </button>
+          ))}
+      </div>
       <div className="q-reference-filters">
         <label>
           <Search size={14} />
@@ -254,13 +340,22 @@ export function SourceExplorer({
           <option value="read">Page text read</option>
         </select>
         {refs.size > 0 && (
-          <button
-            type="button"
-            className="q-notes-action"
-            onClick={exportReferences}
-          >
-            Export cited sources (.ris)
-          </button>
+          <>
+            <button
+              type="button"
+              className="q-notes-action"
+              onClick={() => exportReferences('ris')}
+            >
+              Export .ris
+            </button>
+            <button
+              type="button"
+              className="q-notes-action"
+              onClick={() => exportReferences('bib')}
+            >
+              Export .bib
+            </button>
+          </>
         )}
       </div>
       {distinct.length >= 2 && (

@@ -11,6 +11,7 @@ export interface SourceTrustMeta {
   tier: SourceTrustTier;
   label: string;
   domain: string;
+  verified: boolean;
 }
 
 export interface ClaimVerification {
@@ -34,21 +35,59 @@ const ACADEMIC_DOMAINS = [
   'springer.com',
   'sciencedirect.com',
   'biorxiv.org',
+  'medrxiv.org',
   'ssrn.com',
   'semanticscholar.org',
+  'thelancet.com',
+  'nejm.org',
+  'bmj.com',
+  'pnas.org',
+  'cell.com',
+  'plos.org',
+  'crossref.org',
+  'orcid.org',
   'mit.edu',
   'stanford.edu',
   'harvard.edu',
   'ox.ac.uk',
+  'cam.ac.uk',
 ];
 
 const OFFICIAL_DOMAINS = [
   'sec.gov',
   'nasa.gov',
-  'who.int',
-  'europa.eu',
-  'patents.google.com',
+  'fda.gov',
+  'cdc.gov',
+  'usgs.gov',
+  'noaa.gov',
+  'nist.gov',
+  'cisa.gov',
+  'nhtsa.gov',
+  'congress.gov',
+  'clinicaltrials.gov',
   'uspto.gov',
+  'fred.stlouisfed.org',
+  'federalreserve.gov',
+  'bls.gov',
+  'census.gov',
+  'who.int',
+  'worldbank.org',
+  'imf.org',
+  'un.org',
+  'oecd.org',
+  'bis.org',
+  'europa.eu',
+  'ecb.europa.eu',
+  'esa.int',
+  'gov.uk',
+  'gov.in',
+  'sebi.gov.in',
+  'rbi.org.in',
+  'patents.google.com',
+  'osv.dev',
+  'iso.org',
+  'ietf.org',
+  'rfc-editor.org',
   'w3.org',
   'mozilla.org',
   'python.org',
@@ -102,6 +141,7 @@ export const classifySourceTrust = (url: string): SourceTrustMeta => {
       tier: 'official',
       label: 'Your Document',
       domain: 'Uploaded File',
+      verified: false,
     };
   }
 
@@ -109,27 +149,30 @@ export const classifySourceTrust = (url: string): SourceTrustMeta => {
 
   if (
     ACADEMIC_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`)) ||
-    domain.endsWith('.edu')
+    domain.endsWith('.edu') ||
+    domain.endsWith('.ac.uk')
   ) {
-    return { tier: 'academic', label: 'Academic', domain };
+    return { tier: 'academic', label: 'Academic', domain, verified: true };
   }
 
   if (
     OFFICIAL_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`)) ||
-    domain.endsWith('.gov')
+    domain.endsWith('.gov') ||
+    domain.endsWith('.gov.uk') ||
+    domain.endsWith('.gov.in')
   ) {
-    return { tier: 'official', label: 'Primary Ref', domain };
+    return { tier: 'official', label: 'Primary Ref', domain, verified: true };
   }
 
   if (EDITORIAL_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`))) {
-    return { tier: 'editorial', label: 'Editorial', domain };
+    return { tier: 'editorial', label: 'Editorial', domain, verified: false };
   }
 
   if (COMMUNITY_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`))) {
-    return { tier: 'community', label: 'Community', domain };
+    return { tier: 'community', label: 'Community', domain, verified: false };
   }
 
-  return { tier: 'web', label: 'Web Source', domain };
+  return { tier: 'web', label: 'Web Source', domain, verified: false };
 };
 
 const tokenize = (text: string): Set<string> => {

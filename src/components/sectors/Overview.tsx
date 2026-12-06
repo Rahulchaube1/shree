@@ -16,6 +16,8 @@ import { SavedList } from './Saved';
 import { SourceLogo, VerifiedBadge } from './SourceBadge';
 import SectorIntelligence from './SectorIntelligence';
 import SectorLab from './SectorLab';
+import SectorPlaybooks from './SectorPlaybooks';
+import SectorNotes from './SectorNotes';
 
 function searchPath(s: Sector, m: Mode, values: Record<string, string> = {}) {
   const p = new URLSearchParams({
@@ -275,6 +277,7 @@ export default function Overview({ sector: s }: { sector: Sector }) {
         </div>
         <SectorLab slug={s.slug} />
         <SectorIntelligence sector={s} />
+        <SectorPlaybooks sector={s} />
       </div>
       <aside className="qs-rail" aria-label={s.name + ' research guide'}>
         <section>
@@ -328,6 +331,7 @@ export default function Overview({ sector: s }: { sector: Sector }) {
             <Discussion article="https://qknow.everestqai.com/sectors/travel" />
           </section>
         )}
+        <SectorNotes slug={s.slug} name={s.name} />
         <SavedList sector={s.slug} />
         <section className="qs-coverage">
           <h2>Explore this sector ({s.modes.length} tools)</h2>

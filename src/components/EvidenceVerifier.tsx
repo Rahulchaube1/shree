@@ -65,14 +65,24 @@ export const TrustTierBadge = ({
 
   return (
     <span
-      title={`${meta.label} (${meta.domain})`}
+      title={`${meta.label}${meta.verified ? ' · Verified primary source' : ''} (${meta.domain})`}
       className={cn(
         'inline-flex items-center gap-1 rounded-full border font-medium whitespace-nowrap',
         compact ? 'px-1.5 py-0.5 text-[9.5px]' : 'px-2 py-0.5 text-[10.5px]',
         style.badge,
       )}
     >
-      <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', style.dot)} />
+      {meta.verified ? (
+        <img
+          src="/brand/qknows/verified.webp"
+          width={compact ? 11 : 12}
+          height={compact ? 11 : 12}
+          alt=""
+          className="shrink-0"
+        />
+      ) : (
+        <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', style.dot)} />
+      )}
       <span>{meta.label}</span>
     </span>
   );

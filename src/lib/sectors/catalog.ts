@@ -280,6 +280,29 @@ export const sectors: Sector[] = [
       ),
       deviceRecallsMode(),
       mode(
+        'drug-shortages',
+        'Drug shortages',
+        'US FDA Drug Shortages',
+        [
+          select('status', 'Shortage status', {
+            all: 'All notices',
+            Current: 'Currently in shortage',
+            Resolved: 'Resolved',
+          }),
+          q('', 'Medicine, company or therapeutic class'),
+        ],
+        'Live US FDA drug shortage notices with package NDC, manufacturer, availability and reason.',
+        300,
+      ),
+      mode(
+        'who-indicators',
+        'WHO health indicators',
+        'World Health Organization',
+        [q('life expectancy', 'Global health indicator')],
+        'Search official World Health Organization Global Health Observatory indicator definitions and datasets.',
+        300,
+      ),
+      mode(
         'trials',
         'Medical studies',
         'ClinicalTrials.gov',
@@ -300,7 +323,7 @@ export const sectors: Sector[] = [
     'Technology',
     'Science & technology',
     'BrainCog',
-    'Explore AI models and datasets, actively exploited vulnerabilities, software releases and hardware.',
+    'Explore AI models and datasets, actively exploited vulnerabilities, NIST CVEs, engineering pulse and hardware.',
     [
       mode(
         'models',
@@ -339,6 +362,30 @@ export const sectors: Sector[] = [
         300,
       ),
       mode(
+        'nvd-cves',
+        'CVE database (NIST NVD)',
+        'US NIST NVD',
+        [
+          q('openssl', 'Software, vendor or keyword'),
+          select('severity', 'CVSS v3 severity', {
+            all: 'All severities',
+            CRITICAL: 'Critical',
+            HIGH: 'High',
+            MEDIUM: 'Medium',
+          }),
+        ],
+        'Search 430,000+ published vulnerabilities in the US National Vulnerability Database with CVSS scores.',
+        300,
+      ),
+      mode(
+        'tech-pulse',
+        'Engineering pulse (HN)',
+        'Hacker News',
+        [q('', 'Filter top engineering discussions')],
+        'Live top software engineering, AI and startup discussions from Hacker News with direct source links.',
+        120,
+      ),
+      mode(
         'software',
         'Software',
         'npm',
@@ -354,7 +401,7 @@ export const sectors: Sector[] = [
     'Science',
     'Science & technology',
     'Atom',
-    'Read scientific publications, arXiv preprints and live observations behind current discoveries.',
+    'Read scientific publications, arXiv preprints, seismic telemetry and volcano observatory alerts.',
     [
       mode(
         'quakes',
@@ -370,6 +417,14 @@ export const sectors: Sector[] = [
         'USGS event times, magnitudes and depths. Preliminary measurements can be revised.',
         60,
       ),
+      mode(
+        'volcano-alerts',
+        'Volcano alerts (USGS)',
+        'US Geological Survey',
+        [],
+        'Elevated US volcano alert levels (Advisory, Watch, Warning) and aviation color codes.',
+        180,
+      ),
       arxivMode('quantum'),
       research('astronomy'),
       releases('scientific discovery'),
@@ -380,7 +435,7 @@ export const sectors: Sector[] = [
     'Education',
     'People & public life',
     'GraduationCap',
-    'Find courses, universities, scholarship guidance and international education spending indicators.',
+    'Find courses, universities, scholarship guidance, global education projects and spending indicators.',
     [
       mode(
         'courses',
@@ -402,6 +457,14 @@ export const sectors: Sector[] = [
         'GB.XPD.RSDV.GD.ZS': 'Research & development spend · % of GDP',
         'SE.PRM.ENRL.TC.ZS': 'Primary pupil–teacher ratio',
       }),
+      mode(
+        'worldbank-projects',
+        'Global education projects',
+        'World Bank Projects',
+        [q('education', 'Country or education topic')],
+        'Funded World Bank international education and skills development projects with commitment totals.',
+        300,
+      ),
       gov('scholarships', 'Scholarships', 'scholarship'),
     ],
   ),
@@ -493,7 +556,7 @@ export const sectors: Sector[] = [
     'Business',
     'Markets & industry',
     'Portfolio',
-    'Research registered entities, audited SEC XBRL financials, startup cohorts and published funding opportunities.',
+    'Research registered entities, audited SEC XBRL financials, full-text EDGAR filings, startups and funding.',
     [
       mode(
         'company-financials',
@@ -510,6 +573,23 @@ export const sectors: Sector[] = [
           }),
         ],
         'Chart multi-year audited annual 10-K / 20-F line items directly from US SEC EDGAR XBRL company facts for any public ticker.',
+        300,
+      ),
+      mode(
+        'sec-fulltext',
+        'SEC full-text search',
+        'US SEC EDGAR',
+        [
+          q('artificial intelligence', 'Exact phrase inside filings'),
+          select('form', 'Filing form', {
+            '10-K': '10-K annual reports',
+            '10-Q': '10-Q quarterly reports',
+            '8-K': '8-K current reports',
+            'S-1': 'S-1 IPO registrations',
+            all: 'All EDGAR forms',
+          }),
+        ],
+        'Full-text search across every US SEC EDGAR corporate filing for risk factors, themes or disclosures.',
         300,
       ),
       mode(
@@ -551,7 +631,7 @@ export const sectors: Sector[] = [
     'Economics',
     'Markets & industry',
     'Economy',
-    'Compare growth, central bank rates, yield curves, currency history and labour indicators across reporting periods.',
+    'Compare IMF outlooks, central bank rates, yield curves, currency history and macro indicators.',
     [
       wb('macro', 'Economic indicators', {
         'NY.GDP.MKTP.CD': 'GDP · current US dollars',
@@ -560,6 +640,33 @@ export const sectors: Sector[] = [
         'SL.UEM.TOTL.ZS': 'Unemployment · %',
         'NY.GDP.PCAP.CD': 'GDP per person · current US dollars',
       }),
+      mode(
+        'imf-outlook',
+        'IMF economic outlook',
+        'IMF World Economic Outlook',
+        [
+          select('country3', 'Economy', {
+            USA: 'United States',
+            IND: 'India',
+            CHN: 'China',
+            GBR: 'United Kingdom',
+            DEU: 'Germany',
+            JPN: 'Japan',
+            BRA: 'Brazil',
+            FRA: 'France',
+            CAN: 'Canada',
+            AUS: 'Australia',
+          }),
+          select('indicator', 'WEO forecast metric', {
+            NGDP_RPCH: 'Real GDP growth (%)',
+            PCPIPCH: 'Consumer inflation (%)',
+            GGXWDG_NGDP: 'General govt gross debt (% GDP)',
+            LUR: 'Unemployment rate (%)',
+          }),
+        ],
+        'Official IMF World Economic Outlook historical series and forward multi-year country forecasts.',
+        300,
+      ),
       mode(
         'macro-benchmarks',
         'Policy rates & yield curve',
@@ -1261,6 +1368,17 @@ export const sectors: Sector[] = [
         300,
       ),
       mode(
+        'river-discharge',
+        'River & flood flow (GloFAS)',
+        'GloFAS via Open-Meteo',
+        [
+          field('place', 'City or river basin', 'New Delhi', true),
+          field('region', 'Country code (optional)', 'IN'),
+        ],
+        'Fourteen-day global river discharge forecast (m³/s) compared with historical ensemble mean.',
+        300,
+      ),
+      mode(
         'satellite',
         'Satellite',
         'NASA Worldview · GIBS',
@@ -1281,7 +1399,7 @@ export const sectors: Sector[] = [
     'Environment',
     'Earth & resources',
     'Droplets',
-    'Explore biodiversity records, flood warnings, global hazard alerts, atmospheric observations and land-use indicators.',
+    'Explore biodiversity records, river flood flow, flood warnings, UN SDGs, hazard alerts and atmospheric CO₂.',
     [
       mode(
         'species',
@@ -1289,6 +1407,17 @@ export const sectors: Sector[] = [
         'GBIF',
         [q('orchid', 'Species or common name')],
         'GBIF taxonomic records with accepted names, rank and classification.',
+      ),
+      mode(
+        'river-discharge',
+        'Global river flow (GloFAS)',
+        'GloFAS via Open-Meteo',
+        [
+          field('place', 'Watershed or city', 'Patna', true),
+          field('region', 'Country code (optional)', 'IN'),
+        ],
+        'Fourteen-day global river discharge (m³/s) compared against ensemble mean for flood & drought monitoring.',
+        300,
       ),
       mode(
         'flood-warnings',
@@ -1320,6 +1449,13 @@ export const sectors: Sector[] = [
         ],
         'Global Disaster Alert and Coordination System bulletins for cyclones, floods, earthquakes, volcanoes and droughts.',
         120,
+      ),
+      mode(
+        'un-sdgs',
+        'UN sustainability goals',
+        'United Nations Statistics',
+        [q('', 'Filter goals or sustainability topics')],
+        'Official United Nations Sustainable Development Goals (SDG 1–17) framework and targets.',
       ),
       mode(
         'climate',
@@ -1609,6 +1745,14 @@ export const sectors: Sector[] = [
         300,
       ),
       mode(
+        'npm-trends',
+        'npm download trends',
+        'npm Registry',
+        [field('pkg', 'npm package name', 'react', true)],
+        'Daily 30-day npm registry download velocity chart to evaluate real package adoption.',
+        300,
+      ),
+      mode(
         'docs',
         'API documentation',
         'MDN Web Docs',
@@ -1839,6 +1983,21 @@ export const sectors: Sector[] = [
         'Official public-sector datasets with publisher, licence, format metadata and direct resource links.',
         300,
       ),
+      mode(
+        'worldbank-projects',
+        'World Bank projects',
+        'World Bank Projects',
+        [q('infrastructure', 'Project topic or country')],
+        'Funded international public infrastructure, governance and development projects with commitment totals.',
+        300,
+      ),
+      mode(
+        'un-sdgs',
+        'UN SDG goals',
+        'United Nations Statistics',
+        [q('', 'Filter UN SDG goals')],
+        'Official United Nations Sustainable Development Goals (SDG 1–17) policy benchmarks.',
+      ),
       gov('services', 'Public services', 'passport'),
       mode(
         'rules',
@@ -1932,6 +2091,7 @@ export function readFields(m: Mode, p: URLSearchParams, now = Date.now()) {
         'conditions',
         'medicines',
         'adverse-events',
+        'sec-fulltext',
         'papers',
         'biomed',
         'universities',
@@ -2036,7 +2196,7 @@ export function readFields(m: Mode, p: URLSearchParams, now = Date.now()) {
   )
     throw Error('Enter a Python package name.');
   if (
-    m.id === 'vuln-scanner' &&
+    ['vuln-scanner', 'npm-trends'].includes(m.id) &&
     !/^[a-zA-Z0-9@._/:-]{1,100}$/.test(values.pkg)
   )
     throw Error('Enter a valid package identifier.');

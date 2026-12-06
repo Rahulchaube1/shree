@@ -3,26 +3,69 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { groups, sectors } from '@/lib/sectors/catalog';
 import { sectorIntelligence } from '@/lib/sectors/intelligence';
+import { sectorPlaybooks } from '@/lib/sectors/playbooks';
 import { classifySource, extractDomain } from '@/lib/sectors/trust';
 import { ArrowRight, Search } from '@/components/brand/Icons';
 import { SavedList } from './Saved';
 import { SourceLogo } from './SourceBadge';
 
+const intentFilters: { id: string; label: string; slugs?: string[] }[] = [
+  { id: 'all', label: 'All 24 sectors' },
+  {
+    id: 'safety',
+    label: 'Safety & recalls',
+    slugs: ['health', 'shopping', 'automotive', 'food', 'weather', 'environment'],
+  },
+  {
+    id: 'markets',
+    label: 'Markets & macro',
+    slugs: ['business', 'economics', 'real-estate', 'energy', 'agriculture', 'careers'],
+  },
+  {
+    id: 'tech',
+    label: 'Tech, AI & security',
+    slugs: ['technology', 'developer', 'science', 'space', 'academic'],
+  },
+  {
+    id: 'civic',
+    label: 'Law, news & gov',
+    slugs: ['legal', 'government', 'news', 'education'],
+  },
+  {
+    id: 'life',
+    label: 'Travel & culture',
+    slugs: ['travel', 'sports', 'entertainment', 'food', 'shopping'],
+  },
+];
+
 export default function Directory() {
   const [query, setQuery] = useState(''),
-    [group, setGroup] = useState('All sectors');
+    [group, setGroup] = useState('All sectors'),
+    [intent, setIntent] = useState('all');
   const totalTools = sectors.reduce((sum, s) => sum + s.modes.length, 0);
+  const totalWorkflows = Object.values(sectorPlaybooks).reduce(
+    (sum, p) => sum + p.workflows.length,
+    0,
+  );
+  const totalGlossary = Object.values(sectorPlaybooks).reduce(
+    (sum, p) => sum + p.glossary.length,
+    0,
+  );
+  const activeIntent = intentFilters.find((f) => f.id === intent);
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = sectors.filter((s) => {
     const intel = sectorIntelligence[s.slug];
+    const pb = sectorPlaybooks[s.slug];
     return (
       (group === 'All sectors' || s.group === group) &&
+      (!activeIntent?.slugs || activeIntent.slugs.includes(s.slug)) &&
       terms.every((t) =>
         [
           s.name,
           s.summary,
           intel?.tagline || '',
           ...(intel?.painSolutions.map((p) => p.pain + ' ' + p.solution) || []),
+          ...(pb?.glossary.map((g) => g.term + ' ' + g.meaning) || []),
           ...s.modes.map((m) => m.label + ' ' + m.source + ' ' + m.note),
         ]
           .join(' ')
@@ -39,8 +82,9 @@ export default function Directory() {
           <h1>Sectors</h1>
           <p>
             Find the right source for your question. Explore {totalTools} live,
-            source-backed tools, interactive domain labs and real-world problem
-            guides across {sectors.length} sectors.
+            source-backed tools, {sectors.length} interactive domain labs,{' '}
+            {totalWorkflows} analyst playbooks and {totalGlossary} verified
+            glossary definitions across {sectors.length} sectors.
           </p>
         </div>
         <img
@@ -50,13 +94,33 @@ export default function Directory() {
           height="145"
         />
       </header>
+      <div className="qs-dir-stats" aria-label="Sectors coverage">
+        <div><strong>{sectors.length}</strong><span>Sectors</span></div>
+        <div><strong>{totalTools}</strong><span>Live tools</span></div>
+        <div><strong>{sectors.length}</strong><span>Interactive labs</span></div>
+        <div><strong>{totalWorkflows}</strong><span>Playbooks</span></div>
+        <div><strong>{totalGlossary}</strong><span>Glossary terms</span></div>
+      </div>
+      <div className="qs-intent-bar" role="group" aria-label="Filter by research intent">
+        {intentFilters.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className={intent === f.id ? 'qs-tab-active' : ''}
+            aria-pressed={intent === f.id}
+            onClick={() => setIntent(f.id)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
       <div className="qs-dir-controls">
         <label className="qs-dir-search">
           <Search size={20} />
           <input
             type="search"
-            aria-label="Find a sector, problem or source"
-            placeholder="Find a sector, pain point, tool or source (e.g. CVE, VIN, arXiv, XBRL, shrinkflation)"
+            aria-label="Find a sector, problem, glossary term or source"
+            placeholder="Search sectors, pain points, tools or terms (e.g. shortage, NVD, IMF, GloFAS, VIN, XBRL)"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -183,6 +247,7 @@ export default function Directory() {
             className="qs-action"
             onClick={() => {
               setGroup('All sectors');
+              setIntent('all');
               setQuery('');
             }}
           >

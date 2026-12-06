@@ -162,6 +162,27 @@ export default function SearchOptions({
                     }}
                   />
                 </label>
+                <div className="q-domain-presets" aria-label="Trusted authority presets">
+                  {[
+                    ['Gov & Regulators', ['fda.gov', 'sec.gov', 'cdc.gov']],
+                    ['Academic', ['arxiv.org', 'nature.com', 'nih.gov']],
+                    ['Macro & IMF', ['imf.org', 'worldbank.org', 'fred.stlouisfed.org']],
+                    ['Cyber & CVEs', ['cisa.gov', 'nist.gov', 'osv.dev']],
+                  ].map(([name, list]) => (
+                    <button
+                      key={name as string}
+                      type="button"
+                      onClick={() => {
+                        const domains = list as string[];
+                        setSites(domains.join(', '));
+                        setError('');
+                        setSearchFilters({ ...searchFilters, domains });
+                      }}
+                    >
+                      {name as string}
+                    </button>
+                  ))}
+                </div>
                 {error && <small role="alert">{error}</small>}
               </div>
             )}

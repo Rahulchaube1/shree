@@ -405,3 +405,209 @@ test('interactive domain calculators compute accurate scientific, financial, leg
   assert.equal(calc.calcSampleSize('95', 5, 0), 385);
 });
 
+test('all 24 sectors expose sectorPlaybooks with valid workflow tool targets, glossary entries and Qknows deep briefing prompts', async () => {
+  const { sectorPlaybooks } = await import('../src/lib/sectors/playbooks.ts');
+  const totalTools = sectors.reduce((n, s) => n + s.modes.length, 0);
+  assert.ok(totalTools >= 126, `expected >= 126 tools after Round 3, got ${totalTools}`);
+
+  for (const s of sectors) {
+    const pb = sectorPlaybooks[s.slug];
+    assert.ok(pb, `missing sectorPlaybooks for ${s.slug}`);
+    assert.ok(
+      pb.workflows.length >= 2,
+      `${s.slug} should have >= 2 analyst workflows`,
+    );
+    assert.ok(
+      pb.glossary.length >= 5,
+      `${s.slug} should have >= 5 glossary definitions`,
+    );
+    assert.ok(
+      pb.aiPrompts.length >= 3,
+      `${s.slug} should have >= 3 Qknows deep briefing prompts`,
+    );
+    for (const wf of pb.workflows) {
+      assert.ok(wf.steps.length >= 2, `${s.slug}.${wf.name} should have >= 2 steps`);
+      for (const step of wf.steps) {
+        const m = s.modes.find((x) => x.id === step.tool);
+        assert.ok(
+          m,
+          `${s.slug}: playbook "${wf.name}" references missing tool "${step.tool}"`,
+        );
+        if (step.values) {
+          readFields(m, new URLSearchParams(step.values), now);
+        }
+      }
+    }
+    for (const g of pb.glossary) {
+      assert.ok(g.term.length >= 2 && g.meaning.length >= 15);
+    }
+    for (const p of pb.aiPrompts) {
+      assert.ok(p.label.length >= 3 && p.prompt.length >= 20);
+    }
+  }
+});
+
+test('Round 3 adapters (FDA shortages, NIST NVD, SEC EFTS, IMF WEO, GloFAS flood, npm trends, World Bank projects, UN SDGs) format verified records cleanly', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (u) => {
+    const url = String(u);
+    if (url.includes('api.fda.gov/drug/shortages')) {
+      return Response.json({
+        results: [
+          {
+            generic_name: 'Amoxicillin',
+            status: 'Current',
+            company_name: 'Sandoz',
+            therapeutic_category: ['Anti-Infective'],
+            dosage_form: 'Capsule',
+            package_ndc: '0781-2020-01',
+            availability: 'Limited',
+            update_date: '2026-12-02',
+            shortage_reason: 'Demand increase',
+          },
+        ],
+      });
+    }
+    if (url.includes('services.nvd.nist.gov/rest/json/cves')) {
+      return Response.json({
+        totalResults: 1,
+        vulnerabilities: [
+          {
+            cve: {
+              id: 'CVE-2026-4242',
+              published: '2026-12-01T10:00:00Z',
+              vulnStatus: 'Analyzed',
+              descriptions: [{ lang: 'en', value: 'Memory corruption in parser.' }],
+              metrics: {
+                cvssMetricV31: [
+                  { cvssData: { baseSeverity: 'CRITICAL', baseScore: 9.8, attackVector: 'NETWORK' } },
+                ],
+              },
+            },
+          },
+        ],
+      });
+    }
+    if (url.includes('efts.sec.gov/LATEST/search-index')) {
+      return Response.json({
+        hits: {
+          total: { value: 12 },
+          hits: [
+            {
+              _id: '0000320193-26-000001:aapl-20260926.htm',
+              _source: {
+                ciks: ['0000320193'],
+                adsh: '0000320193-26-000001',
+                display_names: ['Apple Inc. (AAPL)'],
+                form: '10-K',
+                file_date: '2026-11-01',
+                period_ending: '2026-09-26',
+                biz_states: ['CA'],
+              },
+            },
+          ],
+        },
+      });
+    }
+    if (url.includes('imf.org/external/datamapper/api/v1/NGDP_RPCH/USA')) {
+      return Response.json({
+        values: {
+          NGDP_RPCH: {
+            USA: { '2024': 2.8, '2025': 2.2, '2026': 2.1 },
+          },
+        },
+      });
+    }
+    if (url.includes('geocoding-api.open-meteo.com')) {
+      return Response.json({
+        results: [
+          {
+            name: 'London',
+            latitude: 51.5,
+            longitude: -0.12,
+            country: 'UK',
+            country_code: 'GB',
+          },
+        ],
+      });
+    }
+    if (url.includes('flood-api.open-meteo.com/v1/flood')) {
+      return Response.json({
+        daily: {
+          time: ['2026-12-06', '2026-12-07'],
+          river_discharge: [140.5, 165.0],
+          river_discharge_mean: [120.0, 125.0],
+          river_discharge_max: [210.0, 230.0],
+        },
+      });
+    }
+    if (url.includes('api.npmjs.org/downloads/range/last-month/react')) {
+      return Response.json({
+        package: 'react',
+        downloads: [
+          { day: '2026-12-04', downloads: 3500000 },
+          { day: '2026-12-05', downloads: 3600000 },
+        ],
+      });
+    }
+    if (url.includes('search.worldbank.org/api/v2/projects')) {
+      return Response.json({
+        projects: {
+          P123456: {
+            id: 'P123456',
+            project_name: 'Clean Grid Modernization',
+            countryshortname: 'India',
+            regionname: 'South Asia',
+            projectstatusdisplay: 'Active',
+            curr_total_commitment: '250',
+            lendinginstr: 'Investment Project Financing',
+            boardapprovaldate: '2026-06-15T00:00:00Z',
+          },
+        },
+      });
+    }
+    if (url.includes('unstats.un.org/sdgapi/v1/sdg/Goal/List')) {
+      return Response.json([
+        { code: '13', title: 'Climate Action', description: 'Take urgent action to combat climate change.' },
+      ]);
+    }
+    throw new Error('Unexpected fetch: ' + url);
+  });
+
+  const shortages = await deepTools['drug-shortages']({ status: 'Current', q: 'amoxicillin' });
+  assert.equal(shortages.items.length, 1);
+  assert.equal(shortages.items[0].facts.find((f) => f.label === 'Status').value, 'Current');
+
+  const nvd = await deepTools['nvd-cves']({ q: 'parser', severity: 'CRITICAL' });
+  assert.equal(nvd.items[0].title, 'CVE-2026-4242');
+  assert.equal(nvd.items[0].facts.find((f) => f.label === 'CVSS score').value, '9.8');
+
+  const efts = await deepTools['sec-fulltext']({ q: 'tariffs', form: '10-K' });
+  assert.equal(efts.items.length, 1);
+  assert.match(efts.items[0].url, /sec\.gov\/Archives\/edgar\/data\/320193/);
+
+  const imf = await deepTools['imf-outlook']({ country3: 'USA', indicator: 'NGDP_RPCH' });
+  assert.equal(imf.series.points.length, 3);
+  assert.equal(imf.series.points[2].value, 2.1);
+
+  const river = await deepTools['river-discharge']({ place: 'London', region: 'GB' });
+  assert.equal(river.series.points.length, 2);
+  assert.equal(river.items[0].facts.find((f) => f.label === 'Relative flow').value, '117% of ensemble mean');
+
+  const npm = await deepTools['npm-trends']({ pkg: 'react' });
+  assert.equal(npm.series.points.length, 2);
+  assert.match(npm.notice, /7,100,000/);
+
+  const wb = await deepTools['worldbank-projects']({ q: 'grid' });
+  assert.equal(wb.items[0].facts.find((f) => f.label === 'Total commitment').value, '$250M');
+
+  const sdg = await deepTools['un-sdgs']({ q: 'climate' });
+  assert.equal(sdg.items.length, 1);
+  assert.equal(sdg.items[0].title, 'SDG 13 · Climate Action');
+
+  const { classifySource } = await import('../src/lib/sectors/trust.ts');
+  assert.equal(classifySource('https://www.who.int/data/gho', 'World Health Organization').verified, true);
+  assert.equal(classifySource('https://www.imf.org/external/datamapper', 'IMF World Economic Outlook').verified, true);
+  assert.equal(classifySource('https://nvd.nist.gov/vuln/detail/CVE-2026-4242', 'US NIST NVD').verified, true);
+  assert.equal(classifySource('https://news.ycombinator.com/item?id=1', 'Hacker News').verified, false);
+});
+

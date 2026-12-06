@@ -1824,4 +1824,414 @@ export const deepTools: Record<string, Lookup> = {
       }),
     );
   },
+
+  async 'drug-shortages'({ status, q }) {
+    const api = 'https://api.fda.gov/drug/shortages.json';
+    const phrase = q.replace(/[^\p{L}\p{N} -]/gu, ' ').trim();
+    const search = [
+      status !== 'all' && `status:"${status}"`,
+      phrase &&
+        `(generic_name:"${phrase}" OR company_name:"${phrase}" OR therapeutic_category:"${phrase}")`,
+    ]
+      .filter(Boolean)
+      .join(' AND ');
+    let d;
+    try {
+      d = await json(address(api, { search: search || undefined, limit: 25 }));
+    } catch (e) {
+      if (e instanceof Error && e.message === 'Source HTTP 404' && search)
+        return result([], 'No FDA drug shortage notices matched this filter.');
+      throw e;
+    }
+    return result(
+      rows(d.results).map((p) =>
+        record(
+          'US FDA Drug Shortages',
+          p.generic_name || p.presentation,
+          address(api, {
+            search: p.package_ndc
+              ? `package_ndc:"${p.package_ndc}"`
+              : `generic_name:"${p.generic_name}"`,
+          }),
+          {
+            Status: p.status || p.update_type,
+            Company: p.company_name,
+            Category: Array.isArray(p.therapeutic_category)
+              ? p.therapeutic_category.join(' · ')
+              : p.therapeutic_category,
+            'Dosage form': p.dosage_form,
+            'Package NDC': p.package_ndc,
+            Availability: p.availability,
+          },
+          {
+            id: `${p.package_ndc || p.generic_name}-${p.update_date || ''}`,
+            date: p.update_date || p.initial_posting_date,
+            dateLabel: 'FDA updated',
+            description: p.related_info || p.shortage_reason || p.presentation,
+          },
+        ),
+      ),
+    );
+  },
+
+  async 'who-indicators'({ q }) {
+    const phrase = q.replace(/['<>]/g, '').trim();
+    const filter = phrase
+      ? `contains(IndicatorName,'${phrase}')`
+      : undefined;
+    const d = await json(
+      address('https://ghoapi.azureedge.net/api/Indicator', {
+        $top: 30,
+        $filter: filter,
+      }),
+    );
+    return result(
+      rows(d.value).map((ind) =>
+        record(
+          'World Health Organization',
+          ind.IndicatorName,
+          `https://www.who.int/data/gho/data/indicators/indicator-details/GHO/${encodeURIComponent(ind.IndicatorCode)}`,
+          {
+            'Indicator code': ind.IndicatorCode,
+            Language: ind.Language,
+          },
+          {
+            id: ind.IndicatorCode,
+            links: [
+              {
+                name: 'WHO GHO JSON data',
+                url: `https://ghoapi.azureedge.net/api/${encodeURIComponent(ind.IndicatorCode)}?$top=20`,
+              },
+            ],
+          },
+        ),
+      ),
+      !rows(d.value).length
+        ? `No WHO Global Health Observatory indicators matched "${phrase}".`
+        : undefined,
+    );
+  },
+
+  async 'nvd-cves'({ q, severity }) {
+    const d = await json(
+      address('https://services.nvd.nist.gov/rest/json/cves/2.0', {
+        keywordSearch: q || undefined,
+        cvssV3Severity: severity === 'all' ? undefined : severity,
+        resultsPerPage: 20,
+      }),
+    );
+    return result(
+      rows(d.vulnerabilities).map((entry) => {
+        const cve = entry.cve || {};
+        const desc =
+          (cve.descriptions || []).find((x: Row) => x.lang === 'en')?.value || '';
+        const cvss =
+          cve.metrics?.cvssMetricV31?.[0]?.cvssData ||
+          cve.metrics?.cvssMetricV30?.[0]?.cvssData ||
+          cve.metrics?.cvssMetricV40?.[0]?.cvssData;
+        return record(
+          'US NIST NVD',
+          cve.id,
+          'https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(cve.id),
+          {
+            Severity: cvss?.baseSeverity || cve.vulnStatus,
+            'CVSS score': cvss?.baseScore !== undefined ? String(cvss.baseScore) : undefined,
+            'Attack vector': cvss?.attackVector,
+            Status: cve.vulnStatus,
+          },
+          {
+            id: cve.id,
+            date: isoDay(cve.published),
+            dateLabel: 'Published',
+            description: plain(desc, 650),
+          },
+        );
+      }),
+      d.totalResults !== undefined
+        ? `${number(num(d.totalResults) || 0, 0)} matching CVEs in NIST NVD.`
+        : undefined,
+    );
+  },
+
+  async 'tech-pulse'({ q }) {
+    const ids = rows(
+      await json('https://hacker-news.firebaseio.com/v0/topstories.json'),
+    ).slice(0, 24);
+    const stories = await Promise.all(
+      ids.map((id) =>
+        json(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).catch(
+          () => null,
+        ),
+      ),
+    );
+    return result(
+      stories
+        .filter((s) => s && s.title && words(q, s.title, s.by, s.url))
+        .map((s) =>
+          record(
+            'Hacker News',
+            s.title,
+            s.url || `https://news.ycombinator.com/item?id=${s.id}`,
+            {
+              Points: s.score,
+              Comments: s.descendants,
+              Submitted: s.by,
+            },
+            {
+              id: String(s.id),
+              date:
+                num(s.time) !== null
+                  ? new Date(num(s.time)! * 1000).toISOString()
+                  : undefined,
+              dateLabel: 'Posted',
+              links: [
+                {
+                  name: 'Discussion thread',
+                  url: `https://news.ycombinator.com/item?id=${s.id}`,
+                },
+              ],
+            },
+          ),
+        ),
+    );
+  },
+
+  async 'volcano-alerts'() {
+    const d = await json(
+      'https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes',
+    );
+    return result(
+      rows(d).map((v) =>
+        record(
+          'US Geological Survey',
+          `${v.volcano_name} · ${v.alert_level} (${v.color_code})`,
+          v.notice_url || 'https://www.usgs.gov/programs/VHP',
+          {
+            'Alert level': v.alert_level,
+            'Aviation color': v.color_code,
+            Observatory: v.obs_fullname,
+            'Volcano ID': v.vnum,
+          },
+          {
+            id: v.notice_identifier || v.vnum,
+            date: v.sent_utc,
+            dateLabel: 'Notice issued (UTC)',
+          },
+        ),
+      ),
+      'Elevated US volcanoes currently at Advisory, Watch or Warning status.',
+    );
+  },
+
+  async 'sec-fulltext'({ q, form }) {
+    const d = await json(
+      address('https://efts.sec.gov/LATEST/search-index', {
+        q: `"${q}"`,
+        forms: form === 'all' ? undefined : form,
+      }),
+      { headers: secHeaders },
+    );
+    const hits = rows(d.hits?.hits).slice(0, 24);
+    return result(
+      hits.map((h) => {
+        const s = h._source || {};
+        const cik = String(s.ciks?.[0] || '').replace(/^0+/, '');
+        const adsh = String(s.adsh || '').replaceAll('-', '');
+        const docFile = String(h._id || '').split(':')[1] || '';
+        const url =
+          cik && adsh && docFile
+            ? `https://www.sec.gov/Archives/edgar/data/${cik}/${adsh}/${docFile}`
+            : `https://www.sec.gov/edgar/search/#/q=${encodeURIComponent(q)}`;
+        return record(
+          'US SEC EDGAR',
+          `${s.display_names?.[0] || 'SEC Registrant'} · ${s.form}`,
+          url,
+          {
+            Form: s.form,
+            'Period ending': s.period_ending,
+            'Accession number': s.adsh,
+            'File state': s.biz_states?.[0],
+          },
+          {
+            id: h._id,
+            date: s.file_date,
+            dateLabel: 'Filed',
+          },
+        );
+      }),
+      d.hits?.total?.value !== undefined
+        ? `${number(num(d.hits.total.value) || 0, 0)} EDGAR filings mention "${q}".`
+        : undefined,
+    );
+  },
+
+  async 'imf-outlook'({ country3, indicator }) {
+    const labels: Record<string, [string, string]> = {
+      NGDP_RPCH: ['Real GDP growth (IMF WEO)', '%'],
+      PCPIPCH: ['Consumer price inflation (IMF WEO)', '%'],
+      GGXWDG_NGDP: ['General govt gross debt (IMF WEO)', '% of GDP'],
+      LUR: ['Unemployment rate (IMF WEO)', '%'],
+    };
+    const [name, unit] = labels[indicator] || [indicator, '%'];
+    const url = `https://www.imf.org/external/datamapper/${indicator}/WEOWORLD/${country3}`;
+    const d = await json(
+      `https://www.imf.org/external/datamapper/api/v1/${encodeURIComponent(indicator)}/${encodeURIComponent(country3)}`,
+    );
+    const seriesObj = d.values?.[indicator]?.[country3] || {};
+    const points = Object.entries(seriesObj)
+      .filter(([yr]) => yr >= '2010' && yr <= '2030')
+      .map(([yr, val]) => ({ time: yr, value: num(val) }))
+      .filter((p) => p.value !== null);
+    if (!points.length)
+      return result([], `IMF DataMapper returned no observations for ${country3}.`);
+    return observations(
+      chart(
+        `${country3} · ${name}`,
+        unit,
+        'IMF World Economic Outlook',
+        url,
+        points,
+      ),
+      'Includes official IMF World Economic Outlook historical estimates and forward projections.',
+    );
+  },
+
+  async 'river-discharge'({ place, region }) {
+    const city = await locate(place, region);
+    if (!city) return result([], 'No watershed or city matched this search.');
+    const url = address('https://flood-api.open-meteo.com/v1/flood', {
+      latitude: city.lat,
+      longitude: city.lon,
+      daily: 'river_discharge,river_discharge_mean,river_discharge_max',
+      forecast_days: 14,
+    });
+    const d = await json(url);
+    const daily = d.daily;
+    if (!Array.isArray(daily?.time)) throw Error('Missing river discharge forecast.');
+    const points = (daily.time as string[]).map((day, i) => ({
+      time: day,
+      value: num(daily.river_discharge?.[i]),
+      i,
+    }));
+    return {
+      ...result(
+        points.map(({ time, i }) => {
+          const flow = num(daily.river_discharge?.[i]);
+          const mean = num(daily.river_discharge_mean?.[i]);
+          const ratio =
+            flow !== null && mean !== null && mean > 0
+              ? `${((flow / mean) * 100).toFixed(0)}% of ensemble mean`
+              : undefined;
+          return record(
+            'GloFAS via Open-Meteo',
+            `${city.name} · ${time}`,
+            url,
+            {
+              'River discharge (m³/s)': flow !== null ? number(flow, 2) : undefined,
+              'Ensemble mean (m³/s)': mean !== null ? number(mean, 2) : undefined,
+              'Ensemble max (m³/s)':
+                num(daily.river_discharge_max?.[i]) !== null
+                  ? number(num(daily.river_discharge_max?.[i])!, 2)
+                  : undefined,
+              'Relative flow': ratio,
+            },
+            { id: `flood-${city.name}-${time}`, date: time, dateLabel: 'Forecast day' },
+          );
+        }),
+      ),
+      series: chart(
+        `${city.name} · River discharge forecast (GloFAS)`,
+        'm³/s',
+        'GloFAS via Open-Meteo',
+        url,
+        points,
+      ),
+    };
+  },
+
+  async 'npm-trends'({ pkg }) {
+    const clean = pkg.trim();
+    const url = `https://api.npmjs.org/downloads/range/last-month/${encodeURIComponent(clean)}`;
+    const d = await json(url).catch((e) => {
+      if (e instanceof Error && e.message === 'Source HTTP 404') return null;
+      throw e;
+    });
+    if (!d || !Array.isArray(d.downloads))
+      return result([], `No npm download history found for package "${clean}".`);
+    const points = (d.downloads as Row[]).map((r) => ({
+      time: String(r.day),
+      value: num(r.downloads),
+    }));
+    const total = points.reduce((s, p) => s + (p.value || 0), 0);
+    return observations(
+      chart(
+        `npm downloads · ${d.package}`,
+        'downloads / day',
+        'npm Registry',
+        `https://www.npmjs.com/package/${encodeURIComponent(clean)}`,
+        points,
+      ),
+      `30-day total: ${number(total, 0)} downloads across ${points.length} days.`,
+    );
+  },
+
+  async 'worldbank-projects'({ q }) {
+    const d = await json(
+      address('https://search.worldbank.org/api/v2/projects', {
+        format: 'json',
+        rows: 24,
+        qterm: q || 'energy',
+      }),
+    );
+    const list = Object.values(d.projects || {}) as Row[];
+    return result(
+      list.map((p) =>
+        record(
+          'World Bank Projects',
+          p.project_name,
+          p.url || `https://projects.worldbank.org/en/projects-operations/project-detail/${p.id}`,
+          {
+            'Project ID': p.id,
+            Country: Array.isArray(p.countryname)
+              ? p.countryname.join(', ')
+              : p.countryshortname,
+            Region: p.regionname,
+            Status: p.projectstatusdisplay || p.status,
+            'Total commitment':
+              p.curr_total_commitment ? `$${p.curr_total_commitment}M` : undefined,
+            Instrument: p.lendinginstr,
+          },
+          {
+            id: p.id,
+            date: isoDay(p.boardapprovaldate),
+            dateLabel: 'Board approved',
+          },
+        ),
+      ),
+    );
+  },
+
+  async 'un-sdgs'({ q }) {
+    const d = await json(
+      'https://unstats.un.org/sdgapi/v1/sdg/Goal/List?includechildren=false',
+    );
+    return result(
+      rows(d)
+        .filter((g) => words(q, g.code, g.title, g.description))
+        .map((g) =>
+          record(
+            'United Nations Statistics',
+            `SDG ${g.code} · ${g.title}`,
+            `https://sdgs.un.org/goals/goal${g.code}`,
+            {
+              Goal: `Goal ${g.code}`,
+            },
+            {
+              id: 'sdg-' + g.code,
+              description: g.description,
+            },
+          ),
+        ),
+    );
+  },
 };

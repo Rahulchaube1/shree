@@ -21,7 +21,7 @@ import { AirlineLogo } from './travel/Fares';
 import Discussion from '../finance/Discussion';
 import { SaveSearch } from './Saved';
 import { SourceLogo, VerifiedBadge } from './SourceBadge';
-import ResultsInsights from './ResultsInsights';
+import ResultsInsights, { type ActiveFacet } from './ResultsInsights';
 function download(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type })),
     a = document.createElement('a');
@@ -31,7 +31,7 @@ function download(name: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 export function ExportResults({ data, name }: { data: Results; name: string }) {
-  function save() {
+  function saveCsv() {
     const s = data.series;
     if (s?.points.length)
       download(
@@ -70,11 +70,62 @@ export function ExportResults({ data, name }: { data: Results; name: string }) {
       );
     }
   }
+  function saveJson() {
+    download(
+      name + '.json',
+      JSON.stringify(
+        {
+          exportedAt: new Date().toISOString(),
+          checkedAt: data.checkedAt,
+          series: data.series || null,
+          items: data.items,
+        },
+        null,
+        2,
+      ),
+      'application/json;charset=utf-8',
+    );
+  }
+  function saveMarkdown() {
+    const sections = [
+      `# ${name} — Qknows Verified Export`,
+      data.checkedAt ? `Source checked: ${data.checkedAt}` : '',
+      '',
+    ];
+    if (data.series?.points.length) {
+      const s = data.series;
+      sections.push(
+        `## ${s.name}${s.unit ? ` (${s.unit})` : ''}`,
+        `Source: [${s.source}](${s.url})`,
+        '',
+        '| Period | Value |',
+        '| --- | ---: |',
+        ...s.points.map((p) => `| ${p.time} | ${p.value} |`),
+        '',
+      );
+    }
+    for (const item of data.items) {
+      sections.push(recordMarkdown(item), '');
+    }
+    download(
+      name + '.md',
+      sections.filter((line, i, arr) => line !== '' || arr[i - 1] !== '').join('\n'),
+      'text/markdown;charset=utf-8',
+    );
+  }
   return (
-    <button type="button" className="qs-action" onClick={save}>
-      <Download size={16} />
-      {data.series ? 'Export observations' : 'Export results'}
-    </button>
+    <div className="qs-export-group" role="group" aria-label="Export results">
+      <button type="button" className="qs-action" onClick={saveCsv}>
+        <Download size={15} />
+        CSV
+      </button>
+      <button type="button" className="qs-action" onClick={saveJson}>
+        JSON
+      </button>
+      <button type="button" className="qs-action" onClick={saveMarkdown}>
+        Markdown
+      </button>
+    </div>
   );
 }
 function Modal({
@@ -431,9 +482,13 @@ export default function Records({
     [comparison, compare] = useState(false),
     [limit, extend] = useState(12);
   const [filter, setFilter] = useState(''),
-    [order, setOrder] = useState('source');
+    [order, setOrder] = useState('source'),
+    [facet, setFacet] = useState<ActiveFacet>(null);
   const opened = useRef<string | null>(null);
   const linked = recordId ? items.find((p) => p.id === recordId) : undefined;
+  useEffect(() => {
+    setFacet(null);
+  }, [items]);
   useEffect(() => {
     if (!recordId) {
       opened.current = null;
@@ -455,17 +510,21 @@ export default function Records({
   const term = filter.trim().toLowerCase();
   const shown = items.filter(
     (p) =>
-      !term ||
-      [
-        p.title,
-        p.description,
-        p.source,
-        p.date,
-        ...p.facts.map((f) => f.label + ' ' + f.value),
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(term),
+      (!facet ||
+        p.facts.some(
+          (f) => f.label === facet.label && f.value === facet.value,
+        )) &&
+      (!term ||
+        [
+          p.title,
+          p.description,
+          p.source,
+          p.date,
+          ...p.facts.map((f) => f.label + ' ' + f.value),
+        ]
+          .join(' ')
+          .toLowerCase()
+          .includes(term)),
   );
   if (order === 'title') shown.sort((a, b) => a.title.localeCompare(b.title));
   else if (order === 'date-desc')
@@ -482,7 +541,15 @@ export default function Records({
           available under Saved records.
         </p>
       )}
-      <ResultsInsights items={items} onSelect={(p) => show(p)} />
+      <ResultsInsights
+        items={items}
+        onSelect={(p) => show(p)}
+        activeFacet={facet}
+        onToggleFacet={(f) => {
+          setFacet(f);
+          extend(12);
+        }}
+      />
       <div className="qs-refine">
         <label>
           Filter these records
@@ -508,7 +575,8 @@ export default function Records({
       </div>
       <div className="qs-records-bar">
         <span>
-          {shown.length} {filter.trim() ? 'of ' + items.length + ' ' : ''}{' '}
+          {shown.length}{' '}
+          {term || facet ? 'of ' + items.length + ' ' : ''}{' '}
           {items.length === 1 ? 'record' : 'records'}
         </span>
         <button
@@ -524,7 +592,13 @@ export default function Records({
       {!shown.length && (
         <p className="qs-empty">
           No loaded records match this filter.{' '}
-          <button className="qs-action" onClick={() => setFilter('')}>
+          <button
+            className="qs-action"
+            onClick={() => {
+              setFilter('');
+              setFacet(null);
+            }}
+          >
             Clear filter
           </button>
         </p>
