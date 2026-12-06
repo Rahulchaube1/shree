@@ -46,59 +46,8 @@ import {
   type LensMode,
 } from '@/lib/lens';
 
-/**
- * Custom Qknows Lens brand icon: Google Lens 4-corner viewfinder silhouette
- * themed with Qknows's warm terracotta/copper brand accent.
- */
-export function QknowsLensIcon({
-  size = 18,
-  className = '',
-}: {
-  size?: number;
-  className?: string;
-}) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      {/* Top-left bracket */}
-      <path
-        d="M4.5 9V6.8C4.5 5.53 5.53 4.5 6.8 4.5H9"
-        stroke="currentColor"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
-      {/* Top-right bracket (Qknows copper accent) */}
-      <path
-        d="M15 4.5H17.2C18.47 4.5 19.5 5.53 19.5 6.8V9"
-        stroke="var(--ql-brand, #b77852)"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
-      {/* Bottom-left bracket */}
-      <path
-        d="M4.5 15V17.2C4.5 18.47 5.53 19.5 6.8 19.5H9"
-        stroke="currentColor"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
-      {/* Center aperture ring */}
-      <circle
-        cx="12"
-        cy="12"
-        r="3.2"
-        stroke="currentColor"
-        strokeWidth="1.9"
-      />
-      {/* Bottom-right Qknows focus dot */}
-      <circle cx="17.8" cy="17.8" r="2.1" fill="var(--ql-brand, #b77852)" />
-    </svg>
-  );
+export function QknowsLensIcon({ size = 18 }: { size?: number }) {
+  return <img src="/brand/qknows/art/lens-camera.webp" alt="" width={size} height={size} className="q-tool-art" />;
 }
 
 type OcrLineBox = {
@@ -847,14 +796,14 @@ export default function QknowsLens({
                   <span className="q-lens-corner q-lens-bl" />
                   <span className="q-lens-corner q-lens-br" />
                   <div className="q-lens-reticle-core">
-                    <QknowsLensIcon size={34} />
+                    <QknowsLensIcon size={148} />
                   </div>
                 </div>
 
                 <div className="q-lens-drop-copy">
                   <h3>Search what you see</h3>
                   <p>
-                    Point your camera, pick a photo, or paste a screenshot (Ctrl+V) for instant live AR translation, OCR, math, QR, code &amp; color inspection.
+                    Open the camera, choose a photo, or paste a screenshot. Pick a mode below to explore it.
                   </p>
                 </div>
 
@@ -888,7 +837,11 @@ export default function QknowsLens({
                     className="q-lens-shutter-side"
                     aria-label="Type or paste text to translate or solve"
                     title="Open text / translate panel"
-                    onClick={() => setSheetState(sheetState === 'peek' ? 'full' : 'peek')}
+                    onClick={() => {
+                      if (!['translate', 'text', 'math', 'code'].includes(mode)) setMode('translate');
+                      setSheetState('full');
+                      requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('.q-lens-panel textarea')?.focus());
+                    }}
                   >
                     <Type size={20} />
                     <span>Type</span>
@@ -1117,6 +1070,7 @@ export default function QknowsLens({
             </button>
 
             <div className="q-lens-results-scroll">
+              <h3 className="q-lens-panel-heading"><ActiveModeIcon size={18} />{activeModeMeta.label}</h3>
               {busy && (
                 <div className="q-lens-status" role="status">
                   <Loader2 size={15} className="animate-spin" />

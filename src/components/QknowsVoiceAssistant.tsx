@@ -21,7 +21,6 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { ThinkingOrb } from '@/components/ui/thinking-orbs';
 import { QknowMark } from './PerplexityLogo';
 import { useChat } from '@/lib/hooks/useChat';
 import {
@@ -156,19 +155,20 @@ export default function QknowsVoiceAssistant({
     const refreshVoices = () => {
       if (!('speechSynthesis' in window)) return;
       const list = window.speechSynthesis.getVoices();
+      voicesRef.current = list;
       if (list.length) {
-        voicesRef.current = list;
         const chosen = pickCuteFemaleVoice(list, personaRef.current, 'en');
-        if (chosen) setVoiceNameUsed(chosen.name);
+        setVoiceNameUsed(chosen?.name || '');
       }
     };
 
     refreshVoices();
     if ('speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = refreshVoices;
+      window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
     }
 
     return () => {
+      window.speechSynthesis?.removeEventListener('voiceschanged', refreshVoices);
       mountedRef.current = false;
       stopAll();
     };
@@ -178,7 +178,7 @@ export default function QknowsVoiceAssistant({
   useEffect(() => {
     if (!voicesRef.current.length) return;
     const chosen = pickCuteFemaleVoice(voicesRef.current, personaId, 'en');
-    if (chosen) setVoiceNameUsed(chosen.name);
+    setVoiceNameUsed(chosen?.name || '');
   }, [personaId]);
 
   // Call timer + body scroll lock + Escape key while open
@@ -193,7 +193,7 @@ export default function QknowsVoiceAssistant({
 
     callChatIdRef.current = chatId || crypto.randomUUID();
     setCallSeconds(0);
-    setStatusLabel('Tap the mic or start talking');
+    setStatusLabel('How can I help?');
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -237,14 +237,20 @@ export default function QknowsVoiceAssistant({
         return;
       }
 
+      const availableVoices = window.speechSynthesis?.getVoices() || [];
+      const persona = VOICE_PERSONAS.find((p) => p.id === personaRef.current) || VOICE_PERSONAS[0];
+      const femaleVoice = pickCuteFemaleVoice(availableVoices, persona.id);
+      const englishUnavailable = availableVoices.length > 0 && !femaleVoice;
       if (
+        englishUnavailable ||
         mutedRef.current ||
         typeof window === 'undefined' ||
         !('speechSynthesis' in window)
       ) {
         // Silent caption playback when muted
         setPhase('speaking');
-        setStatusLabel('Captions (Muted)');
+        setStatusLabel(mutedRef.current ? 'Captions · audio muted' : 'Reading in captions');
+        if (englishUnavailable) setErrorMsg('Enable an English voice on your device to hear replies. Your answer is available in the transcript.');
         const mySession = speakSessionRef.current;
         let idx = 0;
         const step = () => {
@@ -267,14 +273,6 @@ export default function QknowsVoiceAssistant({
       }
 
       const mySession = speakSessionRef.current;
-      const persona =
-        VOICE_PERSONAS.find((p) => p.id === personaRef.current) ||
-        VOICE_PERSONAS[0];
-      const availableVoices =
-        voicesRef.current.length > 0
-          ? voicesRef.current
-          : window.speechSynthesis.getVoices();
-      const femaleVoice = pickCuteFemaleVoice(availableVoices, persona.id, 'en');
       if (femaleVoice) setVoiceNameUsed(femaleVoice.name);
 
       setPhase('speaking');
@@ -309,8 +307,9 @@ export default function QknowsVoiceAssistant({
         };
         utter.onerror = () => {
           if (speakSessionRef.current !== mySession) return;
-          // Advance cleanly if one utterance fails
-          speakNext(idx + 1);
+          setPhase('idle');
+          setStatusLabel('Answer in transcript');
+          setErrorMsg('English audio is unavailable. You can read the answer or try Replay.');
         };
 
         try {
@@ -367,7 +366,7 @@ export default function QknowsVoiceAssistant({
       const persona =
         VOICE_PERSONAS.find((p) => p.id === personaRef.current) ||
         VOICE_PERSONAS[0];
-      const voiceSystemPrompt = `You are ${persona.name}, the friendly, warm, intelligent female voice assistant inside Qknows by EverestQ. Respond naturally as if speaking in a real-time voice call: clear, warm, helpful, well-structured, and conversational (2 to 5 crisp sentences for quick questions, or clear concise key points for deeper topics). Avoid raw URLs, markdown tables, or noisy formatting symbols when answering by voice.`;
+      const voiceSystemPrompt = `You are ${persona.name}, the voice of Qknows. Answer in natural, polite English. Be warm and lightly playful when appropriate, and calm for serious subjects. Give the answer first and use short sentences that sound natural aloud. Preserve names and quoted text in their original language. Use citations in the transcript when relevant and avoid reading raw URLs or tables aloud.`;
 
       const messageId = crypto.randomUUID();
       const conversationId = callChatIdRef.current || crypto.randomUUID();
@@ -559,7 +558,7 @@ export default function QknowsVoiceAssistant({
     try {
       const rec = new Speech();
       recognitionRef.current = rec;
-      rec.lang = document.documentElement.lang || navigator.language || 'en-US';
+      rec.lang = 'en-US';
       rec.continuous = false;
       rec.interimResults = true;
       rec.maxAlternatives = 1;
@@ -721,11 +720,12 @@ export default function QknowsVoiceAssistant({
             )}
 
             {/* Persona Selector */}
-            <div className="q-voice-persona-pills" role="group" aria-label="Female voice persona">
+            <div className="q-voice-persona-pills" role="group" aria-label="Choose an English voice">
               {VOICE_PERSONAS.map((p) => (
                 <button
                   key={p.id}
                   type="button"
+                  aria-pressed={personaId === p.id}
                   className={personaId === p.id ? 'q-voice-persona-active' : ''}
                   onClick={() => setPersonaId(p.id)}
                   title={`${p.name} — ${p.tagline}`}
@@ -765,24 +765,14 @@ export default function QknowsVoiceAssistant({
                       : 'Tap to speak to Qknows Voice'
                 }
               >
-                <span className="q-voice-orb-aura" aria-hidden="true" />
-                <div className="q-voice-orb-pill">
-                  <span className="q-voice-orb-canvas [&_canvas]:!size-14">
-                    <ThinkingOrb state={orbState} size={64} theme="dark" />
-                  </span>
-                  <div className="q-voice-orb-meta">
-                    <span className="q-voice-orb-status">{statusLabel}</span>
-                    <span className="q-voice-orb-sub">
-                      {phase === 'listening'
-                        ? 'Tap orb when finished'
-                        : phase === 'speaking'
-                          ? 'Tap orb anytime to interrupt'
-                          : voiceNameUsed
-                            ? `Voice: ${voiceNameUsed.replace(/Microsoft |Google |Online \(Natural\)/gi, '').trim()}`
-                            : `${currentPersona.name} · Tap orb to talk`}
-                    </span>
-                  </div>
-                </div>
+                <span className="q-voice-bird" data-state={orbState} aria-hidden="true">
+                  <img src="/brand/qknows/art/voice-wren.webp" width="210" height="183" alt="" />
+                  <span className="q-voice-wave"><i /><i /><i /><i /><i /></span>
+                </span>
+                <span className="q-voice-orb-status" role="status">{statusLabel}</span>
+                <span className="q-voice-orb-sub">
+                  {phase === 'listening' ? 'Tap when you’re finished' : phase === 'speaking' ? 'Tap to interrupt' : voiceNameUsed ? `English · ${voiceNameUsed.replace(/Microsoft |Google |Online \(Natural\)/gi, '').trim()}` : 'English · Tap to talk'}
+                </span>
               </button>
 
               {/* Quick Starter Prompts when call just started */}
@@ -852,16 +842,17 @@ export default function QknowsVoiceAssistant({
                     <div className="q-voice-caption-idle">
                       <Captions size={15} />
                       <span>
-                        Live captions are ON — ask anything by voice and{' '}
-                        {currentPersona.name} will answer aloud with synced captions.
+                        Live captions are on. Speak or type to{' '}
+                        {currentPersona.name}.
                       </span>
                     </div>
                   )
                 )}
 
-                {errorMsg && <p className="q-voice-error">{errorMsg}</p>}
               </section>
             )}
+
+            {errorMsg && <p role="status" className="q-voice-error">{errorMsg}</p>}
 
             {/* Quick Type Fallback Input (Always usable even without mic!) */}
             <form className="q-voice-type-bar" onSubmit={handleTypedSubmit}>
@@ -869,11 +860,7 @@ export default function QknowsVoiceAssistant({
                 type="text"
                 value={typedFallback}
                 onChange={(e) => setTypedFallback(e.target.value)}
-                placeholder={
-                  speechSupported
-                    ? `Or type a question for ${currentPersona.name} to answer in voice…`
-                    : `Type anything and ${currentPersona.name} will answer in voice with captions…`
-                }
+                placeholder={speechSupported ? `Type a question for ${currentPersona.name}…` : 'Type here to use Voice without a microphone…'}
                 aria-label="Ask voice assistant by typing"
               />
               <button
@@ -891,7 +878,7 @@ export default function QknowsVoiceAssistant({
             <div className="q-voice-transcript-head">
               <div className="q-voice-transcript-title">
                 <MessageSquareText size={15} />
-                <strong>Live Call Transcript</strong>
+                <strong>Call transcript</strong>
                 <span className="q-voice-count">{turns.length}</span>
               </div>
               <button
@@ -908,7 +895,7 @@ export default function QknowsVoiceAssistant({
               {turns.length === 0 ? (
                 <div className="q-voice-transcript-empty">
                   <p>
-                    Your voice conversation and live Qknows sources will appear here in real time.
+                    Your conversation and its sources will appear here.
                   </p>
                   {files.length > 0 && (
                     <p>

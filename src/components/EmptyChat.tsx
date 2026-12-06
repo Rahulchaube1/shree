@@ -76,7 +76,8 @@ const FOCUS_MODES = [
 const STARTER_PROMPTS = [
   {
     label: 'Quantum computing breakthroughs',
-    query: 'What are the latest quantum computing breakthroughs? Include peer-reviewed citations and key metrics.',
+    query:
+      'What are the latest quantum computing breakthroughs? Include peer-reviewed citations and key metrics.',
     icon: Atom,
   },
   {
@@ -86,7 +87,8 @@ const STARTER_PROMPTS = [
   },
   {
     label: 'Compare Claude vs GPT vs Gemini',
-    query: 'Compare the latest frontier AI models in a structured table covering benchmarks, pricing, context length and strengths.',
+    query:
+      'Compare the latest frontier AI models in a structured table covering benchmarks, pricing, context length and strengths.',
     icon: Sparkles,
   },
   {
@@ -170,7 +172,7 @@ const EmptyChat = () => {
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col">
+    <div className="q-search-home">
       {/* Mobile Header */}
       <div className="lg:hidden flex items-center justify-between pt-4 pb-2">
         <a href="/">
@@ -180,8 +182,8 @@ const EmptyChat = () => {
       </div>
 
       {/* Centered Qknows Search Canvas */}
-      <div className="flex-1 flex flex-col items-center justify-center max-w-[780px] w-full mx-auto pb-28 lg:pb-16 pt-6">
-        <div className="flex flex-col items-center w-full">
+      <div className="q-search-home-inner">
+        <div className="q-search-home-main">
           <div className="q-welcome-heading">
             <img
               src="/brand/qknows/art/welcome.webp"
@@ -222,72 +224,62 @@ const EmptyChat = () => {
             })}
           </div>
 
-          {/* Quick-Starter Suggestion Chips + Direct Sectors/Studio/Finance Access */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mt-3 w-full">
-            {STARTER_PROMPTS.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => sendMessage(item.query)}
-                className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark bg-light-secondary/70 dark:bg-[#303030]/90 border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 hover:text-pplx-ink dark:hover:text-pplx-offwhite transition-all duration-150"
-              >
-                <item.icon
-                  size={13}
-                  className="text-pplx-teal dark:text-pplx-cyan shrink-0"
-                />
-                <span>{item.label}</span>
-                <ArrowUpRight
-                  size={12}
-                  className="opacity-0 -ml-1 group-hover:opacity-70 group-hover:ml-0 transition-all duration-150"
-                />
-              </button>
-            ))}
-
-            <button
-              type="button"
-              onClick={() =>
-                window.dispatchEvent(
-                  new CustomEvent('qknow:open-lens', { detail: 'translate' }),
-                )
-              }
-              className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-medium text-pplx-teal dark:text-pplx-cyan bg-pplx-teal/10 dark:bg-pplx-cyan/15 border border-pplx-teal/35 dark:border-pplx-cyan/35 hover:border-pplx-teal/70 dark:hover:border-pplx-cyan/70 transition-all duration-150"
-            >
-              <Sparkles size={13} className="shrink-0" />
-              <span>Qknows Lens (Live Translate &amp; Camera)</span>
-            </button>
-
-            <Link
-              href="/sectors"
-              className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-medium text-pplx-teal dark:text-pplx-cyan bg-pplx-teal/8 dark:bg-pplx-cyan/12 border border-pplx-teal/25 dark:border-pplx-cyan/25 hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 transition-all duration-150"
-            >
-              <Compass size={13} className="shrink-0" />
-              <span>24 Verified Sectors</span>
-              <ArrowUpRight size={12} className="opacity-75" />
-            </Link>
-
-            <Link
-              href="/studio"
-              className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-medium text-pplx-teal dark:text-pplx-cyan bg-pplx-teal/8 dark:bg-pplx-cyan/12 border border-pplx-teal/25 dark:border-pplx-cyan/25 hover:border-pplx-teal/60 dark:hover:border-pplx-cyan/60 transition-all duration-150"
-            >
-              <Clapperboard size={13} className="shrink-0" />
-              <span>AI Image &amp; Video Studio</span>
-              <ArrowUpRight size={12} className="opacity-75" />
-            </Link>
-
-            <Link
-              href="/finance"
-              className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] text-pplx-muted-light dark:text-pplx-muted-dark bg-light-secondary/70 dark:bg-[#303030]/90 border border-light-200 dark:border-dark-200 hover:border-pplx-teal/50 dark:hover:border-pplx-cyan/50 hover:text-pplx-ink dark:hover:text-pplx-offwhite transition-all duration-150"
-            >
-              <LineChart
-                size={13}
-                className="text-pplx-teal dark:text-pplx-cyan shrink-0"
-              />
-              <span>Live Finance Terminal</span>
-              <ArrowUpRight
-                size={12}
-                className="opacity-0 -ml-1 group-hover:opacity-70 group-hover:ml-0 transition-all duration-150"
-              />
-            </Link>
+          <div className="q-search-shelves">
+            <section aria-labelledby="q-starters-heading">
+              <h2 id="q-starters-heading">Try a search</h2>
+              <div className="q-search-list">
+                {STARTER_PROMPTS.map(({ label, query, icon: Icon }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => sendMessage(query)}
+                  >
+                    <Icon size={18} />
+                    <span>{label}</span>
+                    <ArrowUpRight size={13} />
+                  </button>
+                ))}
+              </div>
+            </section>
+            <section aria-labelledby="q-explore-heading">
+              <h2 id="q-explore-heading">Explore Qknows</h2>
+              <div className="q-search-list">
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new CustomEvent('qknow:open-lens', {
+                        detail: 'translate',
+                      }),
+                    )
+                  }
+                >
+                  <img
+                    src="/brand/qknows/art/lens-camera.webp"
+                    width="18"
+                    height="18"
+                    alt=""
+                  />
+                  <span>Lens · Live Translate &amp; Camera</span>
+                  <ArrowUpRight size={13} />
+                </button>
+                <Link href="/sectors">
+                  <Compass size={18} />
+                  <span>24 Verified Sectors</span>
+                  <ArrowUpRight size={13} />
+                </Link>
+                <Link href="/studio">
+                  <Clapperboard size={18} />
+                  <span>AI Image &amp; Video Studio</span>
+                  <ArrowUpRight size={13} />
+                </Link>
+                <Link href="/finance">
+                  <LineChart size={18} />
+                  <span>Live Finance Terminal</span>
+                  <ArrowUpRight size={13} />
+                </Link>
+              </div>
+            </section>
           </div>
         </div>
 
