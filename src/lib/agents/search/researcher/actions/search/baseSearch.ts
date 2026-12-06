@@ -65,6 +65,9 @@ export const executeSearch = async (input: {
                 access: 'snippet',
                 retrievedAt: new Date().toISOString(),
                 ...(r.publishedDate && { publishedAt: r.publishedDate }),
+                ...(r.thumbnail && { thumbnail: r.thumbnail }),
+                ...(r.img_src && { img_src: r.img_src }),
+                ...(r.author && { author: r.author }),
                 similarity: computeSimilarity(queryEmbedding, chunkEmbedding),
                 embedding: chunkEmbedding,
               },
@@ -72,13 +75,13 @@ export const executeSearch = async (input: {
           }),
         );
 
-        const highSim = scoredChunks.filter((c) => c.metadata.similarity > 0.5);
+        const highSim = scoredChunks.filter((c) => c.metadata.similarity > 0.35);
         resultChunks =
-          highSim.length >= 4
-            ? highSim
+          highSim.length >= 16
+            ? highSim.slice(0, 32)
             : scoredChunks
                 .sort((a, b) => b.metadata.similarity - a.metadata.similarity)
-                .slice(0, 8);
+                .slice(0, 28);
       } catch (err) {
         resultChunks = res.results.map((r) => {
           const content = r.content || r.title;
@@ -88,9 +91,12 @@ export const executeSearch = async (input: {
             metadata: {
               title: r.title,
               url: r.url,
-                access: 'snippet',
-                retrievedAt: new Date().toISOString(),
-                ...(r.publishedDate && { publishedAt: r.publishedDate }),
+              access: 'snippet',
+              retrievedAt: new Date().toISOString(),
+              ...(r.publishedDate && { publishedAt: r.publishedDate }),
+              ...(r.thumbnail && { thumbnail: r.thumbnail }),
+              ...(r.img_src && { img_src: r.img_src }),
+              ...(r.author && { author: r.author }),
               similarity: 1,
               embedding: [],
             },
@@ -142,8 +148,13 @@ export const executeSearch = async (input: {
     results.sort((a, b) => b.metadata.similarity - a.metadata.similarity);
 
     const uniqueSearchResultIndices: Set<number> = new Set();
+    const seenUrls = new Set<string>();
 
     for (let i = 0; i < results.length; i++) {
+      const normalizedUrl = String(results[i].metadata.url || '')
+        .toLowerCase()
+        .replace(/\/$/, '');
+      if (normalizedUrl && seenUrls.has(normalizedUrl)) continue;
       let isDuplicate = false;
 
       for (const indice of uniqueSearchResultIndices.keys()) {
@@ -158,7 +169,7 @@ export const executeSearch = async (input: {
           results[indice].metadata.embedding,
         );
 
-        if (similarity > 0.75) {
+        if (similarity > 0.88) {
           isDuplicate = true;
           break;
         }
@@ -166,6 +177,7 @@ export const executeSearch = async (input: {
 
       if (!isDuplicate) {
         uniqueSearchResultIndices.add(i);
+        if (normalizedUrl) seenUrls.add(normalizedUrl);
       }
     }
 
@@ -178,7 +190,7 @@ export const executeSearch = async (input: {
 
         return uniqueResult;
       })
-      .slice(0, 20);
+      .slice(0, 45);
 
     return uniqueSearchResults;
   } else if (input.mode === 'quality') {
@@ -202,9 +214,12 @@ export const executeSearch = async (input: {
           metadata: {
             title: r.title,
             url: r.url,
-                access: 'snippet',
-                retrievedAt: new Date().toISOString(),
-                ...(r.publishedDate && { publishedAt: r.publishedDate }),
+            access: 'snippet',
+            retrievedAt: new Date().toISOString(),
+            ...(r.publishedDate && { publishedAt: r.publishedDate }),
+            ...(r.thumbnail && { thumbnail: r.thumbnail }),
+            ...(r.img_src && { img_src: r.img_src }),
+            ...(r.author && { author: r.author }),
             similarity: 1,
             embedding: [],
           },

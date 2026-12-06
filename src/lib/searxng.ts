@@ -208,12 +208,13 @@ export const searchCrossref = async (
 
 const searchWikipedia = async (
   query: string,
+  limit = 7,
 ): Promise<SearxngSearchResult[]> => {
   try {
     const cleanQuery = query.replace(/^site:\S+\s+/i, '').trim();
     const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
       cleanQuery,
-    )}&srlimit=5&format=json&utf8=1`;
+    )}&srlimit=${limit}&format=json&utf8=1`;
     const res = await fetch(searchUrl, {
       headers: { 'User-Agent': UA },
       signal: AbortSignal.timeout(6500),
@@ -250,14 +251,104 @@ const searchWikipedia = async (
   }
 };
 
+export const searchBingWeb = async (
+  query: string,
+  limit = 15,
+): Promise<SearxngSearchResult[]> => {
+  try {
+    const cleanQuery = query.trim();
+    const url = `https://www.bing.com/search?q=${encodeURIComponent(
+      cleanQuery,
+    )}&format=rss&count=${limit}`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': UA },
+      signal: AbortSignal.timeout(6500),
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const items = xml.split('<item>').slice(1, limit + 4);
+    const results: SearxngSearchResult[] = [];
+
+    for (const item of items) {
+      const titleM = item.match(/<title>([\s\S]*?)<\/title>/i);
+      const linkM = item.match(/<link>([\s\S]*?)<\/link>/i);
+      const descM = item.match(/<description>([\s\S]*?)<\/description>/i);
+      const pubM = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
+
+      const title = titleM ? stripHtml(titleM[1]) : '';
+      const finalUrl = linkM ? unwrapBingUrl(linkM[1].trim()) : '';
+      const desc = descM ? stripHtml(descM[1]) : '';
+      if (title && /^https?:\/\//i.test(finalUrl)) {
+        results.push({
+          title,
+          url: finalUrl,
+          content: desc || title,
+          publishedDate: pubM ? stripHtml(pubM[1]) : undefined,
+        });
+      }
+      if (results.length >= limit) break;
+    }
+    return results;
+  } catch {
+    return [];
+  }
+};
+
+const searchDuckDuckGoInstant = async (
+  query: string,
+): Promise<SearxngSearchResult[]> => {
+  try {
+    const cleanQuery = query.replace(/^site:\S+\s+/i, '').trim();
+    const res = await fetch(
+      `https://api.duckduckgo.com/?q=${encodeURIComponent(cleanQuery)}&format=json&no_html=1&skip_disambig=1`,
+      {
+        headers: { 'User-Agent': UA },
+        signal: AbortSignal.timeout(4500),
+      },
+    );
+    if (!res.ok) return [];
+    const d = await res.json();
+    const out: SearxngSearchResult[] = [];
+    if (d.AbstractText && d.AbstractURL) {
+      out.push({
+        title: d.Heading
+          ? `${d.Heading}${d.AbstractSource ? ' — ' + d.AbstractSource : ''}`
+          : d.AbstractSource || cleanQuery,
+        url: d.AbstractURL,
+        content: stripHtml(d.AbstractText),
+        thumbnail:
+          typeof d.Image === 'string' && d.Image
+            ? d.Image.startsWith('http')
+              ? d.Image
+              : 'https://duckduckgo.com' + d.Image
+            : undefined,
+      });
+    }
+    const related = Array.isArray(d.RelatedTopics) ? d.RelatedTopics : [];
+    for (const r of related.slice(0, 6)) {
+      if (r?.FirstURL && r?.Text) {
+        out.push({
+          title: stripHtml(r.Text).split(' - ')[0].slice(0, 110),
+          url: r.FirstURL,
+          content: stripHtml(r.Text),
+        });
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+};
+
 const searchHackerNews = async (
   query: string,
+  limit = 8,
 ): Promise<SearxngSearchResult[]> => {
   try {
     const cleanQuery = query.replace(/^site:\S+\s+/i, '').trim();
     const url = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(
       cleanQuery,
-    )}&tags=story&hitsPerPage=6`;
+    )}&tags=story&hitsPerPage=${limit}`;
     const res = await fetch(url, {
       headers: { 'User-Agent': UA },
       signal: AbortSignal.timeout(5500),
@@ -280,12 +371,15 @@ const searchHackerNews = async (
   }
 };
 
-const searchArxiv = async (query: string): Promise<SearxngSearchResult[]> => {
+const searchArxiv = async (
+  query: string,
+  limit = 8,
+): Promise<SearxngSearchResult[]> => {
   try {
     const cleanQuery = query.replace(/^site:\S+\s+/i, '').trim();
     const url = `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(
       cleanQuery,
-    )}&start=0&max_results=5`;
+    )}&start=0&max_results=${limit}`;
     const res = await fetch(url, {
       headers: { 'User-Agent': 'Qknow/1.0' },
       signal: AbortSignal.timeout(6500),
@@ -556,7 +650,7 @@ const fallbackSearch = async (
 
   if (categories.includes('news')) {
     const [bing, gnews] = await Promise.all([
-      searchBingNews(query, 6),
+      searchBingNews(query, 18),
       searchGoogleNews(
         opts?.time_range
           ? query +
@@ -565,10 +659,10 @@ const fallbackSearch = async (
                 opts.time_range
               ]
           : query,
-        5,
+        18,
       ),
     ]);
-    return { results: interleaveDedup([bing, gnews], 10), suggestions: [] };
+    return { results: interleaveDedup([bing, gnews], 34), suggestions: [] };
   }
 
   if (
@@ -579,50 +673,60 @@ const fallbackSearch = async (
     categories.includes('science')
   ) {
     const [crossref, arxiv] = await Promise.all([
-      searchCrossref(query, 5),
-      searchArxiv(query),
+      searchCrossref(query, 14),
+      searchArxiv(query, 10),
     ]);
     return {
-      results: interleaveDedup([arxiv, crossref], 10),
+      results: interleaveDedup([arxiv, crossref], 24),
       suggestions: [],
     };
   }
 
   if (engines.some((e) => e.includes('reddit') || e.includes('discussion'))) {
     return {
-      results: await searchHackerNews(query),
+      results: await searchHackerNews(query, 14),
       suggestions: [],
     };
   }
 
   const site = query.match(/^site:(\S+)\s+(.+)$/i);
   if (site && publicDomain(site[1])) {
-    const [publisher, news] = await Promise.all([
+    const [publisher, web, news] = await Promise.all([
       searchPublisher(site[1], site[2]),
-      searchBingNews(query),
+      searchBingWeb(query, 14),
+      searchBingNews(query, 12),
     ]);
-    return { results: interleaveDedup([publisher, news], 12), suggestions: [] };
+    return {
+      results: interleaveDedup([publisher, web, news], 32),
+      suggestions: [],
+    };
   }
 
-  // General live web search: Real-time Bing News + Wikipedia + Crossref/arXiv (for research) + Hacker News
+  // General live web search: parallel real-time fan-out across 6+ live indexes (30-42+ deduplicated sources)
   const isResearchTopic =
-    /research|paper|quantum|algorithm|neural|physics|biology|chemistry|ai|llm|machine learning|science|medical|clinical|battery|patent/i.test(
+    /research|paper|quantum|algorithm|neural|physics|biology|chemistry|ai|llm|machine learning|science|medical|clinical|battery|patent|study|economics/i.test(
       query,
     );
 
-  const [bing, wiki, hn, academic] = await Promise.all([
-    searchBingNews(query, 5),
-    searchWikipedia(query),
-    searchHackerNews(query),
+  const [bingWeb, bingNews, gnews, wiki, ddg, hn, academic] = await Promise.all([
+    searchBingWeb(query, 15),
+    searchBingNews(query, 14),
+    searchGoogleNews(query, 14),
+    searchWikipedia(query, 7),
+    searchDuckDuckGoInstant(query),
+    searchHackerNews(query, 8),
     isResearchTopic
-      ? Promise.all([searchArxiv(query), searchCrossref(query, 3)]).then(
-          ([a, c]) => (a.length > 0 ? a : c),
+      ? Promise.all([searchArxiv(query, 6), searchCrossref(query, 8)]).then(
+          ([a, c]) => interleaveDedup([a, c], 10),
         )
-      : Promise.resolve([]),
+      : searchCrossref(query, 4),
   ]);
 
   return {
-    results: interleaveDedup([bing, wiki, academic, hn], 12),
+    results: interleaveDedup(
+      [bingWeb, bingNews, gnews, wiki, ddg, academic, hn],
+      42,
+    ),
     suggestions: [],
   };
 };

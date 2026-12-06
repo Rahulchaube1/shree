@@ -238,10 +238,16 @@ class SearchAgent {
     }
     if (findings.length) {
       finalContext = findings
-        .map(
-          (f, index) =>
-            `<result index=${index + 1} title=${String(f.metadata.title).replace(/[<>]/g, ' ')}>${f.content.replace(/<\/?(?:result|search_results|custom_instructions)\b[^>]*>/gi, ' ')}</result>`,
-        )
+        .map((f, index) => {
+          const maxLen = index < 18 ? 720 : 280;
+          const cleanBody = f.content
+            .replace(/<\/?(?:result|search_results|custom_instructions)\b[^>]*>/gi, ' ')
+            .slice(0, maxLen);
+          const pub = f.metadata.publishedAt
+            ? ` published=${String(f.metadata.publishedAt).slice(0, 24)}`
+            : '';
+          return `<result index=${index + 1} title=${String(f.metadata.title).replace(/[<>]/g, ' ')}${pub}>${cleanBody}</result>`;
+        })
         .join('\n');
     }
 

@@ -7,7 +7,17 @@ import {
   Globe,
   GraduationCap,
 } from './brand/Icons';
+import {
+  BookOpen,
+  Image as ImageIcon,
+  MapPin,
+  MessageSquare,
+  Newspaper,
+  ShoppingBag,
+  Video,
+} from 'lucide-react';
 import { QknowMark } from './PerplexityLogo';
+import type { VerticalConfig, VerticalKey } from '@/lib/verticalIntent';
 
 export type AnswerView =
   | 'answer'
@@ -15,7 +25,18 @@ export type AnswerView =
   | 'sources'
   | 'steps'
   | 'verify'
-  | 'study';
+  | 'study'
+  | VerticalKey;
+
+const VERTICAL_ICONS: Record<VerticalKey, React.ReactNode> = {
+  maps: <MapPin size={14} />,
+  photos: <ImageIcon size={14} />,
+  videos: <Video size={14} />,
+  news: <Newspaper size={14} />,
+  books: <BookOpen size={14} />,
+  shopping: <ShoppingBag size={14} />,
+  forums: <MessageSquare size={14} />,
+};
 
 export default function AnswerTabs({
   id,
@@ -26,6 +47,7 @@ export default function AnswerTabs({
   complete,
   simple,
   running,
+  verticalTabs = [],
 }: {
   id: string;
   selected: AnswerView;
@@ -35,8 +57,16 @@ export default function AnswerTabs({
   complete: boolean;
   simple: boolean;
   running: boolean;
+  verticalTabs?: VerticalConfig[];
 }) {
-  const items = [
+  const coreItems: {
+    key: AnswerView;
+    name: string;
+    icon: React.ReactNode;
+    show: boolean;
+    count: number;
+    recommended?: boolean;
+  }[] = [
     {
       key: 'answer',
       name: 'Qknows',
@@ -79,13 +109,22 @@ export default function AnswerTabs({
       show: complete && !simple,
       count: 0,
     },
-  ] as const;
-  const shown = items.filter((t) => t.show);
+    ...verticalTabs.map((vt) => ({
+      key: vt.key as AnswerView,
+      name: vt.label,
+      icon: VERTICAL_ICONS[vt.key],
+      show: !simple,
+      count: 0,
+      recommended: vt.recommended,
+    })),
+  ];
+
+  const shown = coreItems.filter((t) => t.show);
   return (
     <div
       className="q-answer-tabs"
       role="tablist"
-      aria-label="Answer and research tools"
+      aria-label="Answer, sources and vertical search tools"
     >
       {shown.map((t, index) => (
         <button
@@ -97,6 +136,7 @@ export default function AnswerTabs({
           aria-controls={id + '-panel'}
           tabIndex={selected === t.key ? 0 : -1}
           data-active-run={(running && t.key === 'deep') || undefined}
+          data-recommended={t.recommended || undefined}
           onClick={() => select(t.key)}
           onKeyDown={(e) => {
             const next =
@@ -120,6 +160,9 @@ export default function AnswerTabs({
           {t.icon}
           <span>{t.name}</span>
           {t.count > 0 && <small>{t.count}</small>}
+          {t.recommended && selected !== t.key && (
+            <i className="q-tab-dot" aria-hidden="true" />
+          )}
         </button>
       ))}
     </div>

@@ -40,6 +40,20 @@ import CodeBlock from './MessageRenderer/CodeBlock';
 import EvidenceVerifier from './EvidenceVerifier';
 import StudyModePanel from './StudyModePanel';
 
+import AnswerMapCard from './AnswerMapCard';
+import AnswerVerticals from './AnswerVerticals';
+import { getVerticalTabsForQuery, type VerticalKey } from '@/lib/verticalIntent';
+
+const VERTICAL_KEYS = new Set<string>([
+  'photos',
+  'videos',
+  'news',
+  'books',
+  'shopping',
+  'forums',
+  'maps',
+]);
+
 const ThinkTagProcessor = ({
   children,
   thinkingEnded,
@@ -123,6 +137,11 @@ const MessageBox = ({
     [section.message.query, rawText, sources],
   );
 
+  const { mapIntent, tabs: verticalTabs } = useMemo(
+    () => getVerticalTabsForQuery(section.message.query),
+    [section.message.query],
+  );
+
   const { speechStatus, start, stop } = useSpeech({ text: speechMessage });
 
   const headingSlugCounts = new Map<string, number>();
@@ -202,6 +221,7 @@ const MessageBox = ({
             complete={isComplete}
             simple={simpleTurn}
             running={!!team && team.phase !== 'ready'}
+            verticalTabs={verticalTabs}
           />
           <div
             className="q-answer-view"
@@ -303,7 +323,10 @@ const MessageBox = ({
                 {/* Top Visual Source Strip with Publisher Logos & Verified Badges */}
                 {sources.length > 0 && (
                   <div className="mb-4">
-                    <MessageSources sources={sources} />
+                    <MessageSources
+                      sources={sources}
+                      onOpenAllSources={() => setActiveTab('sources')}
+                    />
                   </div>
                 )}
 
@@ -337,6 +360,14 @@ const MessageBox = ({
                         </Markdown>
                       </SelectionAskWrapper>
                     </CitationSourcesContext.Provider>
+
+                    {/* Conditional Interactive Area Map — shown ONLY for map/place/geographic queries */}
+                    {isComplete && !simpleTurn && mapIntent.isMapQuery && (
+                      <AnswerMapCard
+                        placeQuery={mapIntent.placeQuery}
+                        compact
+                      />
+                    )}
 
                     {isComplete && !simpleTurn && (
                       <AnswerKeyFigures analysis={analysis} />
@@ -531,6 +562,16 @@ const MessageBox = ({
                 query={section.message.query}
                 markdownText={rawText}
                 sources={sources}
+              />
+            )}
+
+            {/* LIVE CONTEXTUAL VERTICAL TABS (Photos, Videos, News, Books, Shopping, Forums, Conditional Maps) */}
+            {VERTICAL_KEYS.has(activeTab) && (
+              <AnswerVerticals
+                type={activeTab as VerticalKey}
+                query={section.message.query}
+                placeQuery={mapIntent.placeQuery}
+                chatHistory={chatHistory}
               />
             )}
           </div>

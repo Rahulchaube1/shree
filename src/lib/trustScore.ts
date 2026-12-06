@@ -12,6 +12,7 @@ export interface SourceTrustMeta {
   label: string;
   domain: string;
   verified: boolean;
+  reason: string;
 }
 
 export interface ClaimVerification {
@@ -92,6 +93,7 @@ const OFFICIAL_DOMAINS = [
   'mozilla.org',
   'python.org',
   'nodejs.org',
+  'britannica.com',
 ];
 
 const EDITORIAL_DOMAINS = [
@@ -104,14 +106,57 @@ const EDITORIAL_DOMAINS = [
   'wsj.com',
   'nytimes.com',
   'theguardian.com',
+  'washingtonpost.com',
+  'aljazeera.com',
+  'npr.org',
+  'pbs.org',
+  'dw.com',
+  'france24.com',
+  'thehindu.com',
+  'indianexpress.com',
+  'kathmandupost.com',
+  'thehimalayantimes.com',
+  'myrepublica.nagariknetwork.com',
+  'onlinekhabar.com',
   'wired.com',
   'theverge.com',
   'arstechnica.com',
   'techcrunch.com',
   'cnbc.com',
   'economist.com',
+  'forbes.com',
+  'time.com',
   'variety.com',
+  'espncricinfo.com',
+  'cricbuzz.com',
+  'abcnews.go.com',
+  'cbsnews.com',
+  'nbcnews.com',
 ];
+
+const PUBLISHER_REASONS: Record<string, string> = {
+  'bbc.com': 'is trusted for edited international news, sport and factual reporting.',
+  'bbc.co.uk': 'is trusted for edited international news, sport and factual reporting.',
+  'reuters.com': 'is an international news agency known for independent factual wire reporting.',
+  'apnews.com': 'is a global news cooperative trusted for impartial breaking and factual reporting.',
+  'britannica.com': 'is a fact-checked reference encyclopedia edited by subject-matter scholars.',
+  'nature.com': 'is a peer-reviewed multidisciplinary scientific journal.',
+  'science.org': 'publishes peer-reviewed scientific research from AAAS.',
+  'arxiv.org': 'hosts open-access research preprints across physics, CS, and mathematics.',
+  'sec.gov': 'is the official US Securities and Exchange Commission regulatory filing registry.',
+  'fda.gov': 'is the official US Food and Drug Administration safety and drug registry.',
+  'who.int': 'is the World Health Organization official global public-health authority.',
+  'imf.org': 'publishes official International Monetary Fund macroeconomic data and forecasts.',
+  'worldbank.org': 'publishes official World Bank global development and economic statistics.',
+  'nytimes.com': 'is an established newsroom with editorial fact-checking and corrections policies.',
+  'theguardian.com': 'is an established international news publisher with editorial standards.',
+  'aljazeera.com': 'is an international news broadcaster covering global affairs and regional reporting.',
+  'kathmandupost.com': 'is an established daily newspaper covering Nepal politics, economy and civic affairs.',
+  'thehindu.com': 'is an established national newspaper known for editorial journalism.',
+  'cricbuzz.com': 'is a dedicated sports publisher for live cricket scores and match coverage.',
+  'espncricinfo.com': 'is an established international cricket journalism and statistics authority.',
+  'wikipedia.org': 'is a community-edited encyclopedia — cross-check key facts with its primary citations.',
+};
 
 const COMMUNITY_DOMAINS = [
   'wikipedia.org',
@@ -135,6 +180,15 @@ export const getCleanDomain = (url: string): string => {
   }
 };
 
+function reasonFor(domain: string, fallback: string): string {
+  for (const [key, desc] of Object.entries(PUBLISHER_REASONS)) {
+    if (domain === key || domain.endsWith(`.${key}`)) {
+      return `${domain} ${desc}`;
+    }
+  }
+  return `${domain || 'This source'} ${fallback}`;
+}
+
 export const classifySourceTrust = (url: string): SourceTrustMeta => {
   if (url?.startsWith('file_id://')) {
     return {
@@ -142,6 +196,7 @@ export const classifySourceTrust = (url: string): SourceTrustMeta => {
       label: 'Your Document',
       domain: 'Uploaded File',
       verified: false,
+      reason: 'Uploaded directly from your workspace for this session.',
     };
   }
 
@@ -152,7 +207,16 @@ export const classifySourceTrust = (url: string): SourceTrustMeta => {
     domain.endsWith('.edu') ||
     domain.endsWith('.ac.uk')
   ) {
-    return { tier: 'academic', label: 'Academic', domain, verified: true };
+    return {
+      tier: 'academic',
+      label: 'Academic',
+      domain,
+      verified: true,
+      reason: reasonFor(
+        domain,
+        'is a recognized academic, university, or peer-reviewed research publisher.',
+      ),
+    };
   }
 
   if (
@@ -161,18 +225,54 @@ export const classifySourceTrust = (url: string): SourceTrustMeta => {
     domain.endsWith('.gov.uk') ||
     domain.endsWith('.gov.in')
   ) {
-    return { tier: 'official', label: 'Primary Ref', domain, verified: true };
+    return {
+      tier: 'official',
+      label: 'Primary Ref',
+      domain,
+      verified: true,
+      reason: reasonFor(
+        domain,
+        'is an official government, regulatory, standards, or primary reference authority.',
+      ),
+    };
   }
 
   if (EDITORIAL_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`))) {
-    return { tier: 'editorial', label: 'Editorial', domain, verified: false };
+    return {
+      tier: 'editorial',
+      label: 'Editorial',
+      domain,
+      verified: false,
+      reason: reasonFor(
+        domain,
+        'is an established editorial newsroom with published reporting standards.',
+      ),
+    };
   }
 
   if (COMMUNITY_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`))) {
-    return { tier: 'community', label: 'Community', domain, verified: false };
+    return {
+      tier: 'community',
+      label: 'Community',
+      domain,
+      verified: false,
+      reason: reasonFor(
+        domain,
+        'is a community or user-contributed platform — verify key claims against primary sources.',
+      ),
+    };
   }
 
-  return { tier: 'web', label: 'Web Source', domain, verified: false };
+  return {
+    tier: 'web',
+    label: 'Web Source',
+    domain,
+    verified: false,
+    reason: reasonFor(
+      domain,
+      'is a public web page retrieved in real time — open the original link to verify context.',
+    ),
+  };
 };
 
 const tokenize = (text: string): Set<string> => {
