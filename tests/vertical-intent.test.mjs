@@ -36,23 +36,26 @@ test('detectMapQuery triggers ONLY for location, area, map, directions, and plac
   }
 });
 
-test('getVerticalTabsForQuery exposes Photos, Videos, News, Books, Shopping, Forums and adds Maps strictly on map queries', () => {
+test('getVerticalTabsForQuery exposes Google-style primaryTabs (Images, Videos, News, Short videos, Shopping) + moreTabs (Forums, Books, Web, conditional Maps)', () => {
   const person = getVerticalTabsForQuery('Balen Shah latest news');
   assert.equal(person.mapIntent.isMapQuery, false);
+  assert.deepEqual(
+    person.primaryTabs.map((t) => t.key),
+    ['photos', 'videos', 'news', 'short-videos', 'shopping'],
+  );
+  assert.deepEqual(
+    person.moreTabs.map((t) => t.key),
+    ['forums', 'books', 'web'],
+  );
   assert.ok(!person.tabs.some((t) => t.key === 'maps'));
-  assert.ok(person.tabs.some((t) => t.key === 'photos'));
-  assert.ok(person.tabs.some((t) => t.key === 'videos'));
   assert.ok(person.tabs.some((t) => t.key === 'news' && t.recommended));
-  assert.ok(person.tabs.some((t) => t.key === 'books'));
-  assert.ok(person.tabs.some((t) => t.key === 'shopping'));
 
   const place = getVerticalTabsForQuery('map of Kathmandu');
   assert.equal(place.mapIntent.isMapQuery, true);
-  assert.equal(place.tabs[0].key, 'maps');
-  assert.equal(place.tabs[0].recommended, true);
+  assert.ok(place.moreTabs.some((t) => t.key === 'maps' && t.recommended));
 
   const product = getVerticalTabsForQuery('best budget headphones review price');
-  assert.ok(product.tabs.some((t) => t.key === 'shopping' && t.recommended));
+  assert.ok(product.primaryTabs.some((t) => t.key === 'shopping' && t.recommended));
 });
 
 test('classifySourceTrust returns specific trust explanation reasons for verified and non-verified publishers', () => {

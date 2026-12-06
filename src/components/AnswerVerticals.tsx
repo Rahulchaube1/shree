@@ -29,6 +29,23 @@ type NewsItem = {
   trust: SourceTrustMeta;
 };
 
+type WebItem = {
+  title: string;
+  url: string;
+  snippet: string;
+  date: string;
+  domain: string;
+  trust: SourceTrustMeta;
+};
+
+type ShortVideoItem = {
+  title: string;
+  url: string;
+  thumbnail: string;
+  iframe_src: string;
+  channel: string;
+};
+
 type BookItem = {
   title: string;
   authors: string;
@@ -85,13 +102,15 @@ export default function AnswerVerticals({
   const [loading, setLoading] = useState(true);
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [videos, setVideos] = useState<VideoItem[]>([]);
+  const [shorts, setShorts] = useState<ShortVideoItem[]>([]);
+  const [webResults, setWebResults] = useState<WebItem[]>([]);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [books, setBooks] = useState<BookItem[]>([]);
   const [shopping, setShopping] = useState<ShoppingItem[]>([]);
   const [recalls, setRecalls] = useState<RecallItem[]>([]);
   const [forums, setForums] = useState<ForumItem[]>([]);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-  const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
+  const [activeVideo, setActiveVideo] = useState<{ title: string; iframe_src: string } | null>(null);
 
   useEffect(() => {
     if (type === 'maps') {
@@ -100,6 +119,7 @@ export default function AnswerVerticals({
     }
     let cancelled = false;
     setLoading(true);
+    setActiveVideo(null);
 
     async function load() {
       try {
@@ -145,6 +165,8 @@ export default function AnswerVerticals({
         const data = res.ok ? await res.json() : {};
         if (cancelled) return;
         if (type === 'news') setNews(Array.isArray(data.items) ? data.items : []);
+        else if (type === 'web') setWebResults(Array.isArray(data.items) ? data.items : []);
+        else if (type === 'short-videos') setShorts(Array.isArray(data.items) ? data.items : []);
         else if (type === 'books') setBooks(Array.isArray(data.items) ? data.items : []);
         else if (type === 'shopping') {
           setShopping(Array.isArray(data.items) ? data.items : []);
@@ -177,9 +199,95 @@ export default function AnswerVerticals({
     );
   }
 
+  if (type === 'web') {
+    if (!webResults.length) {
+      return <p className="q-vert-empty">No web results found for “{query}”.</p>;
+    }
+    return (
+      <div className="q-web-list">
+        {webResults.map((item, idx) => (
+          <article key={item.url + idx} className="q-web-item">
+            <div className="q-news-meta">
+              <img
+                src={`https://s2.googleusercontent.com/s2/favicons?domain_url=${encodeURIComponent(item.url)}`}
+                width={15}
+                height={15}
+                alt=""
+                className="rounded-sm bg-white shrink-0"
+              />
+              <span>{item.domain}</span>
+              {item.date && <small>· {item.date.slice(0, 16)}</small>}
+              <TrustTierBadge url={item.url} compact />
+            </div>
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="q-web-title"
+            >
+              {item.title}
+            </a>
+            {item.snippet && <p className="q-web-snippet">{item.snippet}</p>}
+            <small className="q-web-reason">{item.trust.reason}</small>
+          </article>
+        ))}
+      </div>
+    );
+  }
+
+  if (type === 'short-videos') {
+    if (!shorts.length) {
+      return <p className="q-vert-empty">No short videos found for “{query}”.</p>;
+    }
+    return (
+      <div className="space-y-3">
+        {activeVideo?.iframe_src && (
+          <div className="q-video-player">
+            <div className="q-video-player-head">
+              <strong>{activeVideo.title}</strong>
+              <button type="button" onClick={() => setActiveVideo(null)}>
+                Close player
+              </button>
+            </div>
+            <iframe
+              src={activeVideo.iframe_src}
+              title={activeVideo.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        )}
+        <div className="q-shorts-grid">
+          {shorts.map((v, idx) => (
+            <div key={v.url + idx} className="q-short-card">
+              <button
+                type="button"
+                className="q-short-thumb"
+                onClick={() =>
+                  v.iframe_src
+                    ? setActiveVideo(v)
+                    : window.open(v.url, '_blank', 'noopener,noreferrer')
+                }
+              >
+                <img src={v.thumbnail} alt={v.title} loading="lazy" />
+                <span className="q-video-play">
+                  <Play size={18} />
+                </span>
+              </button>
+              <a href={v.url} target="_blank" rel="noopener noreferrer">
+                <strong>{v.title}</strong>
+                <small>{v.channel}</small>
+              </a>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   if (type === 'photos') {
     if (!photos.length) {
-      return <p className="q-vert-empty">No photos found for “{query}”.</p>;
+      return <p className="q-vert-empty">No images found for “{query}”.</p>;
     }
     return (
       <>
@@ -249,7 +357,11 @@ export default function AnswerVerticals({
               <button
                 type="button"
                 className="q-video-thumb"
-                onClick={() => (v.iframe_src ? setActiveVideo(v) : window.open(v.url, '_blank', 'noopener,noreferrer'))}
+                onClick={() =>
+                  v.iframe_src
+                    ? setActiveVideo(v)
+                    : window.open(v.url, '_blank', 'noopener,noreferrer')
+                }
               >
                 <img src={v.img_src} alt={v.title} loading="lazy" />
                 <span className="q-video-play">

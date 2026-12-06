@@ -2,9 +2,11 @@ export type VerticalKey =
   | 'photos'
   | 'videos'
   | 'news'
-  | 'books'
+  | 'short-videos'
   | 'shopping'
   | 'forums'
+  | 'books'
+  | 'web'
   | 'maps';
 
 export type MapIntent = {
@@ -28,7 +30,10 @@ export function detectMapQuery(question: string): MapIntent {
   if (!clean || clean.length > 180) {
     return { isMapQuery: false, placeQuery: '' };
   }
-  if (NON_GEO_BLACKLIST.test(clean) && !/\b(?:map of|directions to|where is|location of|coordinates of)\b/i.test(clean)) {
+  if (
+    NON_GEO_BLACKLIST.test(clean) &&
+    !/\b(?:map of|directions to|where is|location of|coordinates of)\b/i.test(clean)
+  ) {
     return { isMapQuery: false, placeQuery: '' };
   }
 
@@ -36,7 +41,10 @@ export function detectMapQuery(question: string): MapIntent {
     const m = clean.match(re);
     if (m?.[1]) {
       const place = m[1]
-        .replace(/\b(?:located|situated|in the world|right now|today|tomorrow|this week|please)\b/gi, '')
+        .replace(
+          /\b(?:located|situated|in the world|right now|today|tomorrow|this week|please)\b/gi,
+          '',
+        )
         .replace(/[,;:\s]+$/, '')
         .trim();
       if (place.length >= 2 && place.length <= 65) {
@@ -56,10 +64,13 @@ export type VerticalConfig = {
   key: VerticalKey;
   label: string;
   recommended: boolean;
+  inMore?: boolean;
 };
 
 export function getVerticalTabsForQuery(question: string): {
   mapIntent: MapIntent;
+  primaryTabs: VerticalConfig[];
+  moreTabs: VerticalConfig[];
   tabs: VerticalConfig[];
 } {
   const q = question.trim();
@@ -86,18 +97,34 @@ export function getVerticalTabsForQuery(question: string): {
       q,
     );
 
-  const base: VerticalConfig[] = [
-    { key: 'photos', label: 'Photos', recommended: isVisual || mapIntent.isMapQuery || isShopping || isNews },
+  // Matches Google Search bar: Images | Videos | News | Short videos | Shopping | More (Forums, Books, Web, Maps)
+  const primaryTabs: VerticalConfig[] = [
+    { key: 'photos', label: 'Images', recommended: isVisual || mapIntent.isMapQuery || isShopping || isNews },
     { key: 'videos', label: 'Videos', recommended: isNews || isVisual || isShopping },
     { key: 'news', label: 'News', recommended: isNews },
-    { key: 'books', label: 'Books', recommended: isBooks },
+    { key: 'short-videos', label: 'Short videos', recommended: isVisual || isNews },
     { key: 'shopping', label: 'Shopping', recommended: isShopping },
-    { key: 'forums', label: 'Forums', recommended: isForums },
+  ];
+
+  const moreTabs: VerticalConfig[] = [
+    { key: 'forums', label: 'Forums', recommended: isForums, inMore: true },
+    { key: 'books', label: 'Books', recommended: isBooks, inMore: true },
+    { key: 'web', label: 'Web', recommended: true, inMore: true },
   ];
 
   if (mapIntent.isMapQuery) {
-    base.unshift({ key: 'maps', label: 'Maps', recommended: true });
+    moreTabs.push({
+      key: 'maps',
+      label: 'Maps',
+      recommended: true,
+      inMore: true,
+    });
   }
 
-  return { mapIntent, tabs: base };
+  return {
+    mapIntent,
+    primaryTabs,
+    moreTabs,
+    tabs: [...primaryTabs, ...moreTabs],
+  };
 }

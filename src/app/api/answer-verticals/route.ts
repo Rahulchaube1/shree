@@ -9,10 +9,19 @@ import { classifySourceTrust } from '@/lib/trustScore';
 export const runtime = 'nodejs';
 export const maxDuration = 20;
 
-const UA = 'EverestQ-Qknows/1.0 (+https://qknow.everestqai.com)';
+const UA = 'EverestQ-Qknows/1.0 (+https://qknow.everestqai.com; support@everestqai.com)';
 
 const querySchema = z.object({
-  type: z.enum(['news', 'books', 'shopping', 'forums', 'map']),
+  type: z.enum([
+    'news',
+    'books',
+    'shopping',
+    'forums',
+    'map',
+    'web',
+    'short-videos',
+    'knowledge',
+  ]),
   q: z.string().trim().min(1).max(220),
 });
 
@@ -33,9 +42,165 @@ async function fetchJsonSafe(url: string, timeout = 6500): Promise<any | null> {
 export async function POST(req: Request) {
   const parsed = querySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return Response.json({ message: 'Invalid vertical search request.' }, { status: 400 });
+    return Response.json(
+      { message: 'Invalid vertical search request.' },
+      { status: 400 },
+    );
   }
   const { type, q } = parsed.data;
+
+  if (type === 'knowledge') {
+    // Live Google-style Knowledge Panel from Wikipedia REST + Wikidata + DuckDuckGo Instant
+    const clean = q
+      .replace(
+        /^(?:who is|what is|tell me about|explain|about|biography of|overview of)\s+/i,
+        '',
+      )
+      .replace(/[?!.]+$/, '')
+      .trim();
+
+    const [wikiSearch, ddg, wdSearch] = await Promise.all([
+      fetchJsonSafe(
+        `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(clean)}&srlimit=3&format=json`,
+      ),
+      fetchJsonSafe(
+        `https://api.duckduckgo.com/?q=${encodeURIComponent(clean)}&format=json&no_html=1&skip_disambig=1`,
+        4500,
+      ),
+      fetchJsonSafe(
+        `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(clean)}&language=en&limit=2&format=json`,
+        4500,
+      ),
+    ]);
+
+    const topTitle: string | undefined = wikiSearch?.query?.search?.[0]?.title;
+    const summary = topTitle
+      ? await fetchJsonSafe(
+          `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle.replace(/ /g, '_'))}`,
+          5000,
+        )
+      : null;
+
+    if (!summary?.title && !ddg?.AbstractText) {
+      return Response.json(
+        { type, entity: null },
+        { headers: { 'Cache-Control': 'private, no-store' } },
+      );
+    }
+
+    const facts: { label: string; value: string }[] = [];
+    const wdEntity = wdSearch?.search?.[0];
+    if (wdEntity?.description) {
+      facts.push({ label: 'Overview', value: wdEntity.description });
+    }
+    if (Array.isArray(ddg?.Infobox?.content)) {
+      for (const row of ddg.Infobox.content.slice(0, 6)) {
+        if (row?.label && typeof row?.value === 'string' && row.value.length <= 120) {
+          facts.push({ label: String(row.label), value: row.value });
+        }
+      }
+    }
+    if (summary?.coordinates?.lat && summary?.coordinates?.lon) {
+      facts.push({
+        label: 'Coordinates',
+        value: `${Number(summary.coordinates.lat).toFixed(4)}°, ${Number(summary.coordinates.lon).toFixed(4)}°`,
+      });
+    }
+
+    const entity = {
+      title: summary?.title || ddg?.Heading || clean,
+      subtitle: summary?.description || wdEntity?.description || '',
+      extract: summary?.extract || ddg?.AbstractText || '',
+      image:
+        summary?.thumbnail?.source ||
+        summary?.originalimage?.source ||
+        (typeof ddg?.Image === 'string' && ddg.Image
+          ? ddg.Image.startsWith('http')
+            ? ddg.Image
+            : 'https://duckduckgo.com' + ddg.Image
+          : ''),
+      wikiUrl:
+        summary?.content_urls?.desktop?.page || ddg?.AbstractURL || '',
+      wikidataUrl: wdEntity?.concepturi || '',
+      facts: facts.slice(0, 6),
+    };
+
+    return Response.json(
+      { type, entity },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
+  }
+
+  if (type === 'web') {
+    const results = await searchBingWeb(q, 25);
+    const items = results.map((r) => {
+      const trust = classifySourceTrust(r.url);
+      return {
+        title: r.title,
+        url: r.url,
+        snippet: r.content || '',
+        date: r.publishedDate || '',
+        domain: trust.domain,
+        trust,
+      };
+    });
+    return Response.json(
+      { type, items },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
+  }
+
+  if (type === 'short-videos') {
+    const [bingShorts, piped] = await Promise.all([
+      searchBingWeb(`${q} shorts OR reels OR tiktok site:youtube.com/shorts`, 10),
+      fetchJsonSafe(
+        `https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(q + ' shorts')}&filter=videos`,
+        3000,
+      ),
+    ]);
+
+    const items: {
+      title: string;
+      url: string;
+      thumbnail: string;
+      iframe_src: string;
+      channel: string;
+    }[] = [];
+
+    if (Array.isArray(piped?.items)) {
+      for (const v of piped.items.slice(0, 10)) {
+        const idMatch = String(v.url || '').match(/v=([a-zA-Z0-9_-]{11})/);
+        const videoId = idMatch?.[1];
+        if (!videoId) continue;
+        items.push({
+          title: v.title || q,
+          url: `https://www.youtube.com/shorts/${videoId}`,
+          thumbnail: v.thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+          iframe_src: `https://www.youtube.com/embed/${videoId}`,
+          channel: v.uploaderName || 'YouTube Shorts',
+        });
+      }
+    }
+
+    for (const r of bingShorts) {
+      const idMatch = r.url.match(/(?:shorts\/|v=)([a-zA-Z0-9_-]{11})/);
+      const videoId = idMatch?.[1];
+      if (!videoId) continue;
+      if (items.some((x) => x.url.includes(videoId))) continue;
+      items.push({
+        title: r.title,
+        url: `https://www.youtube.com/shorts/${videoId}`,
+        thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        iframe_src: `https://www.youtube.com/embed/${videoId}`,
+        channel: 'YouTube Shorts',
+      });
+    }
+
+    return Response.json(
+      { type, items: items.slice(0, 12) },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
+  }
 
   if (type === 'news') {
     const [bing, gnews] = await Promise.all([
@@ -108,7 +273,9 @@ export async function POST(req: Request) {
             `https://www.gutenberg.org/ebooks/${b.id}`,
           image: b.formats?.['image/jpeg'] || '',
           price: 'Free (Public Domain)',
-          rating: b.download_count ? `${Number(b.download_count).toLocaleString()} downloads` : '',
+          rating: b.download_count
+            ? `${Number(b.download_count).toLocaleString()} downloads`
+            : '',
           published: b.authors?.[0]?.birth_year ? String(b.authors[0].birth_year) : '',
           snippet: (b.subjects || []).slice(0, 3).join(' · '),
           source: 'Project Gutenberg',
@@ -263,7 +430,8 @@ export async function POST(req: Request) {
       const [lon, lat] = coords;
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
       const dup = places.some(
-        (existing) => Math.abs(existing.lat - lat) < 0.03 && Math.abs(existing.lon - lon) < 0.03,
+        (existing) =>
+          Math.abs(existing.lat - lat) < 0.03 && Math.abs(existing.lon - lon) < 0.03,
       );
       if (dup) continue;
       places.push({

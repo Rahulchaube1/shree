@@ -1,5 +1,6 @@
 'use client';
 
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpenCheck,
   Compass,
@@ -9,6 +10,9 @@ import {
 } from './brand/Icons';
 import {
   BookOpen,
+  ChevronDown,
+  Clapperboard,
+  Globe2,
   Image as ImageIcon,
   MapPin,
   MessageSquare,
@@ -29,13 +33,15 @@ export type AnswerView =
   | VerticalKey;
 
 const VERTICAL_ICONS: Record<VerticalKey, React.ReactNode> = {
-  maps: <MapPin size={14} />,
   photos: <ImageIcon size={14} />,
   videos: <Video size={14} />,
   news: <Newspaper size={14} />,
-  books: <BookOpen size={14} />,
+  'short-videos': <Clapperboard size={14} />,
   shopping: <ShoppingBag size={14} />,
   forums: <MessageSquare size={14} />,
+  books: <BookOpen size={14} />,
+  web: <Globe2 size={14} />,
+  maps: <MapPin size={14} />,
 };
 
 export default function AnswerTabs({
@@ -47,7 +53,8 @@ export default function AnswerTabs({
   complete,
   simple,
   running,
-  verticalTabs = [],
+  primaryVerticals = [],
+  moreVerticals = [],
 }: {
   id: string;
   selected: AnswerView;
@@ -57,9 +64,28 @@ export default function AnswerTabs({
   complete: boolean;
   simple: boolean;
   running: boolean;
-  verticalTabs?: VerticalConfig[];
+  primaryVerticals?: VerticalConfig[];
+  moreVerticals?: VerticalConfig[];
 }) {
-  const coreItems: {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [moreOpen]);
+
+  const activeMore = moreVerticals.find((m) => m.key === selected);
+
+  // Order requested by user:
+  // Qknows | Images | Videos | News | Short videos | Shopping | More (Forums, Books, Web, Maps) | Deep Research | Sources | Steps | Citation matches | Study
+  const leftItems: {
     key: AnswerView;
     name: string;
     icon: React.ReactNode;
@@ -74,6 +100,23 @@ export default function AnswerTabs({
       show: true,
       count: 0,
     },
+    ...primaryVerticals.map((vt) => ({
+      key: vt.key as AnswerView,
+      name: vt.label,
+      icon: VERTICAL_ICONS[vt.key],
+      show: !simple,
+      count: 0,
+      recommended: vt.recommended,
+    })),
+  ];
+
+  const rightItems: {
+    key: AnswerView;
+    name: string;
+    icon: React.ReactNode;
+    show: boolean;
+    count: number;
+  }[] = [
     {
       key: 'deep',
       name: 'Deep Research',
@@ -109,24 +152,18 @@ export default function AnswerTabs({
       show: complete && !simple,
       count: 0,
     },
-    ...verticalTabs.map((vt) => ({
-      key: vt.key as AnswerView,
-      name: vt.label,
-      icon: VERTICAL_ICONS[vt.key],
-      show: !simple,
-      count: 0,
-      recommended: vt.recommended,
-    })),
   ];
 
-  const shown = coreItems.filter((t) => t.show);
+  const visibleLeft = leftItems.filter((t) => t.show);
+  const visibleRight = rightItems.filter((t) => t.show);
+
   return (
     <div
       className="q-answer-tabs"
       role="tablist"
-      aria-label="Answer, sources and vertical search tools"
+      aria-label="Answer, vertical search and research tools"
     >
-      {shown.map((t, index) => (
+      {visibleLeft.map((t) => (
         <button
           type="button"
           role="tab"
@@ -134,35 +171,74 @@ export default function AnswerTabs({
           key={t.key}
           aria-selected={selected === t.key}
           aria-controls={id + '-panel'}
-          tabIndex={selected === t.key ? 0 : -1}
+          onClick={() => {
+            setMoreOpen(false);
+            select(t.key);
+          }}
+        >
+          {t.icon}
+          <span>{t.name}</span>
+          {t.recommended && selected !== t.key && (
+            <i className="q-tab-dot" aria-hidden="true" />
+          )}
+        </button>
+      ))}
+
+      {!simple && moreVerticals.length > 0 && (
+        <div ref={moreRef} className="q-more-tabs-wrap">
+          <button
+            type="button"
+            className="q-more-tabs-btn"
+            aria-expanded={moreOpen}
+            aria-haspopup="menu"
+            aria-selected={Boolean(activeMore)}
+            onClick={() => setMoreOpen((v) => !v)}
+          >
+            {activeMore ? VERTICAL_ICONS[activeMore.key] : null}
+            <span>{activeMore ? activeMore.label : 'More'}</span>
+            <ChevronDown size={13} />
+          </button>
+          {moreOpen && (
+            <div className="q-more-tabs-menu" role="menu">
+              {moreVerticals.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  role="menuitem"
+                  className={selected === m.key ? 'q-more-item-active' : ''}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    select(m.key);
+                  }}
+                >
+                  {VERTICAL_ICONS[m.key]}
+                  <span>{m.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {visibleRight.length > 0 && <span className="q-tab-divider" aria-hidden="true" />}
+
+      {visibleRight.map((t) => (
+        <button
+          type="button"
+          role="tab"
+          id={id + '-' + t.key}
+          key={t.key}
+          aria-selected={selected === t.key}
+          aria-controls={id + '-panel'}
           data-active-run={(running && t.key === 'deep') || undefined}
-          data-recommended={t.recommended || undefined}
-          onClick={() => select(t.key)}
-          onKeyDown={(e) => {
-            const next =
-              e.key === 'ArrowRight'
-                ? (index + 1) % shown.length
-                : e.key === 'ArrowLeft'
-                  ? (index + shown.length - 1) % shown.length
-                  : e.key === 'Home'
-                    ? 0
-                    : e.key === 'End'
-                      ? shown.length - 1
-                      : -1;
-            if (next < 0) return;
-            e.preventDefault();
-            select(shown[next].key);
-            e.currentTarget.parentElement
-              ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
-              [next]?.focus();
+          onClick={() => {
+            setMoreOpen(false);
+            select(t.key);
           }}
         >
           {t.icon}
           <span>{t.name}</span>
           {t.count > 0 && <small>{t.count}</small>}
-          {t.recommended && selected !== t.key && (
-            <i className="q-tab-dot" aria-hidden="true" />
-          )}
         </button>
       ))}
     </div>

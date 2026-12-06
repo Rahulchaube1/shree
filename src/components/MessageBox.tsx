@@ -42,15 +42,22 @@ import StudyModePanel from './StudyModePanel';
 
 import AnswerMapCard from './AnswerMapCard';
 import AnswerVerticals from './AnswerVerticals';
+import {
+  InlineVisualStrip,
+  KnowledgePanelCard,
+  PeopleAlsoAsk,
+} from './AnswerGoogleFeatures';
 import { getVerticalTabsForQuery, type VerticalKey } from '@/lib/verticalIntent';
 
 const VERTICAL_KEYS = new Set<string>([
   'photos',
   'videos',
   'news',
-  'books',
+  'short-videos',
   'shopping',
   'forums',
+  'books',
+  'web',
   'maps',
 ]);
 
@@ -137,7 +144,7 @@ const MessageBox = ({
     [section.message.query, rawText, sources],
   );
 
-  const { mapIntent, tabs: verticalTabs } = useMemo(
+  const { mapIntent, primaryTabs, moreTabs } = useMemo(
     () => getVerticalTabsForQuery(section.message.query),
     [section.message.query],
   );
@@ -221,7 +228,8 @@ const MessageBox = ({
             complete={isComplete}
             simple={simpleTurn}
             running={!!team && team.phase !== 'ready'}
-            verticalTabs={verticalTabs}
+            primaryVerticals={primaryTabs}
+            moreVerticals={moreTabs}
           />
           <div
             className="q-answer-view"
@@ -369,8 +377,22 @@ const MessageBox = ({
                       />
                     )}
 
+                    {/* Google-style Knowledge Panel (Entity Portrait, Subtitle & Quick Facts) */}
+                    {isComplete && !simpleTurn && (
+                      <KnowledgePanelCard query={section.message.query} />
+                    )}
+
                     {isComplete && !simpleTurn && (
                       <AnswerKeyFigures analysis={analysis} />
+                    )}
+
+                    {/* Inline Visual Strip related to question */}
+                    {isComplete && !simpleTurn && (
+                      <InlineVisualStrip
+                        query={section.message.query}
+                        chatHistory={chatHistory}
+                        onOpenImagesTab={() => setActiveTab('photos')}
+                      />
                     )}
 
                     <AnswerEvidence
@@ -469,6 +491,15 @@ const MessageBox = ({
                         sources={sources}
                         disabled={loading}
                         ask={(q) => void sendMessage(q)}
+                      />
+                    )}
+
+                    {/* Google-style Expandable People Also Ask */}
+                    {isComplete && !simpleTurn && sources.length > 0 && (
+                      <PeopleAlsoAsk
+                        query={section.message.query}
+                        sources={sources}
+                        onAsk={(q) => void sendMessage(q)}
                       />
                     )}
 

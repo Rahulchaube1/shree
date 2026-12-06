@@ -23,6 +23,8 @@ export interface SearxngSearchResult {
 }
 
 const UA = 'Mozilla/5.0 (compatible; Qknow/1.0; +https://qknow.ai)';
+const WIKI_UA =
+  'EverestQ-Qknows/1.0 (+https://qknow.everestqai.com; support@everestqai.com)';
 
 const stripHtml = (html: string): string =>
   html
@@ -216,7 +218,7 @@ const searchWikipedia = async (
       cleanQuery,
     )}&srlimit=${limit}&format=json&utf8=1`;
     const res = await fetch(searchUrl, {
-      headers: { 'User-Agent': UA },
+      headers: { 'User-Agent': WIKI_UA },
       signal: AbortSignal.timeout(6500),
     });
     if (!res.ok) return [];
@@ -227,7 +229,7 @@ const searchWikipedia = async (
     const pageIds = items.map((i) => i.pageid).join('|');
     const extractUrl = `https://en.wikipedia.org/w/api.php?action=query&pageids=${pageIds}&prop=extracts|info|pageimages&exintro=1&explaintext=1&exsentences=5&inprop=url&pithumbsize=700&format=json`;
     const extRes = await fetch(extractUrl, {
-      headers: { 'User-Agent': UA },
+      headers: { 'User-Agent': WIKI_UA },
       signal: AbortSignal.timeout(6500),
     });
     const extData = extRes.ok ? await extRes.json() : null;
@@ -251,44 +253,64 @@ const searchWikipedia = async (
   }
 };
 
+const parseBingWebRss = (xml: string): SearxngSearchResult[] => {
+  const items = xml.split('<item>').slice(1, 14);
+  const results: SearxngSearchResult[] = [];
+  for (const item of items) {
+    const titleM = item.match(/<title>([\s\S]*?)<\/title>/i);
+    const linkM = item.match(/<link>([\s\S]*?)<\/link>/i);
+    const descM = item.match(/<description>([\s\S]*?)<\/description>/i);
+    const pubM = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
+
+    const title = titleM ? stripHtml(titleM[1]) : '';
+    const finalUrl = linkM ? unwrapBingUrl(linkM[1].trim()) : '';
+    const desc = descM ? stripHtml(descM[1]) : '';
+    if (title && /^https?:\/\//i.test(finalUrl)) {
+      results.push({
+        title,
+        url: finalUrl,
+        content: desc || title,
+        publishedDate: pubM ? stripHtml(pubM[1]) : undefined,
+      });
+    }
+  }
+  return results;
+};
+
 export const searchBingWeb = async (
   query: string,
-  limit = 15,
+  limit = 28,
 ): Promise<SearxngSearchResult[]> => {
   try {
     const cleanQuery = query.trim();
-    const url = `https://www.bing.com/search?q=${encodeURIComponent(
-      cleanQuery,
-    )}&format=rss&count=${limit}`;
-    const res = await fetch(url, {
-      headers: { 'User-Agent': UA },
-      signal: AbortSignal.timeout(6500),
-    });
-    if (!res.ok) return [];
-    const xml = await res.text();
-    const items = xml.split('<item>').slice(1, limit + 4);
-    const results: SearxngSearchResult[] = [];
-
-    for (const item of items) {
-      const titleM = item.match(/<title>([\s\S]*?)<\/title>/i);
-      const linkM = item.match(/<link>([\s\S]*?)<\/link>/i);
-      const descM = item.match(/<description>([\s\S]*?)<\/description>/i);
-      const pubM = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
-
-      const title = titleM ? stripHtml(titleM[1]) : '';
-      const finalUrl = linkM ? unwrapBingUrl(linkM[1].trim()) : '';
-      const desc = descM ? stripHtml(descM[1]) : '';
-      if (title && /^https?:\/\//i.test(finalUrl)) {
-        results.push({
-          title,
-          url: finalUrl,
-          content: desc || title,
-          publishedDate: pubM ? stripHtml(pubM[1]) : undefined,
-        });
-      }
-      if (results.length >= limit) break;
-    }
-    return results;
+    const pages = limit > 20 ? [1, 11, 21] : limit > 10 ? [1, 11] : [1];
+    const batches = await Promise.all(
+      pages.map(async (first) => {
+        try {
+          const url = `https://www.bing.com/search?q=${encodeURIComponent(
+            cleanQuery,
+          )}&format=rss&first=${first}`;
+          const res = await fetch(url, {
+            headers: { 'User-Agent': WIKI_UA },
+            signal: AbortSignal.timeout(6500),
+          });
+          if (!res.ok) return [];
+          return parseBingWebRss(await res.text());
+        } catch {
+          return [];
+        }
+      }),
+    );
+    const seen = new Set<string>();
+    return batches
+      .flat()
+      .filter((r) => {
+        const key = r.url.toLowerCase().replace(/\/$/, '');
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, limit);
   } catch {
     return [];
   }
@@ -702,31 +724,40 @@ const fallbackSearch = async (
     };
   }
 
-  // General live web search: parallel real-time fan-out across 6+ live indexes (30-42+ deduplicated sources)
+  // General live web search: TOPIC-FIRST across 30 real web pages, Wikipedia, DuckDuckGo Instant & academic indexes.
+  // Only boost news when the user explicitly asks for news/latest/breaking updates.
+  const isNewsIntent =
+    /\b(news|latest|today|breaking|yesterday|this week|live update|updates|headlines|floods|earthquake|attack|war|election results|announced)\b/i.test(
+      query,
+    );
   const isResearchTopic =
-    /research|paper|quantum|algorithm|neural|physics|biology|chemistry|ai|llm|machine learning|science|medical|clinical|battery|patent|study|economics/i.test(
+    /research|paper|quantum|algorithm|neural|physics|biology|chemistry|ai|llm|machine learning|science|medical|clinical|battery|patent|study|economics|history/i.test(
       query,
     );
 
-  const [bingWeb, bingNews, gnews, wiki, ddg, hn, academic] = await Promise.all([
-    searchBingWeb(query, 15),
-    searchBingNews(query, 14),
-    searchGoogleNews(query, 14),
-    searchWikipedia(query, 7),
+  const [bingWeb, wiki, ddg, academic, hn, recentNews] = await Promise.all([
+    searchBingWeb(query, 28),
+    searchWikipedia(query, 8),
     searchDuckDuckGoInstant(query),
-    searchHackerNews(query, 8),
     isResearchTopic
       ? Promise.all([searchArxiv(query, 6), searchCrossref(query, 8)]).then(
           ([a, c]) => interleaveDedup([a, c], 10),
         )
       : searchCrossref(query, 4),
+    searchHackerNews(query, 5),
+    isNewsIntent
+      ? Promise.all([searchBingNews(query, 12), searchGoogleNews(query, 10)]).then(
+          ([b, g]) => interleaveDedup([b, g], 18),
+        )
+      : searchBingNews(query, 4),
   ]);
 
+  const ordered = isNewsIntent
+    ? [bingWeb, recentNews, wiki, ddg, academic, hn]
+    : [bingWeb, wiki, ddg, academic, hn, recentNews];
+
   return {
-    results: interleaveDedup(
-      [bingWeb, bingNews, gnews, wiki, ddg, academic, hn],
-      42,
-    ),
+    results: interleaveDedup(ordered, 42),
     suggestions: [],
   };
 };
